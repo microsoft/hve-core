@@ -21,7 +21,7 @@ You do not invoke this subagent directly. The [`security`](../skills/security), 
 
 ## Example usage
 
-Invoke `/security`, `/responsible-ai`, or `/supply-chain` to review or triage findings; the owning skill dispatches `Security Finding Verifier` to verify candidate findings:
+Invoke `/security`, `/responsible-ai`, or `/supply-chain` to review or triage findings, and the owning skill dispatches `Security Finding Verifier` to verify candidate findings:
 
 ```text
 /security mode=code-scanning scope=all verify open code-scanning alerts against repository mitigations

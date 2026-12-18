@@ -38,6 +38,6 @@ preserved. Switch with `/caveman ultra` if fragments remain clear, or use
 
 Success is less prose without lost technical meaning. Generated code, commit
 messages, PR bodies, and release notes stay in normal style. The latest visible
-activation or exit directive governs the mode; it has no state file and resets
+activation or exit directive governs the mode. It has no state file and resets
 when the relevant conversation context is gone. If you ask for clarification,
 clarity takes precedence over compression.

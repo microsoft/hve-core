@@ -1,25 +1,28 @@
 # SBOM Verification
 
-Stable and PreRelease HVE Core releases publish Software Bill of Materials
-(SBOM) files in SPDX 2.3 JSON format. The per-artifact SBOM describes the VSIX.
-`dependencies.spdx.json` describes the dependency tree used during
-the build. `release-vsix-publish.yml` produces these assets only after an exact
-protected tag push passes channel, source, branch, committed-state, and draft
-release validation.
+Published Stable and PreRelease VS Code extension (VSIX) releases include Software Bill of Materials (SBOM) files in SPDX 2.3 JSON format attested over the VSIX subject. Plugins installed directly from source (`main`, a release branch, or a tag) carry no published VSIX release attestation.
+
+## Published VSIX Releases vs. Source-Installed Plugins
+
+| Distribution Path                                                  | Published Artifact SBOM | Attestation Status                                                                                                                        |
+|--------------------------------------------------------------------|-------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| Stable VSIX (`v<version>`)                                         | Yes                     | SLSA provenance and SPDX 2.3 predicates via `extension-provenance-signer.yml`, plus Stable-only OpenVEX via `vex-attest.yml`              |
+| PreRelease VSIX (`prerelease-v<version>`)                          | Yes                     | SLSA provenance and SPDX 2.3 predicates via `extension-provenance-signer.yml` (no OpenVEX)                                                |
+| Source-installed plugins (`main`, `release/*`, or tag via CLI/App) | None                    | No release attestation. A dependency snapshot from `main` (`main-dependencies-<sha>`) cannot establish provenance for an installed plugin |
+
+The per-artifact SBOM (`hve-core-<version>.vsix.spdx.json`) describes the packaged VSIX, and `dependencies.spdx.json` describes the dependency tree used during the release build. `release-vsix-publish.yml` produces these assets only after an exact protected tag push passes channel, source, branch, committed-state, and draft release validation.
 
 ## What Gets Published
 
-Each channel release publishes:
+Each VSIX channel release publishes:
 
-| Asset                               | Channel               | Attestation topology                 |
+| Asset                               | Channel               | Attestation Topology                 |
 |-------------------------------------|-----------------------|--------------------------------------|
 | `hve-core-<version>.vsix.spdx.json` | Stable and PreRelease | SPDX predicate over the VSIX subject |
 | `dependencies.spdx.json`            | Stable and PreRelease | SPDX predicate over the VSIX subject |
 | `hve-core.openvex.json`             | Stable only           | Separate VEX subject attestation     |
 
-The SBOM files are predicate payloads in the channel package workflows. They
-are not independently attested SPDX subjects. Stable additionally uses
-`dependencies.spdx.json` as the subject of an OpenVEX predicate.
+The SBOM files are predicate payloads in the channel package workflows rather than independently attested SPDX subjects. Stable additionally uses `dependencies.spdx.json` as the subject of an OpenVEX predicate from `vex-attest.yml`.
 
 ## Verifying the SBOM Attestation
 
@@ -72,8 +75,8 @@ attestations because both use the SPDX 2.3 predicate type. Inspect the returned
 attestation statements when you need to distinguish the predicate payloads.
 
 Do not verify `dependencies.spdx.json` as an SPDX subject. On both channels it
-is an SPDX predicate payload over the VSIX subject. Stable also
-uses it as a subject for an OpenVEX predicate; PreRelease does not.
+is an SPDX predicate payload over the VSIX subject. Stable also uses it as a
+subject for an OpenVEX predicate, whereas PreRelease does not.
 
 A successful verification confirms:
 
@@ -92,7 +95,7 @@ parameters, one resolved source dependency, and the expected builder identity.
 Missing, additional, or mismatched policy fields fail verification.
 
 The signer is `extension-provenance-signer.yml`. Its `contents: read` package job
-installs and packages; its separate privileged attestation job receives the
+installs and packages, while its separate privileged attestation job receives the
 VSIX and dependency SBOM through fixed-name, digest-checked artifact transfers.
 No job both installs or packages dependencies and signs the result.
 
@@ -171,8 +174,10 @@ You can feed the SPDX JSON file into security and compliance tooling:
 ## Related Resources
 
 * [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/SECURITY.md): Build provenance verification and vulnerability reporting
-* [Security Model](security-model.md): Security controls including SBOM attestation (SC-7)
+* [Security Model](security-model): Security controls including SBOM attestation (SC-7)
+* [VEX Verification](vex-verification): Stable-only OpenVEX attestation and consumption
 
----
-
-🤖 *Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-disable MD036 -->
+*🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
+then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-enable MD036 -->

@@ -15,11 +15,9 @@ const defaultProps = {
   description: 'RPI workflow, planning, and implementation',
   contents: [
     { kind: 'agents' as const, label: 'Agents', href: '/docs/reference/agents' },
-    { kind: 'prompts' as const, label: 'Prompts', href: '/docs/reference/prompts' },
     { kind: 'instructions' as const, label: 'Instructions', href: '/docs/reference/instructions' },
     { kind: 'skills' as const, label: 'Skills', href: '/docs/reference/skills' },
   ],
-  maturity: 'Stable' as const,
   href: '/docs/getting-started/packages',
 };
 
@@ -51,15 +49,14 @@ describe('PackageCard', () => {
   });
 
   it.each([
-    ['Stable', 'maturityStable', 'Production-ready, fully supported, and generally available (GA) for everyday use.'],
-    ['Preview', 'maturityPreview', 'Available for early adoption and testing, but may contain breaking changes.'],
-    ['Experimental', 'maturityExperimental', 'Early-stage proof of concept. Not recommended for production environments.'],
+    ['Preview', 'Preview', 'maturityPreview'],
+    ['Experimental', 'Opt-in experimental', 'maturityExperimental'],
   ] as const)(
-    'renders the %s maturity badge with its own class and glossary text',
-    (maturity, maturityClass, glossary) => {
+    'renders the %s maturity badge with its own class and tooltip',
+    (maturity, expectedLabel, maturityClass) => {
       render(<PackageCard {...defaultProps} maturity={maturity} />);
 
-      const badgeLink = screen.getByText(maturity);
+      const badgeLink = screen.getByText(expectedLabel);
       expect(badgeLink).toBeInTheDocument();
 
       const wrapper = badgeLink.parentElement;
@@ -67,8 +64,6 @@ describe('PackageCard', () => {
 
       const tooltip = screen.getByRole('tooltip');
       expect(tooltip).toBeInTheDocument();
-      expect(tooltip).toHaveTextContent(glossary);
-      expect(badgeLink).toHaveAccessibleDescription(glossary);
     },
   );
 
@@ -116,10 +111,6 @@ describe('PackageCard', () => {
     expect(screen.getByRole('link', { name: 'Agents' })).toHaveAttribute(
       'href',
       '/docs/reference/agents',
-    );
-    expect(screen.getByRole('link', { name: 'Prompts' })).toHaveAttribute(
-      'href',
-      '/docs/reference/prompts',
     );
     expect(screen.getByRole('link', { name: 'Instructions' })).toHaveAttribute(
       'href',

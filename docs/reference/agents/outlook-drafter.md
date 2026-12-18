@@ -21,7 +21,7 @@ You do not invoke this subagent directly. The [`engagement-reporting`](../skills
 
 ## Example usage
 
-Invoke `/engagement-reporting` in distribution mode on an approved report; the skill dispatches `Engagement Report Outlook Drafter` to create the HTML Outlook draft:
+Invoke `/engagement-reporting` in distribution mode on an approved report, and the skill dispatches `Engagement Report Outlook Drafter` to create the HTML Outlook draft:
 
 ```text
 /engagement-reporting mode=distribute external weekly status 2026-12-07..2026-12-13

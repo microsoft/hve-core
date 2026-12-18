@@ -1,77 +1,75 @@
-# Why RAI Planning?
+# Why RAI Planning
 
 ## A Different Kind of Risk
 
-Traditional security planning focuses on how adversaries exploit systems. Injection attacks, broken access control, cryptographic failures: these are threats where an attacker deliberately subverts intended behavior. Security assessments excel at finding and mitigating these risks.
+Traditional application security planning focuses on how adversaries exploit software through injection, broken access control, or cryptographic failures.
 
-AI systems introduce a fundamentally different risk category. A model can produce biased outputs, make opaque decisions that affect people's lives, or amplify existing societal inequities, all while functioning exactly as designed. No attacker is required. The system's own behavior is the risk.
+Biased or opaque model decisions can affect people's rights or amplify disparities even without an attack.
 
-## The Core Insight
+## Complementary Questions
 
-Security planning asks: "How can this system be attacked?"
-
-RAI planning asks: "How can this system cause harm, even when working correctly?"
-
-Both questions matter. They require different analytical frameworks, different threat taxonomies, and different mitigation strategies. Running a security assessment alone leaves the AI-specific security model unexamined.
+`/security mode=planning` asks how an adversary can attack the system. `/responsible-ai mode=planning` asks how the system can cause harm even when functioning as built. Both questions require distinct threat taxonomies, governance standards, and control surfaces, so running security planning alone leaves AI-specific risk unexamined.
 
 ## How Each Phase Addresses AI Risk
 
 ### Phase 1: AI System Scoping
 
-Establishes what the AI system does, who it affects, and where it operates. Identifies all AI and ML components, their data inputs, and the decisions they influence. Without clear boundaries, risk assessment cannot be comprehensive.
+Establishes what the AI system does, who it affects, and where it runs, documenting AI and ML components, data inputs, and influenced decisions before risk analysis begins.
 
 ### Phase 2: Risk Classification
 
-Screens the AI system against risk indicators derived from NIST AI RMF 1.0 trustworthiness characteristics: safety and reliability, rights and fairness and privacy, and security and explainability. Assigns a depth tier that determines assessment thoroughness for subsequent phases.
+Screens the system through the read-only `RAI Governance Assessor` against prohibited-practice checks and risk indicators derived from NIST AI RMF 1.0 trustworthiness characteristics (safety and reliability, rights, fairness, and privacy, and security and explainability) to assign an assessment depth tier.
 
 ### Phase 3: RAI Standards Mapping
 
-Maps each AI component against NIST AI RMF 1.0 trustworthiness characteristics and subcategories. Identifies which characteristics apply to which components and what regulatory obligations exist. This mapping becomes the evaluation framework for Phases 4 and 5.
+Maps every AI component to NIST AI RMF 1.0 trustworthiness characteristics, subcategories, and regulatory obligations, forming the baseline for Phases 4 and 5.
 
 ### Phase 4: RAI Security Model Analysis
 
-Applies AI-specific threat analysis across these categories: data poisoning, model evasion, prompt injection, output manipulation, bias amplification, privacy leakage, and misuse escalation. These categories reflect how AI systems fail, not how traditional applications are exploited.
+Evaluates AI-specific threats through `RAI Governance Assessor` across data poisoning, model evasion, prompt injection, output manipulation, bias amplification, privacy leakage, and misuse escalation.
 
 ### Phase 5: RAI Impact Assessment
 
-Explores whether adequate controls exist for each identified threat. Documents evidence of mitigations already in place and identifies gaps. Analyzes tradeoffs where trustworthiness characteristics compete, such as transparency versus privacy or fairness across different demographic groups.
+Verifies whether controls address each identified threat, records mitigation evidence and gaps, and documents tradeoffs where trustworthiness characteristics compete, such as transparency versus privacy or fairness across demographic groups.
 
 ### Phase 6: Review and Handoff
 
-Produces a review summary covering observations across the review dimensions and converts gaps into actionable backlog items. The summary supports handoff decisions and backlog prioritization.
+Compiles maturity observations across review dimensions and generates dual-platform backlog handoffs ready for `/backlog mode=execute`.
 
 ## Quality Comparison
 
-| Dimension                | Ad-hoc assessment                   | RAI Planner                                                                              |
-|--------------------------|-------------------------------------|------------------------------------------------------------------------------------------|
-| Threat coverage          | Varies by assessor expertise        | AI-specific threat categories applied systematically                                     |
-| Standards traceability   | Often informal or missing           | Each finding mapped to NIST AI RMF 1.0 trustworthiness characteristics and subcategories |
-| Reproducibility          | Depends on individual documentation | Structured state and artifacts produce consistent results                                |
-| Backlog integration      | Manual translation to work items    | Automated generation with autonomy tiers and dual-platform support                       |
-| Security plan continuity | Separate process, no shared context | `from-security-plan` mode inherits AI components and threat sequences                    |
+| Dimension                | Ad-hoc assessment                     | `/responsible-ai mode=planning`                                                      |
+|--------------------------|---------------------------------------|--------------------------------------------------------------------------------------|
+| Threat coverage          | Varies by assessor expertise          | AI-specific threat categories evaluated systematically via `RAI Governance Assessor` |
+| Standards traceability   | Often informal or missing             | Findings mapped to NIST AI RMF 1.0 trustworthiness characteristics and subcategories |
+| Reproducibility          | Depends on individual notes           | Persisted `state.json` and `rai-plan.md` produce consistent structure across teams   |
+| Backlog integration      | Manual translation to work items      | Dual-platform handoff files with autonomy tiers ready for `/backlog mode=execute`    |
+| Security plan continuity | Separate process without shared state | `from-security-plan` imports AI components and continues threat ID sequences         |
 
-## Learning Curve
+## Incremental Adoption
 
-You do not need RAI expertise to start. The agent guides the assessment conversationally, asking focused questions and explaining concepts as they arise.
+You do not need deep RAI background to get started because `/responsible-ai mode=planning` guides discovery turn by turn:
 
-| Step           | Activity                                                                                                                    |
-|----------------|-----------------------------------------------------------------------------------------------------------------------------|
-| First session  | Run in `capture` mode on a project you know well. Answer the questions naturally and review the generated artifacts.        |
-| Second session | Try `from-security-plan` mode after completing a security plan. Notice how AI component data carries forward automatically. |
-| Third session  | Review the review summary and backlog output. Use the generated work items to drive actual mitigations.                     |
-| Ongoing        | The structured artifacts serve as living documentation. Return to update assessments as the AI system evolves.              |
+| Step           | Activity                                                                                                           |
+|----------------|--------------------------------------------------------------------------------------------------------------------|
+| First session  | Run `capture` mode on a system you know well and review the resulting `rai-plan.md` sections                       |
+| Second session | Run `from-security-plan` mode after `/security mode=planning` to see AI components and threat IDs transfer cleanly |
+| Third session  | Review Phase 6 observations and apply prioritized backlog items via `/backlog mode=execute`                        |
+| Ongoing        | Update the persisted plan as models, prompts, datasets, or deployment contexts evolve                              |
 
-## Choosing Your Approach
+## Choosing an Entry Mode
 
-| Factor                 | `capture`                                       | `from-prd`                                   | `from-security-plan`                             |
-|------------------------|-------------------------------------------------|----------------------------------------------|--------------------------------------------------|
-| Starting context       | None; full interview from scratch               | PRD or BRD artifacts in `.copilot-tracking/` | Completed security plan with AI components       |
-| AI component discovery | Manual during Phase 1 questions                 | Extracted from product documentation         | Pre-populated from security plan state           |
-| Threat ID continuity   | Starts at `T-RAI-001`                           | Starts at `T-RAI-001`                        | Continues from security plan threat count        |
-| Time to Phase 2        | Longest: full scoping interview                 | Medium: confirm and refine extracted scope   | Shortest: verify pre-populated data              |
-| Best for               | Exploratory assessments, standalone AI projects | Projects with existing product documentation | The recommended workflow after security planning |
+| Factor                 | `capture`                             | `from-prd`                                   | `from-security-plan`                          |
+|------------------------|---------------------------------------|----------------------------------------------|-----------------------------------------------|
+| Starting context       | None, full interview from scratch     | PRD or BRD artifacts in `.copilot-tracking/` | Completed security plan with AI components    |
+| AI component discovery | Manual during Phase 1 questions       | Extracted from product documentation         | Pre-populated from security plan `state.json` |
+| Threat ID continuity   | Starts at `T-RAI-001`                 | Starts at `T-RAI-001`                        | Continues from security plan threat count     |
+| Time to Phase 2        | Longest (full scoping interview)      | Medium (confirm and refine extracted scope)  | Shortest (verify pre-populated data)          |
+| Best for               | Exploratory or standalone AI planning | Projects with existing product documentation | Follow-up after `/security mode=planning`     |
 
-See [Entry Modes](entry-modes) for step-by-step instructions on starting each mode.
+See [Entry Modes](entry-modes) for invocation steps and comparison guidance.
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

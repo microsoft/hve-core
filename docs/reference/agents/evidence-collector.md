@@ -21,7 +21,7 @@ You do not invoke this subagent directly. The [`investigation`](../skills/invest
 
 ## Example usage
 
-Invoke `/investigation` on an operational incident; the skill dispatches `Investigation Evidence Collector` to gather redacted log and telemetry observations:
+Invoke `/investigation` on an operational incident, and the skill dispatches `Investigation Evidence Collector` to gather redacted log and telemetry observations:
 
 ```text
 /investigation mode=rca scope=checkout-502-errors investigate increased 502 responses after the latest deployment

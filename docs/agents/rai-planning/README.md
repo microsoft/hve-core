@@ -1,41 +1,44 @@
 # RAI Planning
 
-> Responsible AI assessment should be as structured and repeatable as security planning.
-> When every AI system goes through the same principled evaluation, risk coverage improves,
-> stakeholder trust increases, and compliance gaps surface before they become costly.
+Responsible AI (RAI) planning runs through `/responsible-ai mode=planning` (`hve-trust-and-safety` or `hve-core`). In VS Code with a plugin installed, invoke `/hve-core:responsible-ai` or `/hve-trust-and-safety:responsible-ai`. The workflow structures AI risk governance around NIST AI RMF 1.0 Trustworthy AI Characteristics and Govern, Map, Measure, and Manage functions, producing traceable plans and backlog handoffs.
 
-## Why Use RAI Planning?
+> Record risks, unresolved governance questions, and tradeoffs before launch.
 
-The RAI Planner agent transforms informal AI ethics reviews into repeatable, evidence-backed assessment planning:
+The consolidated `/responsible-ai` skill also supports codebase, diff, and design-plan governance reviews (`mode=review`) and optional Phase 2 stakeholder-impact Mural bootstrapping (`mode=mural`, requiring opt-in `hve-experimentation` for live Mural board access). See the [Responsible AI skill reference](../../reference/skills/responsible-ai) for full arguments and mode rules.
 
-* 🔍 **Systematic coverage** maps each AI component against NIST AI RMF 1.0 trustworthiness characteristics and AI threat categories, eliminating the guesswork of ad-hoc reviews
-* 📊 **Structured outcomes** produce suggested backlog items and maturity indicators so stakeholders can prioritize RAI improvements across projects
-* 🔗 **Security plan integration** picks up where the Security Planner leaves off, inheriting AI component data and continuing threat ID sequences without duplication
+## Why Use RAI Planning
+
+| Benefit                  | Description                                                                                                                             |
+|--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| Systematic coverage      | Maps each AI component against NIST AI RMF 1.0 trustworthiness characteristics and AI threat categories rather than ad-hoc reviews      |
+| Guard-isolated screening | Dispatches read-only `RAI Governance Assessor` for Phase 2 prohibited-practice screening, Phase 4 AI threat overlays, and `mode=review` |
+| Structured outcomes      | Generates maturity observations, tradeoff records, and dual-platform work items ready for `/backlog mode=execute`                       |
+| Security plan continuity | Inherits AI component data and continues threat ID sequences directly from a completed `/security mode=planning` `state.json`           |
 
 > [!TIP]
-> If you have already completed a security plan, the `from-security-plan` entry mode is recommended. It pre-populates AI system scope from the security plan's `state.json` and starts RAI threat IDs at the next sequence after the security plan's threat count.
+> When a security plan already exists, start with `from-security-plan` entry mode. It pre-populates Phase 1 scope from the security plan's `state.json` and continues RAI threat IDs cleanly after the security threat count.
 
 ## How It Works
 
-The RAI Planner follows sequential phases, each mapped to NIST AI RMF functions. Every phase produces artifacts. Phases 2, 3, and 6 are hard gates that require explicit confirmation before advancing. Phases 1, 4, and 5 are summary-and-advance gates that advance once you have reviewed the summary unless you object.
+`/responsible-ai mode=planning` runs sequential phases aligned to NIST AI RMF functions. Phases 2, 3, and 6 are hard gates requiring explicit confirmation before advancing, while Phases 1, 4, and 5 are summary-and-advance gates that proceed after review unless you object.
 
 ```mermaid
 flowchart LR
   accTitle: RAI Planning Assessment
-  accDescr: Governance, mapping, measurement, and management organize the phases from AI system scoping and risk classification through impact assessment and review handoff.
+  accDescr: NIST AI RMF Govern, Map, Measure, and Manage functions organize the phases of responsible-ai planning from AI system scoping and risk classification through impact assessment and review handoff.
     subgraph govern ["Govern + Map"]
-        P1["Phase 1\nAI System Scoping"]
-        P2["Phase 2\nRisk Classification"]
+        P1["Phase 1<br/>AI System Scoping"]
+        P2["Phase 2<br/>Risk Classification"]
     end
 
     subgraph measure ["Govern + Measure"]
-        P3["Phase 3\nRAI Standards\nMapping"]
-        P4["Phase 4\nRAI Security Model"]
+        P3["Phase 3<br/>RAI Standards<br/>Mapping"]
+        P4["Phase 4<br/>RAI Security Model"]
     end
 
     subgraph manage ["Manage"]
-        P5["Phase 5\nImpact Assessment"]
-        P6["Phase 6\nReview & Handoff"]
+        P5["Phase 5<br/>Impact Assessment"]
+        P6["Phase 6<br/>Review & Handoff"]
     end
 
     P1 --> P2 --> P3 --> P4 --> P5 --> P6
@@ -43,50 +46,55 @@ flowchart LR
 
 ### Phase 1: AI System Scoping
 
-Discover the AI system's purpose, technology stack, deployment model, and stakeholder roles. Classify AI components and establish assessment boundaries. Maps to NIST Govern and Map functions.
+Runs inline to capture system purpose, technology stack, deployment model, data inputs and outputs, and stakeholder roles, establishing assessment boundaries under NIST Govern and Map.
 
 ### Phase 2: Risk Classification
 
-Classify the AI system's risk level through the prohibited uses gate and risk indicators aligned with NIST AI RMF trustworthiness characteristics. Determine the suggested assessment depth tier for subsequent phases.
+Dispatches the read-only `RAI Governance Assessor` (`rai-governance-assessor`, `user-invocable: false`) for prohibited-practice screening and NIST-aligned risk indicator evaluation, determining the suggested assessment depth tier (`Basic`, `Standard`, or `Comprehensive`).
 
 ### Phase 3: RAI Standards Mapping
 
-Map AI system components and behaviors to the NIST AI RMF 1.0 trustworthiness characteristics: Valid and Reliable, Safe, Secure and Resilient, Accountable and Transparent, Explainable and Interpretable, Privacy-Enhanced, and Fair with Harmful Bias Managed. Cross-reference with NIST AI RMF subcategories and applicable regulations.
+Maps AI components and behaviors to NIST AI RMF 1.0 trustworthiness characteristics (Valid and Reliable, Safe, Secure and Resilient, Accountable and Transparent, Explainable and Interpretable, Privacy-Enhanced, and Fair with Harmful Bias Managed) along with NIST subcategories and applicable regulatory obligations.
 
 ### Phase 4: RAI Security Model Analysis
 
-Facilitate AI-specific threat analysis per component using the AI STRIDE overlay and RAI threat categories. Threats follow the `T-RAI-{NNN}` sequential format with optional `T-{BUCKET}-AI-{NNN}` cross-references, captured in the `rai-threat-addendum.md` artifact.
+Dispatches the read-only `RAI Governance Assessor` to analyze AI-specific threats using the AI STRIDE overlay. Threats receive `T-RAI-{NNN}` IDs with optional `T-{BUCKET}-AI-{NNN}` cross-references in `rai-plan.md`.
 
 ### Phase 5: RAI Impact Assessment
 
-Explore control surface coverage for each identified threat. Document existing mitigations, identify gaps, analyze tradeoffs between competing trustworthiness characteristics, and prepare the control surface catalog and evidence register.
+Runs inline to evaluate control surface coverage per threat, document existing mitigations and gaps, analyze competing trustworthiness tradeoffs, and build the control surface catalog and evidence register.
 
 ### Phase 6: Review and Handoff
 
-Prepare a review summary of findings across dimensions. Generate suggested backlog items for identified gaps and hand off to the ADO or GitHub backlog system. Optionally dispatch findings back to the Security Planner for integrated tracking.
+Runs inline to compile maturity observations across review dimensions, display the verbatim RAI Planning CAUTION disclaimer, and generate Azure DevOps (`WI-RAI-{NNN}`) and GitHub (`{{RAI-TEMP-N}}`) handoffs ready for `/backlog mode=execute`.
 
 ## Entry Modes
 
-Entry modes determine how Phase 1 begins. All converge at Phase 2 once AI system scoping completes.
+Entry modes control how Phase 1 starts and converge at Phase 2 once AI system scoping completes:
 
-| Mode                 | Source              | Best for                                                      |
-|----------------------|---------------------|---------------------------------------------------------------|
-| `capture`            | Fresh interview     | New AI projects without prior artifacts                       |
-| `from-prd`           | PRD/BRD documents   | Projects with product definition artifacts                    |
-| `from-security-plan` | Security plan state | Projects that completed security planning first (recommended) |
+| Mode                 | Source              | Best for                                                |
+|----------------------|---------------------|---------------------------------------------------------|
+| `capture`            | Fresh interview     | New AI projects without prior artifacts                 |
+| `from-prd`           | PRD or BRD files    | Projects with existing product definition artifacts     |
+| `from-security-plan` | Security plan state | Projects that completed `/security mode=planning` first |
 
-See [entry modes](entry-modes) for detailed guidance on when to choose each mode and what each mode pre-populates.
+See [Entry Modes](entry-modes) for invocation examples and comparison guidance.
 
 ## Related Pages
 
-| Page                                       | Description                                                          |
-|--------------------------------------------|----------------------------------------------------------------------|
-| [Why RAI planning?](why-rai-planning)      | The case for structured RAI assessment over ad-hoc reviews           |
-| [Agent overview](agent-overview)           | Architecture, state management, and interaction model                |
-| [Entry modes](entry-modes)                 | Choosing between capture, from-prd, and from-security-plan           |
-| [Phase reference](phase-reference)         | Detailed inputs, outputs, and state transitions for every phase      |
-| [Handoff pipeline](handoff-pipeline)       | Backlog generation, review summary, and the Security-to-RAI pipeline |
-| [Security planning overview](../security/) | The Security Planner agent that feeds into RAI assessment            |
+| Page                                                                      | Description                                                          |
+|---------------------------------------------------------------------------|----------------------------------------------------------------------|
+| [Why RAI Planning](why-rai-planning)                                      | Rationale for structured RAI assessment over ad-hoc reviews          |
+| [Architecture and State Overview](agent-overview)                         | Skill modes, guard-isolated subagents, state schema, and resume flow |
+| [Entry Modes](entry-modes)                                                | Choosing between `capture`, `from-prd`, and `from-security-plan`     |
+| [Phase Reference](phase-reference)                                        | Inputs, outputs, and state transitions for every phase               |
+| [Handoff Pipeline](handoff-pipeline)                                      | Backlog generation, review summary, and Security-to-RAI transfer     |
+| [Security Planning](../security/)                                         | Upstream `/security mode=planning` workflow that feeds RAI planning  |
+| [Responsible AI skill reference](../../reference/skills/responsible-ai)   | Complete `/responsible-ai` modes (`planning`, `review`, `mural`)     |
+| [RAI Governance Assessor](../../reference/agents/rai-governance-assessor) | Read-only guard-isolated subagent for governance and threat checks   |
+| [Security Finding Verifier](../../reference/agents/security-verifier)     | Read-only verifier (`Domain=rai`) for `mode=review` audit/diff runs  |
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

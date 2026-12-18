@@ -1,6 +1,6 @@
 # Using Workflows Together
 
-Individual workflows are useful alone. Chained, they form a pipeline where each stage consumes the reviewed output of the last, so decisions are made once and carried forward in a file rather than in memory.
+Run each `/backlog` workflow separately or pass its reviewed Markdown output to the next.
 
 ## The Pipeline
 
@@ -8,77 +8,73 @@ Individual workflows are useful alone. Chained, they form a pipeline where each 
 flowchart LR
     accTitle: Backlog workflow sequences
     accDescr: Discovery feeds Triage, which feeds Sprint Planning, which feeds Execution. My Work feeds Task Planning, which also feeds Execution.
-    D[Discovery] --> T[Triage]
-    T --> S[Sprint Planning]
-    S --> E[Execution]
-    M[My Work] --> K[Task Planning]
+    D["Discovery"] --> T["Triage"]
+    T --> S["Sprint Planning"]
+    S --> E["Execution"]
+    M["My Work"] --> K["Task Planning"]
     K --> E
 ```
 
-Every arrow is a handoff file you review before continuing. Nothing advances automatically.
+Every arrow represents a handoff file you review before continuing. Nothing advances or writes to your tracker automatically.
 
 ## A Full Pass
 
 ### 1. Survey the backlog
 
 ```text
-/backlog-plan discover
+/backlog mode=plan discover
 ```
 
-The workflow resolves your tracker, runs its preflight, and asks which discovery path fits. Choose the search-based path for a broad inventory. Review the analysis file it produces before continuing.
+The skill resolves your tracker, runs its readiness check, and asks which discovery path fits. Choose the search-based path for a broad inventory, then review the analysis file before continuing.
 
 ### 2. Classify what you found
 
 ```text
 /clear
-/backlog-plan triage
+/backlog mode=plan triage
 ```
 
-Point triage at the discovery handoff. It classifies each item, flags duplicate candidates with per-dimension reasoning, and writes recommendations. Read the duplicates file carefully; ambiguous pairs are gated for you regardless of autonomy tier.
+Point triage at the discovery handoff. It classifies each item, flags duplicate candidates with per-dimension similarity reasoning, and writes `triage-plan.md`. Review duplicate candidates carefully because ambiguous pairs require human judgment regardless of autonomy tier.
 
 ### 3. Organize into an iteration
 
 ```text
 /clear
-/backlog-plan sprint
+/backlog mode=plan sprint
 ```
 
-Sprint planning discovers the target iteration, derives its window, and maps classified items into it with coverage and capacity analysis. On GitHub, check the derived window basis recorded in the planning file, since a milestone carries no start date.
+Sprint planning discovers the target iteration, derives its window, and maps classified items into it with coverage and capacity analysis. On GitHub, verify the derived window basis recorded in the planning file because milestones carry no start date.
 
-### 4. Apply the changes
+### 4. Preview and apply the changes
 
 ```text
 /clear
-/backlog-execute run --dry-run
+/backlog mode=execute run
 ```
 
-Run the dry-run first. It validates the full sequence and reports exactly what would change without making a call. When the preview matches your intent, run it for real:
-
-```text
-/backlog-execute run
-```
+Execution starts with destination confirmation, human-review checkbox checks, content sanitization, and a dry-run preview (`handoff-dryrun.md`). Once the preview matches your intent, confirm the live run to execute operations in dependency order and record checkpoints in `handoff-logs.md`.
 
 > [!IMPORTANT]
-> Clear context between workflows with `/clear`. Each workflow operates independently, and mixing contexts produces unreliable results.
+> Clear context between workflows with `/clear`. Each stage operates independently, and mixing contexts degrades results.
 
 ## The Shorter Daily Loop
 
-Most days do not need the full pipeline.
+Most days need only your assigned work slice:
 
 ```text
-/backlog-plan my-work
-/backlog-plan task-plan
+/backlog mode=plan my-work
+/backlog mode=plan task-plan
 ```
 
-Retrieval refreshes your assigned set; enrichment hydrates it with context and comment history, then produces an ordered plan with a top recommendation and the reasoning behind it.
+Retrieval refreshes your assigned items, and task planning includes parent and child items and comment history before writing an ordered recommendation.
 
 ## Resuming After an Interruption
 
 ```text
-/backlog-plan resume
+/backlog mode=plan resume
 ```
 
-Resume reads the durable planning artifacts, rebuilds context, and reports where the workflow stopped. Because execution logs each operation as it completes, resuming an interrupted execution skips completed work and rebuilds temporary identifiers rather than creating duplicates.
+Planning is read-only. Use `/backlog mode=plan resume` to recover planning context and see where work stopped. To continue an interrupted update, rerun `/backlog mode=execute run` with the reviewed handoff. It skips successful operations recorded in `handoff-logs.md` and rebuilds temporary identifier mappings.
 
 ## Where Handoff Files Live
 
@@ -90,17 +86,18 @@ All artifacts sit under the tracking root for the resolved platform.
 | GitHub       | `.copilot-tracking/github-issues/` |
 | Jira         | `.copilot-tracking/jira-issues/`   |
 
-The handoff file is the contract between stages. It is plain Markdown, so correcting a recommendation you disagree with is a line edit before the next stage runs, not a tracker correction afterward.
+Edit the Markdown handoff file before running execution so changes are reviewed before they reach your tracker.
 
 ## Related Workflows
 
-* **PRD to hierarchy.** The [Functional Planner](../project-planning/README.md) agent converts a requirements document into a planned hierarchy without touching a tracker. Its output feeds `backlog-execute` after review.
-* **Azure DevOps delivery.** `/ado-pull-request` and `/ado-build-info` handle Azure Repos pull requests and Azure Pipelines build status directly. They are Azure DevOps delivery workflows, separate from the backlog workflows.
+* PRD hierarchy decomposition runs through `/backlog mode=decompose`, converting a requirements document into a validated work-item hierarchy without touching a tracker until you run `/backlog mode=execute`. See [PRD Planning](../ado-backlog/prd-planning).
+* Pull requests, merge requests, and pipeline inspection run through `/git-workflow` (`mode=pr-ado`, `mode=build-ado`, `mode=pr-github`, and `mode=gitlab`). See [Pull Request Creation](../ado-backlog/pr-creation) and [Build Monitoring](../ado-backlog/build-monitoring).
 
 ## Next Steps
 
-* [Why Backlog Management Works](why-backlog-management.md): The reasoning behind the separation
-* [Execution](execution.md): The safety protocols that gate tracker changes
+* [Why Backlog Management Works](why-backlog-management): The reasoning behind read-only planning versus gated execution.
+* [Execution](execution): The safety protocols that gate tracker changes.
+* [Backlog skill reference](../../reference/skills/backlog): Complete mode and platform reference.
 
 ---
 

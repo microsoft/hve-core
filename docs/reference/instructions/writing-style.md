@@ -24,5 +24,10 @@ surface-specific community or Mural style when that narrower context applies.
 
 ## Example usage
 
-<!-- asset-docs:stub -->
-Provide a concrete example that shows the asset in action, including representative input and the resulting output.
+When revising user-facing documentation prose under `docs/`:
+
+```text
+Tighten the opening paragraphs of docs/rpi/why-rpi.md so they explain phase boundaries directly without slogans or filler.
+```
+
+With `writing-style.instructions.md` applied automatically to `**/*.md`, Copilot writes direct, active prose without em-dashes, bolded-prefix list items, or promotional language.

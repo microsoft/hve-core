@@ -20,9 +20,9 @@ The ruleset requires:
 
 One check context must pass before a pull request can merge. The name below is the exact context string the ruleset matches, reported by the GitHub Actions app (integration id `15368`).
 
-| Context                 | Purpose                                                                                                      |
-|-------------------------|--------------------------------------------------------------------------------------------------------------|
-| `PR Validation Success` | Aggregate job in `pr-validation.yml`; passes only when every PR Validation job either succeeds or is skipped |
+| Context                 | Purpose                                                                                                       |
+|-------------------------|---------------------------------------------------------------------------------------------------------------|
+| `PR Validation Success` | Aggregate job in `pr-validation.yml`, passing only when every PR Validation job either succeeds or is skipped |
 
 `PR Validation Success` depends on the full PR Validation job set, including spell check, markdown and table linting, typed-artifact frontmatter and footer checks, PowerShell and Python linting and tests, link checks, dependency pinning, workflow security checks, secret scanning, npm audit, and CodeQL. A failure in any of those jobs fails the aggregate check and blocks the merge. Workflows outside PR Validation, such as Dependency Review, are not required.
 
@@ -44,8 +44,8 @@ The ruleset does not set the strict up-to-date policy (`strict_required_status_c
 
 Stale-review dismissal and last-push approval are both enforced on `main`. Pushing new commits clears existing approvals so reviewers
 evaluate the updated branch state, and `require_last_push_approval` ensures the person who pushed the final commit cannot supply its
-required approval. Enabling `dismiss_stale_reviews_on_push` retired the earlier accepted gap from [issue #2461](https://github.com/microsoft/hve-core/issues/2461);
-see [Branch Protection](../security/branch-protection) for the policy summary.
+required approval. Enabling `dismiss_stale_reviews_on_push` retired the earlier accepted gap from [issue #2461](https://github.com/microsoft/hve-core/issues/2461).
+See [Branch Protection](../security/branch-protection) for the policy summary.
 
 The `require_extra_approval_for_unattributed_changes` parameter is the ruleset field behind the feature GitHub documents as
 [additional approval for unattributed Copilot pull requests](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#additional-approval-for-unattributed-copilot-pull-requests).
@@ -87,7 +87,7 @@ and blocked force-pushes and branch deletion, all Branch-Protection tier require
 
 ### Where the Settings Live
 
-Navigate to Settings, then Rules, then Rulesets, then `main-branch-protection`. There is nothing to edit under Settings then Branches; classic branch protection does not govern `main`.
+Navigate to Settings, then Rules, then Rulesets, then `main-branch-protection`. There is nothing to edit under Settings then Branches because classic branch protection does not govern `main`.
 
 Editing the ruleset requires repository administrator permissions.
 
@@ -115,7 +115,7 @@ gh api repos/microsoft/hve-core/branches/main --jq '{protected, protection}'
 
 | Item                     | Details                                                                                                                         |
 |--------------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| Strict up-to-date policy | Off by design; the merge queue validates against the latest `main`, and Scorecard `v5.7.0`+ credits ruleset merge queues        |
+| Strict up-to-date policy | Off by design because the merge queue validates against the latest `main`, and Scorecard `v5.7.0`+ credits ruleset merge queues |
 | Documentation            | Update this page and [Branch Protection](../security/branch-protection) when the ruleset or its Scorecard configuration changes |
 
 ---

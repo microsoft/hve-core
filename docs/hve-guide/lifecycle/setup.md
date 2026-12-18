@@ -2,14 +2,14 @@
 
 ## Overview
 
-Setup is the entry point for every HVE Core engagement. This stage covers installing HVE Core, configuring your development environment, and recording repository conventions in durable project guidance. All roles begin here before advancing to Discovery.
+Install HVE Core, configure your development environment, and record repository conventions before moving to Discovery.
 
 ## When You Enter This Stage
 
 You enter Setup when starting a new project or joining an existing engagement that uses HVE Core tooling.
 
 > [!NOTE]
-> Prerequisites: VS Code with GitHub Copilot Chat enabled, or GitHub Copilot CLI installed. See [Getting Started](../../getting-started/install) for detailed installation instructions.
+> Prerequisites: VS Code with GitHub Copilot Chat enabled, GitHub Copilot app, or GitHub Copilot CLI installed. See [Getting Started](../../getting-started/install) for installation instructions.
 
 ## Available Tools
 
@@ -23,7 +23,7 @@ You enter Setup when starting a new project or joining an existing engagement th
 
 ## Role-Specific Guidance
 
-All roles pass through Setup as their first step. Engineers and new contributors spend the most time here configuring language-specific tooling. TPMs and Tech Leads typically complete Setup quickly and advance to [Stage 2: Discovery](discovery).
+All roles start with Setup. Engineers and new contributors also add their team's language rules in the repository under `.github/instructions/` with `/hve-builder`. TPMs and Tech Leads complete Setup and advance to [Stage 2: Discovery](discovery).
 
 For role-specific onboarding paths, see the [Role Guides](../roles/).
 
@@ -43,8 +43,7 @@ verify skills appear in Copilot Chat.
 /git-workflow mode=setup
 ```
 
-Record durable repository conventions in `.github/copilot-instructions.md` or
-a scoped instruction file using `/hve-builder`:
+Add your team's language rules in `.github/copilot-instructions.md` or `.github/instructions/` with `/hve-builder`:
 
 ```text
 /hve-builder mode=create Add scoped Python test conventions: 4-space

@@ -34,7 +34,7 @@ Full-lifecycle runs support `manual` and `automatic` modes:
 
 Both modes stop for blockers, required human review, and destructive, hard-to-reverse, or externally visible actions.
 
-On a session's initial pass, Planning pulls in the `research` phase on demand for unknowns and optionally includes fresh-context `critique` for complex or multi-phase plans; Review runs fresh-context acceptance `review` in an isolated subagent or fresh session by default plus optional subtractive `refine` when scope warrants it. You can request or disable any optional phase via chat or the canvas.
+On a session's initial pass, Planning pulls in the `research` phase on demand for unknowns and optionally includes fresh-context `critique` for complex or multi-phase plans. Review runs fresh-context acceptance `review` in an isolated subagent or fresh session by default plus optional subtractive `refine` when scope warrants it. You can request or disable any optional phase via chat or the canvas.
 When another session (such as a Project coordinator) coordinates the session and the completed changes are significant enough to benefit from coordinator-managed review across dedicated sessions, `rpi` sends a `handoff` report with the state, plan, and changes paths so the coordinator can run or delegate the reviews and provide the resulting records back.
 
 Accepted findings from Review (`RV-xxx`) and Refine (`RF-xxx`) either feed into Plan as new `Pxx` planning phases on the active plan for a repeated loop in the same session, or start a separate RPI session with standard RPI rules.

@@ -108,9 +108,9 @@ plugins/<pkg>/agents/
 
 ### Naming Convention
 
-* Use lowercase kebab-case: `security-reviewer.agent.md`
-* Be descriptive and action-oriented: `security-reviewer.agent.md`, `code-review.agent.md`, `rpi-agent.agent.md`
-* Avoid generic names: `helper.agent.md` ❌ → `ado-work-item-processor.agent.md` ✅
+* Use lowercase kebab-case: `security-assessor.agent.md`
+* Be descriptive and action-oriented: `security-assessor.agent.md`, `evidence-collector.agent.md`, `outlook-drafter.agent.md`
+* Avoid generic names: `helper.agent.md` ❌ → `cve-reachability-assessor.agent.md` ✅
 
 ### File Format
 
@@ -153,17 +153,17 @@ Agent files MUST:
 
 Copilot recognizes these aliases:
 
-| Alias      | Grants                                                       |
-|------------|--------------------------------------------------------------|
-| `read`     | Reading files                                                |
-| `edit`     | Creating and changing files                                  |
-| `search`   | Searching file names and file contents                       |
-| `execute`  | Running shell commands                                       |
-| `web`      | Web access                                                   |
-| `agent`    | Starting subagents with the `task` tool                      |
-| `skill`    | Activating skills by name                                    |
-| `ask_user` | Asking the user questions; subagents never receive this tool |
-| `todo`     | Tracking a task list                                         |
+| Alias      | Grants                                                        |
+|------------|---------------------------------------------------------------|
+| `read`     | Reading files                                                 |
+| `edit`     | Creating and changing files                                   |
+| `search`   | Searching file names and file contents                        |
+| `execute`  | Running shell commands                                        |
+| `web`      | Web access                                                    |
+| `agent`    | Starting subagents with the `task` tool                       |
+| `skill`    | Activating skills by name                                     |
+| `ask_user` | Asking the user questions (subagents never receive this tool) |
+| `todo`     | Tracking a task list                                          |
 
 Name MCP tools in `server/tool` or `server/*` form, such as `microsoft-docs/*`. Copilot ignores names it does not recognize, so use these aliases in place of VS Code tool names. An empty list grants every tool.
 
@@ -186,7 +186,7 @@ Keep every tool the body relies on in the `tools:` list. A body that tells the a
 |-----------|------------------------------------------------------------------------------------------------|
 | Purpose   | Skills to preload into the agent's context when it starts                                      |
 | Format    | Array of skill names, each matching a skill folder name in lowercase kebab-case                |
-| Behavior  | Copilot injects each `SKILL.md` body at session start; files the skill links to are not loaded |
+| Behavior  | Copilot injects each `SKILL.md` body at session start without loading files the skill links to |
 
 **`model`** (string)
 
@@ -229,10 +229,10 @@ Keep every tool the body relies on in the `tools:` list. A body that tells the a
 
 **`mcp-servers`** (array of objects)
 
-| Attribute | Details                                                                                                        |
-|-----------|----------------------------------------------------------------------------------------------------------------|
-| Purpose   | MCP server configuration for GitHub Copilot agents                                                             |
-| Usage     | Only applicable when `target: github-copilot`; VS Code does not forward these declarations to Copilot sessions |
+| Attribute | Details                                                                                                         |
+|-----------|-----------------------------------------------------------------------------------------------------------------|
+| Purpose   | MCP server configuration for GitHub Copilot agents                                                              |
+| Usage     | Only applicable when `target: github-copilot` (VS Code does not forward these declarations to Copilot sessions) |
 
 **`hooks`**
 
@@ -243,7 +243,7 @@ Keep every tool the body relies on in the `tools:` list. A body that tells the a
 
 ### Unsupported Fields
 
-The Copilot harness does not support `handoffs`, `agents`, or `argument-hint` on agents, and `npm run lint:frontmatter` rejects them. Agents written for VS Code's earlier Local harness used them for handoff buttons, subagent allowlists, and chat input hints. Describe the next agent to switch to, or the subagents to delegate to, in the agent body instead. Skills still support `argument-hint`; see [Contributing Skills](skills).
+The Copilot harness does not support `handoffs`, `agents`, or `argument-hint` on agents, and `npm run lint:frontmatter` rejects them. Agents written for VS Code's earlier Local harness used them for handoff buttons, subagent allowlists, and chat input hints. Describe the next skill or agent to invoke, or the subagents to delegate to, in the agent body instead. Skills still support `argument-hint` (see [Contributing Skills](skills)).
 
 ### Deprecated Fields
 
@@ -258,16 +258,16 @@ The Copilot harness does not support `handoffs`, `agents`, or `argument-hint` on
 
 ```yaml
 ---
-name: Content Validator
-description: 'Validates contributed agents, instructions, and skills for quality and compliance'
-tools: [read, search, agent, skill, ask_user]
+name: Contoso Security Assessor
+description: 'Assesses code changes against Contoso defensive security checklists using read-only tools'
+tools: [read, search, skill]
 skills:
-  - untrusted-content-boundary
-disable-model-invocation: true
+  - contoso-security-rules
+user-invocable: false
 ---
 ```
 
-This agent preloads `untrusted-content-boundary` because it reads contributed content. It lists `skill` so it can activate other skills by name and `agent` so it can dispatch subagents, and `disable-model-invocation: true` keeps other agents from starting it as a subagent.
+This subagent preloads `contoso-security-rules` so its core rules load at startup without repository instructions, lists `skill` for optional domain references, and omits `edit`, `execute`, and `agent` to stay strictly read-only.
 
 Name the subagents an agent dispatches in its body, as [Subagents](#subagents) describes. Use a generic dispatch prompt when a lifecycle stage needs isolated work and no stable specialized worker is required.
 
@@ -301,11 +301,11 @@ Agents reach skills and instructions by name. Choose the mechanism by when the a
 
 Instructions without `applyTo` are inlined in every session, so keep them rare. Preloaded skills also add directly to cold-start context, so prefer on-demand skill activation unless a skill is needed on the first turn.
 
-The Security Planner loads its identity rules this way:
+For example, an agent that depends on an instruction file before touching matching source files names both the skill and instruction explicitly:
 
 ```markdown
-At session start, before phase work, activate the `planner-identity` skill and read
-`identity.instructions.md`, this planner's identity instructions, by name.
+At session start, activate the `contoso-security` skill and read
+`contoso-policy.instructions.md` by name before starting assessment steps.
 ```
 
 ## Subagents
@@ -341,7 +341,7 @@ user-invocable: false
 
 ## Moving Between Agents and Phases
 
-The Copilot harness has no handoff buttons. When work continues in another agent, say so in the body and name the agent to switch to. The DT Learning Tutor, for example, tells a learner who is ready for a real project to switch to the DT Coach agent. For RPI work, users move between phases by invoking the next skill, such as `/rpi-plan`, or by working with the RPI Agent.
+The Copilot harness has no handoff buttons. When work continues in another workflow, name the next skill or agent explicitly in the body. For example, `/design-thinking` points to `/rpi phase=research` with `handoff_target: "rpi:research"` when moving from Design Thinking into RPI, and `/rpi` moves between phases via `/rpi phase=plan` or `/rpi phase=review`.
 
 ## Agent Content Structure Standards
 
@@ -514,7 +514,7 @@ Before submitting your agent, verify:
 * [ ] All file references point to existing files
 * [ ] External links are valid and accessible
 * [ ] Tool names in frontmatter are correct
-* [ ] `npm run lint:artifact-portability` reports no `#file:` directives; skills load through `skills:` or activation by name
+* [ ] `npm run lint:artifact-portability` reports no `#file:` directives, and skills load through `skills:` or activation by name
 * [ ] No conflicts with existing agents
 
 ### Integration
@@ -563,11 +563,11 @@ All checks **MUST** pass before merge.
 
 ## Related Documentation
 
-* [AI Artifacts Common Standards](ai-artifacts-common) - Shared standards for all contributions
-* [Contributing Skills](skills) - Skill packages that agents preload or activate
-* [Contributing Slash Commands](prompts) - Reusable slash commands, contributed as skills
-* [Contributing Instructions](instructions) - Technology-specific standards
-* [Pull Request Template](https://github.com/microsoft/hve-core/blob/main/.github/PULL_REQUEST_TEMPLATE.md) - Submission requirements
+* [AI Artifacts Common Standards](ai-artifacts-common): Shared standards for all contributions
+* [Contributing Skills](skills): Skill packages and reusable slash commands
+* [Reusable Slash Commands](skills#reusable-slash-commands): Why reusable slash commands are contributed as skills
+* [Contributing Instructions](instructions): Technology-specific standards
+* [Pull Request Template](https://github.com/microsoft/hve-core/blob/main/.github/PULL_REQUEST_TEMPLATE.md): Submission requirements
 
 ## Getting Help
 

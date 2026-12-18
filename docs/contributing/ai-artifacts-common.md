@@ -1,12 +1,12 @@
 # AI Artifacts Common Standards
 
-This document defines shared standards, conventions, and quality gates that apply to **all** AI artifact contributions to hve-core (agents, instructions, and skills). HVE Core no longer accepts prompt files; a reusable slash command is contributed as a user-invocable skill, as [Contributing Slash Commands](prompts.md) explains.
+These requirements apply to agents, instructions, and skills in HVE Core. HVE Core no longer accepts prompt files. Contribute reusable slash commands as user-invocable skills, as [Reusable Slash Commands](skills#reusable-slash-commands) explains.
 
 ## Asset Reference Documentation
 
 Every documentable agent, instruction, and skill MUST include its paired
 page under `docs/reference/**`. Follow the
-[asset reference documentation guide](asset-docs.md) to generate the page, preserve
+[asset reference documentation guide](asset-docs) to generate the page, preserve
 the generator-owned regions, author the usage sections, and satisfy the local and
 pull request validation gates.
 
@@ -522,11 +522,11 @@ When contributing AI artifacts:
 
 ### Common Resources
 
-* [Contributing Custom Agents](custom-agents) - Agent configurations
-* [Contributing Skills](skills) - Skill packages and slash commands
-* [Contributing Slash Commands](prompts) - Why reusable slash commands are contributed as skills
-* [Contributing Instructions](instructions) - Technology standards
-* [Pull Request Template](https://github.com/microsoft/hve-core/blob/main/.github/PULL_REQUEST_TEMPLATE.md) - Submission checklist
+* [Contributing Custom Agents](custom-agents): Agent configurations
+* [Contributing Skills](skills): Skill packages and slash commands
+* [Reusable Slash Commands](skills#reusable-slash-commands): Why reusable slash commands are contributed as skills
+* [Contributing Instructions](instructions): Technology standards
+* [Pull Request Template](https://github.com/microsoft/hve-core/blob/main/.github/PULL_REQUEST_TEMPLATE.md): Submission checklist
 
 ---
 

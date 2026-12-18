@@ -1,61 +1,61 @@
 # Discovery Workflow
 
-The Discovery workflow finds and categorizes work from multiple sources, producing structured analysis files that feed triage and planning. It is read-only: discovery never creates or modifies an item.
+The Discovery workflow finds and categorizes work from multiple sources, producing structured analysis files that feed triage and planning. Discovery is read-only and never creates or modifies an item.
 
-Run it with `/backlog-plan discover`.
+Invoke it with `/backlog mode=plan discover` (or `/hve-core:backlog mode=plan discover` in VS Code). See the [Backlog skill reference](../../reference/skills/backlog) for optional `platform=` overrides.
 
 ## When to Use
 
-* 🆕 Starting a new sprint and need to survey open work
-* 👤 Reviewing work assigned to you or your team before a planning session
-* 🔀 Code changes on a feature branch that may relate to existing backlog items
-* 🔍 Searching for items matching specific criteria
-* 📄 Documents or PRDs that need mapping to existing items
+* Starting a new sprint and surveying open work
+* Reviewing work assigned to you or your team before a planning session
+* Checking code changes on a feature branch that may relate to existing backlog items
+* Searching for items matching specific criteria
+* Mapping documents or PRDs to existing items
 
 ## What It Does
 
-1. Resolves the backing tracker and runs its preflight
+1. Resolves the backing tracker and runs its readiness check
 2. Identifies items through the selected discovery path
 3. Retrieves full item metadata using the platform's field vocabulary
 4. Categorizes items by type, area, and current state
 5. Produces structured analysis files with summaries and recommendations
-6. Flags items that may need triage attention: unclassified, stale, or missing field values
+6. Flags items that may need triage attention, such as unclassified, stale, or incomplete entries
 
 > [!NOTE]
-> Discovery is deliberately separated from triage. Finding work and deciding what to do with it are different cognitive tasks. Running them in a single pass increases the chance of misclassification.
+> Discovery stays separate from triage because finding work and deciding how to classify it call for different modes of review. Running them in separate passes reduces misclassification.
 
 ```mermaid
 flowchart TD
     accTitle: Discovery workflow paths
     accDescr: Discovery starts by resolving the platform, then branches into a user-centric, artifact-driven, or search-based path.
-    Start[Start Discovery] --> Resolve[Resolve platform]
-    Resolve --> Choice{Discovery Path}
-    Choice --> UC[User-Centric]
-    Choice --> AD[Artifact-Driven]
-    Choice --> SB[Search-Based]
-    UC --> Output[Planning Files]
+    Start["Start Discovery"] --> Resolve["Resolve platform"]
+    Resolve --> Choice{"Discovery Path"}
+    Choice --> UC["User-Centric"]
+    Choice --> AD["Artifact-Driven"]
+    Choice --> SB["Search-Based"]
+    UC --> Output["Planning Files"]
     AD --> Output
     SB --> Output
-    Output --> Hand[Handoff to Triage]
+    Output --> Hand["Handoff to Triage"]
 ```
 
 ## Discovery Paths
 
 ### User-Centric Discovery
 
-Finds items assigned to or recently modified by a specific user. Ideal for sprint preparation, where you need to see your current backlog before planning new work. When an iteration is specified, results are scoped to that sprint instead.
+Finds items assigned to or recently modified by a specific user. Use this before sprint preparation to inspect your current backlog before planning new work. When an iteration is specified, results narrow to that sprint.
 
 ### Artifact-Driven Discovery
 
-Analyzes local documents, branches, and commits, then maps them to existing items. This surfaces work related to what you are doing now, helping you avoid duplicate effort and identify items your changes may resolve. The workflow reads git diff output or document content and searches for matches by keyword, component area, and description overlap.
+Analyzes local documents, branches, and commits, then maps them to existing items. This surfaces work related to active changes so you avoid duplicate effort and identify items your branch may resolve. The workflow reads git diff output or document content and searches for matches by keyword, component area, and description overlap.
 
 ### Search-Based Discovery
 
-Queries the tracker using criteria you define: types, states, areas, keywords, or any combination. This handles broad inventory tasks, such as finding everything unassigned, all bugs in one area, or all new items without categorization.
+Queries the tracker using criteria you define, including types, states, areas, and keywords. Use this for inventory checks such as finding unassigned items, bugs in one component, or new items missing categorization.
 
 ## Platform Differences
 
-The discovery paths are identical everywhere. The query surface underneath differs.
+The discovery paths stay identical across trackers while the query surface underneath adapts to the resolved platform.
 
 | Aspect                 | Azure DevOps                       | GitHub                      | Jira                                                 |
 |------------------------|------------------------------------|-----------------------------|------------------------------------------------------|
@@ -69,9 +69,9 @@ The discovery paths are identical everywhere. The query surface underneath diffe
 
 ## Output Artifacts
 
-Discovery writes to the tracking root for the resolved platform: `.copilot-tracking/workitems/` for Azure DevOps, `.copilot-tracking/github-issues/` for GitHub, `.copilot-tracking/jira-issues/` for Jira.
+Discovery writes to the tracking root for the resolved platform: `.copilot-tracking/workitems/` for Azure DevOps, `.copilot-tracking/github-issues/` for GitHub, and `.copilot-tracking/jira-issues/` for Jira.
 
-The analysis and plan file names are platform bindings rather than fixed names. Resolve them from the Platform Binding Resolution table in the `backlog-management` skill before reading or writing:
+The analysis and plan filenames follow platform bindings resolved by `/backlog`:
 
 | File             | Azure DevOps           | GitHub              | Jira                |
 |------------------|------------------------|---------------------|---------------------|
@@ -80,28 +80,28 @@ The analysis and plan file names are platform bindings rather than fixed names. 
 | Plan file        | `work-items.md`        | `issues-plan.md`    | `issues-plan.md`    |
 | Reviewed handoff | `handoff.md`           | `handoff.md`        | `handoff.md`        |
 
-The analysis and plan names above are the discovery bindings. The PRD-to-work-item path resolves different names on Jira, so do not carry these across workflows.
+These filenames apply to discovery runs. PRD decomposition (`mode=decompose`) resolves its own bindings under `<tracking-root>/prds/<scope-name>/`, so keep workflow directories separate.
 
-Discovery output files, all written under `<tracking-root>/discovery/<scope-name>/`:
+Discovery writes under `<tracking-root>/discovery/<scope-name>/`:
 
-* `planning-log.md`: search terms, discovered items, and phase tracking.
-* The resolved analysis file: extracted requirements and field values. Artifact-driven path only.
-* The resolved plan file: the source of truth for planned operations. Artifact-driven path only.
-* `handoff.md`: the reviewed summary the next workflow consumes.
+* `planning-log.md` records search terms, resolved platform, discovered items, and phase tracking.
+* The resolved analysis file records extracted requirements and field values (artifact-driven path only).
+* The resolved plan file lists the discovery operations (artifact-driven path only).
+* `handoff.md` holds the reviewed summary that downstream workflows consume.
 
 ```text
 <tracking-root>/discovery/<scope-name>/
 ├── planning-log.md       # Search terms, discovered items, and phase tracking
 ├── <analysis-file>.md    # Extracted requirements and field values (artifact-driven only)
-├── <plan-file>.md        # Source of truth for planned operations (artifact-driven only)
+├── <plan-file>.md        # Discovery operations (artifact-driven only)
 └── handoff.md            # Reviewed summary for the next workflow
 ```
 
 ## Next Steps
 
-* [Triage](triage.md): Classify the items discovery surfaced
-* [Sprint Planning](sprint-planning.md): Organize discovered work into an iteration
-* [Using Workflows Together](using-together.md): End-to-end pipeline walkthrough
+* [Triage](triage): Classify the items discovery surfaced.
+* [Sprint Planning](sprint-planning): Organize discovered work into an iteration.
+* [Using Workflows Together](using-together): End-to-end pipeline walkthrough.
 
 ---
 

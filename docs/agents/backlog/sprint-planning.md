@@ -1,15 +1,15 @@
 # Sprint Planning Workflow
 
-The Sprint Planning workflow organizes work into the platform's iteration container with coverage analysis, capacity tracking, dependency review, and gap detection. It is read-only: it produces a plan, not tracker changes.
+The Sprint Planning workflow organizes work into the platform's iteration container with coverage analysis, capacity tracking, dependency review, and gap detection. Sprint planning is read-only and produces a reviewable plan without changing your tracker.
 
-Run it with `/backlog-plan sprint`.
+Invoke it with `/backlog mode=plan sprint` (or `/hve-core:backlog mode=plan sprint` in VS Code). See the [Backlog skill reference](../../reference/skills/backlog) for full mode details.
 
 ## When to Use
 
-* 📅 Preparing an upcoming iteration
-* 📊 Assessing whether planned scope fits available capacity
-* 🕳️ Checking a hierarchy for decomposition gaps
-* 🔗 Reviewing dependencies before committing to scope
+* Preparing an upcoming iteration
+* Assessing whether planned scope fits available capacity
+* Checking a work-item hierarchy for decomposition gaps
+* Reviewing dependencies before committing to scope
 
 ## What It Does
 
@@ -20,11 +20,11 @@ Run it with `/backlog-plan sprint`.
 5. Flags dependencies, gaps, and items that do not fit
 6. Produces an iteration plan for review
 
-Sprint planning coordinates discovery and triage inline when the backlog is not already prepared: discovery produces the candidate set, then triage classifies it, then planning organizes the result.
+Sprint planning coordinates discovery and triage inline when the backlog is not already prepared: discovery collects the candidate set, triage classifies it, and sprint planning organizes the result.
 
 ## The Iteration Container
 
-This is the single largest platform difference in the workflow.
+Iteration containers represent the largest platform difference across supported trackers.
 
 | Binding             | Azure DevOps                     | GitHub                       | Jira                                      | GitHub capability status |
 |---------------------|----------------------------------|------------------------------|-------------------------------------------|--------------------------|
@@ -35,18 +35,18 @@ This is the single largest platform difference in the workflow.
 
 ### GitHub capability gaps
 
-Two gaps are real and are handled explicitly rather than silently approximated:
+GitHub has these limits:
 
-* **No native effort field.** Capacity analysis reports item counts instead of effort totals, unless you supply a size-label convention such as `size/S`, `size/M`, `size/L`. When you do, the mapping is recorded in the planning file.
-* **A milestone has no start date.** The window start is derived, and the derivation basis is written into the planning file so the assumption is visible rather than buried.
+* GitHub has no native effort field. Capacity analysis reports item counts instead of effort totals unless you supply a size-label convention such as `size/S`, `size/M`, and `size/L`. When supplied, the mapping is recorded in the planning file.
+* A GitHub milestone has no start date. The window start is derived and the derivation basis is written into the planning file so the assumption stays visible.
 
 ### Jira field discovery
 
-Story points, sprint, and burndown are instance-assigned custom fields whose IDs differ per Jira instance. The workflow confirms them through field discovery before use. A hardcoded field name would work on one instance and silently mis-read on another.
+Story points, sprint, and burndown are instance-assigned custom fields whose IDs differ per Jira instance. The workflow confirms them through field discovery before use so a hardcoded field name never misreads an instance.
 
 ### Azure DevOps hydration
 
-Azure DevOps requires a hydration step: the iteration query returns identifiers, and full field values are retrieved in a follow-up batch. Skipping it produces a plan built on partial data.
+Azure DevOps requires a hydration step: the iteration query returns identifiers, and full field values are retrieved in a follow-up batch. Skipping hydration would build a plan on partial data.
 
 ## Coverage Analysis
 
@@ -54,7 +54,7 @@ A hierarchy coverage matrix analyzes decomposition completeness across levels, s
 
 ## Output Artifacts
 
-Coverage and capacity are sections inside the plan, not separate files.
+Coverage and capacity live as sections inside the plan file rather than separate files.
 
 ```text
 <tracking-root>/sprint/<iteration-name>/
@@ -62,13 +62,13 @@ Coverage and capacity are sections inside the plan, not separate files.
 └── sprint-plan.md        # Reviewed iteration plan: Summary, Coverage, Capacity, Dependencies, Grooming Recommendations, Open Questions
 ```
 
-`sprint-plan.md` is the reviewable contract that `backlog-execute` consumes.
+`sprint-plan.md` is the reviewable contract that `/backlog mode=execute` consumes.
 
 ## Next Steps
 
-* [Execution](execution.md): Apply the reviewed iteration plan
-* [Task Planning](task-planning.md): Turn your slice of the iteration into an ordered plan
-* [Using Workflows Together](using-together.md): End-to-end pipeline walkthrough
+* [Execution](execution): Apply the reviewed iteration plan.
+* [Task Planning](task-planning): Turn your slice of the iteration into an ordered plan.
+* [Using Workflows Together](using-together): End-to-end pipeline walkthrough.
 
 ---
 

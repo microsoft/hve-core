@@ -4,19 +4,19 @@ Git-Ignored Folder installation places HVE Core inside your project in a `.hve-c
 
 ## When to Use This Method
 
-✅ **Use this when:**
+Use this method when:
 
 * You use local devcontainers (Docker Desktop)
-* You are working solo
-* You want HVE Core auto-updated with container rebuilds
-* You want a self-contained project (no external dependencies)
+* You work solo
+* You want HVE Core refreshed during container rebuilds
+* You want a self-contained project without external host mounts
 
-❌ **Consider alternatives when:**
+Consider alternatives when:
 
-* Your team needs version control → [Submodule](submodule)
-* You use Codespaces → [GitHub Codespaces](codespaces)
-* You want to share HVE Core across projects → [Mounted Directory](mounted)
-* You need paths that work everywhere → [Multi-Root Workspace](multi-root)
+* Your team needs version control: [Git Submodule](submodule)
+* You use Codespaces: [GitHub Codespaces](codespaces)
+* You want to share one HVE Core clone across projects: [Mounted Directory](mounted)
+* You maintain an organization fork beside your project: [Multi-Root Workspace](multi-root)
 
 ## How It Works
 
@@ -227,7 +227,8 @@ The clone only happens if the folder does not exist. To force update:
 }
 ```
 
-**Warning:** This deletes any local changes to HVE Core on every rebuild.
+> [!WARNING]
+> This removes any local edits inside `.hve-core` on every container rebuild.
 
 ## Limitations
 

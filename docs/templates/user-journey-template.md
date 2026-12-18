@@ -2,7 +2,7 @@
 
 This template provides a structured format for documenting user journey maps grounded in Jobs-to-be-Done (JTBD) analysis. The JTBD section establishes the foundational user need, and the journey map traces how users move through stages of awareness, action, and outcome.
 
-Use it for a journey map you write by hand. The UX UI Designer agent does not fill this template: it produces journey assets through the `ux-artifacts` skill in `map-journey` mode, which sequences stages from the evidence you supply rather than from a fixed awareness-to-outcome pattern, and labels every row Observed, Reported, or Assumed with its source.
+Use it for a journey map you write by hand. When using Copilot, the `/ux-design` skill in `map-journey` mode produces journey assets directly by sequencing stages from the evidence you supply rather than from a fixed awareness-to-outcome pattern, and labels every row Observed, Reported, or Assumed with its source.
 
 ## Template
 
