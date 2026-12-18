@@ -22,3 +22,9 @@ plugins/*/skills/**/*.py linguist-vendored=false
 
 # Pin LF endings on Markdown under plugins/ to prevent CRLF normalization churn.
 plugins/**/*.md text eol=lf
+
+# The vendored Threat Dragon schema assets are hash-pinned to upstream bytes, and
+# the Threat Dragon golden models are compared byte-for-byte with LF generator
+# output, so neither may be converted to CRLF on checkout.
+plugins/trust-and-safety/skills/security/assets/threat-dragon/** -text
+plugins/trust-and-safety/skills/security/tests/fixtures/threat-dragon/** text eol=lf

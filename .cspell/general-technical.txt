@@ -1900,3 +1900,9 @@ workpapers
 writebacks
 Xplore
 Zdun
+
+# OWASP Threat Dragon and threat-model vocabulary
+antv
+dasharray
+interactor
+threatmodel
