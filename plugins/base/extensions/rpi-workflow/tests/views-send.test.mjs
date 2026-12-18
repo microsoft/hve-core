@@ -150,6 +150,46 @@ describe('one kind of typed input', () => {
         assert.match(textOf(out), /Add comment/);
     });
 
+    it('submits the comment composer on Enter and keeps newline on Shift+Enter', () => {
+        let submits = 0;
+        const makeComposerArea = (text) => {
+            const ctx = makeContext(rootSession().session, 'plan');
+            ctx.ui.composer = { text, anchor: null, part: null, quote: null, title: null, error: null };
+            ctx.act = new Proxy({ submitComposer: () => { submits += 1; } }, { get: (target, prop) => target[prop] ?? (() => {}) });
+            for (const root of components.steerPanel(ctx)) {
+                const hit = root?.querySelector?.('#composer-text');
+                if (hit) return hit;
+            }
+            return null;
+        };
+
+        const area = makeComposerArea('Check P02 boundary');
+        assert.ok(area, 'composer textarea exists');
+        const fireEnter = (target, overrides = {}) => {
+            let prevented = false;
+            target.listeners.keydown[0]({
+                key: 'Enter',
+                shiftKey: false,
+                isComposing: false,
+                ctrlKey: false,
+                metaKey: false,
+                altKey: false,
+                preventDefault: () => { prevented = true; },
+                ...overrides,
+            });
+            return prevented;
+        };
+
+        assert.equal(fireEnter(area), true);
+        assert.equal(submits, 1);
+        assert.equal(fireEnter(area, { shiftKey: true }), false);
+        assert.equal(submits, 1);
+        assert.equal(fireEnter(area, { isComposing: true }), false);
+        assert.equal(submits, 1);
+        assert.equal(fireEnter(makeComposerArea('   ')), true);
+        assert.equal(submits, 1);
+    });
+
     it('offers Comment on research rows and Ask for more research on the lanes card', async () => {
         const research = await import('../ui/view-research.mjs');
         const session = sample();

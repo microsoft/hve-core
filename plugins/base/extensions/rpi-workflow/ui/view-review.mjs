@@ -27,8 +27,15 @@ const isRefinementFinding = (finding) => finding?.kind === 'refinement' || /^RF-
 function passBadges(pass) {
     if (!pass) return [];
     const severeOutcome = pass.outcome === 'Defects found' || pass.outcome === 'Redesign needed' || pass.outcome === 'Not accepted';
+    const execMeta = (value) => {
+        if (/^complete$/i.test(value)) return { icon: 'check-circle', tone: 'success' };
+        if (/^(?:blocked|not produced)/i.test(value)) return { icon: 'x-circle', tone: 'danger' };
+        if (/^partial/i.test(value)) return { icon: 'alert', tone: 'attention' };
+        return { icon: 'active', tone: 'accent' };
+    };
+    const exec = pass.execution ? execMeta(pass.execution) : null;
     return [
-        pass.execution ? badge({ icon: pass.execution === 'Complete' ? 'check-circle' : 'active', label: `Execution: ${pass.execution}`, tone: pass.execution === 'Complete' ? 'success' : 'accent' }) : null,
+        exec ? badge({ icon: exec.icon, label: `Execution: ${pass.execution}`, tone: exec.tone }) : null,
         pass.outcome ? badge({ icon: severeOutcome ? 'alert' : 'check', label: pass.outcome, tone: severeOutcome ? 'severe' : 'success' }) : null,
         pass.depth ? chip(`Depth: ${pass.depth}`, 'muted') : null,
     ].filter(Boolean);
@@ -36,7 +43,7 @@ function passBadges(pass) {
 
 export function outline(ctx) {
     const review = ctx.data.session.review;
-    const bothPasses = Boolean(review.passes?.acceptance && review.passes?.refinement && ctx.data.session.sections['refinement-summary']);
+    const bothPasses = Boolean(review.passes?.acceptance && review.passes?.refinement);
     return [
         { id: 'review-summary', label: bothPasses ? 'Acceptance assessment' : 'Assessment' },
         bothPasses ? { id: 'refinement-summary', label: 'Refinement assessment' } : null,
@@ -55,7 +62,7 @@ export function renderView(ctx) {
     const counts = ['critical', 'high', 'medium', 'low'].map((severity) => [severity, review.findings.filter((finding) => finding.severity === severity).length]).filter(([, count]) => count);
     const acceptanceCount = review.findings.filter((finding) => !isRefinementFinding(finding)).length;
     const refinementCount = review.findings.filter((finding) => isRefinementFinding(finding)).length;
-    const bothPasses = Boolean(review.passes?.acceptance && review.passes?.refinement && ctx.data.session.sections['refinement-summary']);
+    const bothPasses = Boolean(review.passes?.acceptance && review.passes?.refinement);
     const onlyRefinement = Boolean(!review.passes?.acceptance && review.passes?.refinement);
     const primaryPass = review.passes?.acceptance ?? review.passes?.refinement ?? { execution: review.execution, outcome: review.outcome, depth: review.depth };
     const passBreakdown = bothPasses
@@ -89,8 +96,8 @@ export function renderView(ctx) {
         rows.push(row(ctx, {
             id: 'refinement-summary', idLabel: null, title: 'Refinement assessment', level: 2,
             badges: [chip('Refinement review', 'muted'), ...passBadges(review.passes.refinement), ...freshContextBadges(ctx, 'refine')],
-            actions: rowActions(ctx, { sectionId: 'refinement-summary', rowId: 'refinement-summary' }),
-            body: [sectionBody(ctx, 'refinement-summary')],
+            actions: rowActions(ctx, { sectionId: ctx.data.session.sections['refinement-summary'] ? 'refinement-summary' : null, rowId: 'refinement-summary' }),
+            body: [ctx.data.session.sections['refinement-summary'] ? sectionBody(ctx, 'refinement-summary') : h('p', { class: 'empty', text: 'No refinement summary was recorded for this pass.' })],
             margin: notesFor(ctx, ['refinement-summary']).map((item) => marginNote(ctx, item)),
         }));
     }

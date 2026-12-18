@@ -912,6 +912,16 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         const revOnlyHtml = html(reviewView.renderView(makeContext(assembled, 'review')));
         assert.match(textOf(revOnlyHtml), /Fresh session/);
         assert.match(revOnlyHtml, /data-key="review-skill-disable-refine"/);
+
+        // Non-complete Review/Refinement execution renders danger/attention tones even when refinement summary text is absent
+        const incompleteReview = structuredClone(assembled);
+        incompleteReview.review.passes.acceptance.execution = 'Not produced';
+        incompleteReview.review.passes.refinement = { execution: 'Partial', outcome: 'Refinements identified', depth: 'standard', findings: 0, artifact: PATHS.refinement };
+        delete incompleteReview.sections['refinement-summary'];
+        const incompleteHtml = html(reviewView.renderView(makeContext(incompleteReview, 'review')));
+        assert.match(incompleteHtml, /tone-danger[^>]*>.*Execution: Not produced/);
+        assert.match(incompleteHtml, /tone-attention[^>]*>.*Execution: Partial/);
+        assert.match(textOf(incompleteHtml), /No refinement summary was recorded for this pass\./);
     });
 
     it('orders the rail Plan-first with Research marked optional', () => {

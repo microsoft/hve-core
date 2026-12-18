@@ -53,6 +53,22 @@ describe('plan critique progress', () => {
         assert.doesNotMatch(text, /No findings yet/);
     });
 
+    it('renders non-complete lens statuses distinctly and counts only complete lenses in lensProgress', () => {
+        const lenses = [
+            { lens: 'Coverage', status: 'complete' },
+            { lens: 'Evidence', status: 'not produced' },
+            { lens: 'Executability', status: 'needs clarification' },
+            { lens: 'Risk', status: 'unknown' },
+        ];
+        const session = withCritique({ status: 'Partial', run: null, verdict: 'unavailable', lenses });
+        const markup = html(planView.renderView(makeContext(session, 'plan')));
+        const text = textOf(markup);
+        assert.match(text, /Not produced/);
+        assert.match(text, /Needs clarification/);
+        assert.match(text, /Unknown/);
+        assert.deepEqual(planView.lensProgress(session.plan.critique), { done: 1, total: 4, current: null });
+    });
+
     it('shows how many findings the revision has addressed', () => {
         const session = withCritique({ run: null, verdict: 'Revise', lenses: [] });
         session.plan.critique.findings[1].disposition = 'open';

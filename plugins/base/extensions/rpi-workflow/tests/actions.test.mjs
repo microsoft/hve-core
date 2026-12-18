@@ -10,7 +10,8 @@ import { after, before, describe, it } from 'node:test';
 import { ACTION_DEFINITIONS, ACTION_GROUPS, createActionHandlers } from '../lib/actions.mjs';
 import { createDelivery } from '../lib/delivery.mjs';
 import { createInstanceRegistry } from '../lib/lifecycle.mjs';
-import { createFeedback, ModelError, queueForAgent, suggestEdit } from '../lib/model.mjs';
+import { createFeedback, markDelivered, ModelError, queueForAgent, suggestEdit } from '../lib/model.mjs';
+import { mergeImport } from '../lib/source/assemble.mjs';
 import { buildScenario, SCENARIO_ID } from '../lib/scenario.mjs';
 import { createStore } from '../lib/store.mjs';
 
@@ -97,8 +98,9 @@ describe('handlers', () => {
         assert.equal(taken.items.length, 1);
         assert.equal(taken.items[0].optionLabel, 'Merge per field; queue same-field conflicts for review');
         const again = await call('take_feedback', {});
-        assert.deepEqual(again.items.map((item) => [item.id, item.alreadySent]), [[taken.items[0].id, true]], 'a sent item without a read-back comes back, marked');
-        assert.match(again.note, /alreadySent also reached you as a chat message: handle each once, by its ID\./);
+        assert.deepEqual(again.items.map((item) => [item.id, item.alreadySent, item.delivery]), [[taken.items[0].id, true, 'queue']], 'a sent item without a read-back comes back marked with its delivery mode');
+        assert.match(again.note, /alreadySent were sent or collected earlier and still await read-back/);
+        assert.match(ACTION_DEFINITIONS.find((d) => d.name === 'take_feedback').description, /alreadySent means the item was already delivered or collected earlier/);
         assert.equal((await store.load(SCENARIO_ID)).feedback.find((item) => item.id === taken.items[0].id).state, 'sent', 'and stays as it was');
         await call('record_interpretation', { feedbackId: taken.items[0].id, text: 'Queue same-field conflicts.', effect: 'Adds P02-T03' });
         assert.deepEqual((await call('take_feedback', {})).items, [], 'once read back, it does not come back');
@@ -134,6 +136,37 @@ describe('handlers', () => {
         await call('record_interpretation', { feedbackId: kept, text: 'Read.', applied: true });
         assert.match((await call('take_feedback', { checkpoint: true })).note, /^Nothing is queued for you, and nothing sent to you waits for a read-back\.$/);
         assert.equal(await code(call('take_feedback', { checkpoint: 'yes' })), 'invalid_input');
+        store.close();
+    });
+
+    it('exposes delivery, route, and relayedVia metadata on take_feedback and preserves sent items across plan reimports', async () => {
+        const { call, store } = await setup('delivery-meta', 'plan');
+        const now = () => new Date().toISOString();
+        const relaySession = '11111111-1111-4111-8111-111111111111';
+        await store.update(SCENARIO_ID, (s) => createFeedback(s, { kind: 'comment', text: 'Relayed approval text' }, now()), { by: 'user' });
+        const fbId = (await store.load(SCENARIO_ID)).feedback.at(-1).id;
+        await store.update(SCENARIO_ID, (s) => markDelivered(s, [fbId], 'send', now(), { route: 'relay', relayedVia: relaySession }), { by: 'user' });
+
+        const picked = await call('take_feedback', {});
+        assert.equal(picked.items.length, 1);
+        assert.equal(picked.items[0].alreadySent, true);
+        assert.equal(picked.items[0].delivery, 'send');
+        assert.equal(picked.items[0].route, 'relay');
+        assert.equal(picked.items[0].relayedVia, relaySession);
+
+        // A genuinely fresh reimport (empty imported feedback) retains stored relay items across revisions without proving current-plan approval.
+        const current = await store.load(SCENARIO_ID);
+        const freshImported = {
+            ...current,
+            feedback: [],
+            sections: {
+                ...current.sections,
+                'plan-summary': { ...current.sections['plan-summary'], markdown: 'Updated plan summary', sourceHash: '111111111111111111111111' },
+            },
+        };
+        const merged = mergeImport(current, freshImported, now());
+        assert.equal(merged.revision, current.revision + 1);
+        assert.equal(merged.feedback.find((item) => item.id === fbId)?.route, 'relay');
         store.close();
     });
 
