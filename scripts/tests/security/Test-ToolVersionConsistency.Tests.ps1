@@ -321,6 +321,37 @@ jobs:
         $result.Findings[0].RuleId | Should -Be 'tool-version/runtime-mismatch'
         $result.Findings[0].Message | Should -Match 'older than \.python-version floor 3\.13'
     }
+
+    It 'accepts matching SKILL.md compatibility, Python doc floors, and unrelated non-Python versions' {
+        $files = $script:Versions + @{
+            'plugins/base/skills/demo/SKILL.md'        = "---`nname: demo`ncompatibility: 'Requires Python 3.12+ and uv'`n---`nUse Python 3.12 or later.`nShapely requires GEOS >= 3.11.`n"
+            'plugins/base/skills/demo/references/r.md' = "Requires Python >= 3.12.`nHistorical note: Python 3.10 added match syntax.`nControl 3.11 explains meaning.`n"
+            'docs/getting-started/guide.md'            = "| Python 3.12+ | With uv |`n"
+            'README.md'                                = "Example: Python 3.11+ outside plugins and docs.`n"
+        }
+        $result = Invoke-Check (New-Repo -Files $files)
+        $result.Findings | Should -BeNullOrEmpty
+        $result.ScannedFiles | Should -Contain 'plugins/base/skills/demo/SKILL.md'
+        $result.ScannedFiles | Should -Contain 'plugins/base/skills/demo/references/r.md'
+        $result.ScannedFiles | Should -Contain 'docs/getting-started/guide.md'
+        $result.ScannedFiles | Should -Not -Contain 'README.md'
+    }
+
+    It 'reports stale Python doc floors for <Name>' -ForEach @(
+        @{ Name = 'SKILL.md compatibility frontmatter'; Files = @{ 'plugins/x/skills/a/SKILL.md' = "---`nname: a`ncompatibility: 'Requires Python 3.11+ and uv'`n---`nBody text.`n" }; File = 'plugins/x/skills/a/SKILL.md'; Line = 3; Pattern = 'compatibility states Python 3\.11.*floor 3\.12' }
+        @{ Name = 'SKILL.md compatibility without plus'; Files = @{ 'plugins/x/skills/a/SKILL.md' = "---`nname: a`ncompatibility: 'Requires Python 3.11'`n---`nBody text.`n" }; File = 'plugins/x/skills/a/SKILL.md'; Line = 3; Pattern = 'compatibility states Python 3\.11.*floor 3\.12' }
+        @{ Name = 'skill reference Python X.Y or later'; Files = @{ 'plugins/x/skills/a/references/cli.md' = "# CLI`nRequires Python 3.11 or later.`n" }; File = 'plugins/x/skills/a/references/cli.md'; Line = 2; Pattern = 'Documents Python 3\.11.*floor 3\.12' }
+        @{ Name = 'docs Python X.Y+ requirement'; Files = @{ 'docs/getting-started/tool.md' = "# Tool`n`n| Python 3.11+ | With uv |`n" }; File = 'docs/getting-started/tool.md'; Line = 3; Pattern = 'Documents Python 3\.11.*floor 3\.12' }
+        @{ Name = 'docs Python >=X.Y requirement'; Files = @{ 'docs/agents/demo.md' = "# Demo`nRun with Python >= 3.11.`n" }; File = 'docs/agents/demo.md'; Line = 2; Pattern = 'Documents Python 3\.11.*floor 3\.12' }
+    ) {
+        $result = Invoke-Check (New-Repo -Files ($script:Versions + $Files))
+        $result.ExitCode | Should -Be 1
+        @($result.Findings).Count | Should -Be 1
+        $result.Findings[0].RuleId | Should -Be 'tool-version/runtime-mismatch'
+        $result.Findings[0].File | Should -Be $File
+        $result.Findings[0].Line | Should -Be $Line
+        $result.Findings[0].Message | Should -Match $Pattern
+    }
 }
 
 Describe 'Lock project checks' -Tag 'Unit' {

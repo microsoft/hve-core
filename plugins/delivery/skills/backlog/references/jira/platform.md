@@ -5,7 +5,7 @@ description: 'Jira platform bindings, bundled Python CLI commands, credential se
 <!-- markdownlint-disable-file -->
 # Jira Platform & CLI Reference
 
-Jira platform bindings and bundled Python CLI documentation for the `backlog` skill (`scripts/jira/scripts/jira.py`, Python 3.11+). Supports Jira Cloud (email + API token, unscoped or scoped Cloud mode) and Jira Server / Data Center (PAT).
+Jira platform bindings and bundled Python CLI documentation for the `backlog` skill (`scripts/jira/scripts/jira.py`, Python 3.12+). Supports Jira Cloud (email + API token, unscoped or scoped Cloud mode) and Jira Server / Data Center (PAT).
 
 Prefer `--fields` on read commands (`search`, `get`, `comments`) with dot-notation (such as `fields.status.name`) to keep output bounded.
 

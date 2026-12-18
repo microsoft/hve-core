@@ -38,8 +38,8 @@
       tool-version/runtime-mismatch      a setup-node or setup-python step reads another
                                          file or pins a different literal, a devcontainer
                                          runtime feature differs, or a pyproject.toml,
-                                         uv.lock, or PEP 723 requires-python is older
-                                         than .python-version
+                                         uv.lock, PEP 723 header, SKILL.md compatibility,
+                                         or Python doc floor is older than .python-version
       tool-version/runtime-unpinned      a setup-node or setup-python step sets no version,
                                          or its version file is missing
 
@@ -529,7 +529,7 @@ function Get-ScannedFile {
 function Get-PythonRequiresFinding {
     <#
     .SYNOPSIS
-        Checks pyproject.toml, uv.lock, and PEP 723 requires-python floors against .python-version.
+        Checks pyproject.toml, uv.lock, PEP 723 headers, and Python doc floors against .python-version.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -554,20 +554,59 @@ function Get-PythonRequiresFinding {
         }
         foreach ($file in [System.IO.Directory]::EnumerateFiles($dir)) {
             $name = [System.IO.Path]::GetFileName($file)
-            if ($name -in 'pyproject.toml', 'uv.lock' -or $name.EndsWith('.py', [System.StringComparison]::Ordinal)) { $files.Add($file) }
+            if ($name -in 'pyproject.toml', 'uv.lock' -or
+                $name.EndsWith('.py', [System.StringComparison]::Ordinal) -or
+                $name.EndsWith('.md', [System.StringComparison]::Ordinal)) { $files.Add($file) }
         }
     }
 
     $findings = [System.Collections.Generic.List[object]]::new()
     $scanned = [System.Collections.Generic.List[string]]::new()
     $pyprojectSpecs = @{}
+    $docPythonPattern = '(?i)\bPython\s+(?:>=\s*(?<ver>\d+\.\d+)(?:\.\d+)?|(?<ver>\d+\.\d+)(?:\.\d+)?(?:\+|\s+or\s+(?:later|higher|newer|above)))'
     foreach ($fullPath in ($files | Sort-Object)) {
         $leaf = [System.IO.Path]::GetFileName($fullPath)
+        $relative = [System.IO.Path]::GetRelativePath($rootFull, $fullPath) -replace '\\', '/'
+        if ($leaf.EndsWith('.md', [System.StringComparison]::Ordinal)) {
+            if ($relative -cnotmatch '^(?:plugins|docs)/') { continue }
+            $raw = (Get-Content -Raw -LiteralPath $fullPath) -replace "`r`n", "`n"
+            if ([string]::IsNullOrEmpty($raw)) { continue }
+            $seen = [System.Collections.Generic.HashSet[int]]::new()
+            $matchedAny = $false
+            if ($leaf -ceq 'SKILL.md') {
+                $fm = [regex]::Match($raw, '(?s)\A---[ \t]*\n(?<fm>.*?)\n---[ \t]*(?:\n|\z)')
+                if ($fm.Success) {
+                    $compat = [regex]::Match($fm.Groups['fm'].Value, '(?m)^compatibility:\s*(?<val>.*(?:\n[ \t]+.*)*)')
+                    if ($compat.Success) {
+                        $valOffset = $fm.Groups['fm'].Index + $compat.Groups['val'].Index
+                        foreach ($m in [regex]::Matches($compat.Groups['val'].Value, '(?i)\bPython\s+(?:>=\s*)?(?<ver>\d+\.\d+)(?:\.\d+)?')) {
+                            $matchedAny = $true
+                            $absIdx = $valOffset + $m.Groups['ver'].Index
+                            $null = $seen.Add($absIdx)
+                            if ([version]$m.Groups['ver'].Value -lt $floor) {
+                                $findings.Add((New-Finding -RuleId 'tool-version/runtime-mismatch' -File $relative -Line (Get-LineNumber $raw $absIdx) `
+                                            -Message "compatibility states Python $($m.Groups['ver'].Value), which is older than .python-version floor $floorText."))
+                            }
+                        }
+                    }
+                }
+            }
+            foreach ($m in [regex]::Matches($raw, $docPythonPattern)) {
+                $matchedAny = $true
+                $absIdx = $m.Groups['ver'].Index
+                if ($seen.Add($absIdx) -and [version]$m.Groups['ver'].Value -lt $floor) {
+                    $findings.Add((New-Finding -RuleId 'tool-version/runtime-mismatch' -File $relative -Line (Get-LineNumber $raw $absIdx) `
+                                -Message "Documents Python $($m.Groups['ver'].Value), which is older than .python-version floor $floorText."))
+                }
+            }
+            if ($matchedAny) { $scanned.Add($relative) }
+            continue
+        }
+
         $raw = (Get-Content -Raw -LiteralPath $fullPath) -replace "`r`n", "`n"
         $isProjectFile = $leaf -ceq 'pyproject.toml' -or $leaf -ceq 'uv.lock'
         if ([string]::IsNullOrEmpty($raw) -or (-not $isProjectFile -and -not $raw.Contains('# /// script'))) { continue }
 
-        $relative = [System.IO.Path]::GetRelativePath($rootFull, $fullPath) -replace '\\', '/'
         $scanned.Add($relative)
         $pattern = if ($isProjectFile) { '(?m)^requires-python\s*=\s*["''](?<spec>[^"'']+)["'']' }
         else { '(?ms)^# /// script\s*\n(?:^#(?!\s*///\s*$).*\n)*?^#\s*requires-python\s*=\s*["''](?<spec>[^"'']+)["'']' }

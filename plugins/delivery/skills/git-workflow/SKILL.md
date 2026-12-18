@@ -4,7 +4,7 @@ description: 'Manage Git configuration, Conventional Commits, merges/rebases, Gi
 argument-hint: '[mode=setup|commit|merge|pr-github|pr-ado|build-ado|gitlab|pr-reference] [options...]'
 license: MIT
 user-invocable: true
-compatibility: 'Requires git on PATH, optional GitHub/Azure DevOps integrations, or Python 3.11+ for GitLab CLI'
+compatibility: 'Requires git on PATH, optional GitHub/Azure DevOps integrations, or Python 3.12+ for GitLab CLI'
 ---
 <!-- cspell:ignore pathspecs unstages refspec -->
 
@@ -105,7 +105,7 @@ Inputs: `project`, target (`buildId`, PR number, branch, or `latest`), aspect (`
 
 1. Read `references/gitlab.md`.
 2. Verify `GITLAB_URL`, auth mode (`oauth` default with `GITLAB_OAUTH_CLIENT_ID`, or explicit `GITLAB_AUTH_MODE=legacy-token` with `GITLAB_TOKEN`), and `GITLAB_PROJECT` (or local `origin` remote).
-3. Invoke the isolated Python CLI at `scripts/gitlab/scripts/gitlab.py` (Python 3.11+, e.g., `python scripts/gitlab/scripts/gitlab.py ...` or `uv run --project scripts/gitlab python scripts/gitlab/scripts/gitlab.py ...`). Prefer `--fields` on reads.
+3. Invoke the isolated Python CLI at `scripts/gitlab/scripts/gitlab.py` (Python 3.12+, e.g., `python scripts/gitlab/scripts/gitlab.py ...` or `uv run --project scripts/gitlab python scripts/gitlab/scripts/gitlab.py ...`). Prefer `--fields` on reads.
 4. Obtain explicit user confirmation before executing mutating subcommands (`mr-create`, `mr-update`, `mr-comment`, `pipeline-run`, `auth logout`). Note that GitLab merge requests use project-scoped numeric IIDs (`!42` → `42`).
 
 ### `pr-reference`: PR Reference XML Generation & Diff Querying

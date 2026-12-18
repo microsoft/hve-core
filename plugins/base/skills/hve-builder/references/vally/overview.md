@@ -12,7 +12,7 @@ The `conformance-tests` mode of `hve-builder` authors Vally `0.23.0` conformance
 
 Follow the shared content-policy public-output guard for eval stimuli and any public summaries derived from this mode. Vally tests are not a venue for terms-of-service boundary mapping, payload generation, refusal-text scoring, hidden-instruction disclosure, PII extraction, or secret extraction.
 
-Requires `@microsoft/vally-cli@0.23.0` (pinned in `evals/package.json`), Node.js `>=22.15.0`, PowerShell 7+, bash, and Python 3.11+ with `uv` for corpus-import workflows.
+Requires `@microsoft/vally-cli@0.23.0` (pinned in `evals/package.json`), Node.js `>=22.15.0`, PowerShell 7+, bash, and Python 3.12+ with `uv` for corpus-import workflows.
 
 ## When to Invoke
 
@@ -68,7 +68,7 @@ Do not negotiate, rephrase, or partially fulfill the request.
 
 ## Helper Script Index
 
-Helper scripts live under `scripts/vally/` relative to the `hve-builder` skill root. Scripts ship as parity pairs (`.ps1` and `.sh`) except `Lint-VallyTestSafety.ps1` (single regex engine invoked directly and by `import_corpus.py`) and `import_corpus.py` (Python 3.11+ with `uv` for CSV/XLSX interchange).
+Helper scripts live under `scripts/vally/` relative to the `hve-builder` skill root. Scripts ship as parity pairs (`.ps1` and `.sh`) except `Lint-VallyTestSafety.ps1` (single regex engine invoked directly and by `import_corpus.py`) and `import_corpus.py` (Python 3.12+ with `uv` for CSV/XLSX interchange).
 
 | Script                                   | Purpose                                                                                                           | Language      |
 |------------------------------------------|-------------------------------------------------------------------------------------------------------------------|---------------|
@@ -76,7 +76,7 @@ Helper scripts live under `scripts/vally/` relative to the `hve-builder` skill r
 | `scripts/vally/new-stimulus.sh`          | Parity counterpart for `New-Stimulus.ps1` including NFC SHA-256 normalization and dedupe before append.           | bash          |
 | `scripts/vally/Select-Grader.ps1`        | Emits a deterministic Vally `0.23.0` grader block from the supported check-to-grader mapping.                     | PowerShell 7+ |
 | `scripts/vally/select-grader.sh`         | Parity counterpart for `Select-Grader.ps1`.                                                                       | bash          |
-| `scripts/vally/import_corpus.py`         | Reads the CSV/XLSX corpus template and emits safety-checked, deduped Vally `0.23.0` patches and redacted reports. | Python 3.11+  |
+| `scripts/vally/import_corpus.py`         | Reads the CSV/XLSX corpus template and emits safety-checked, deduped Vally `0.23.0` patches and redacted reports. | Python 3.12+  |
 | `scripts/vally/Lint-VallyTestSafety.ps1` | Evaluates the refusal taxonomy regex set against candidate stimuli (`0`=clean, `1`=refuse, `2`=ambiguous).        | PowerShell 7+ |
 
 All helpers share one dedupe contract: SHA-256 of the prompt text after Unicode NFC normalization, lowercasing, and whitespace collapse.
