@@ -146,7 +146,8 @@ describe('one kind of typed input', () => {
     it('adds a comment from Add input, with no choice of kind', () => {
         const out = html(components.steerPanel(makeContext(rootSession().session, 'research')));
         assert.doesNotMatch(out, /name="composer-kind"|Kind of input/);
-        assert.match(out, /<textarea id="composer-text"[^>]*placeholder="Your comment for the agent: a question, context, or something to research\."/);
+        assert.match(out, /<textarea id="composer-text"[^>]*placeholder="Your comment for the agent: a question, context, or something to research\."[^>]*aria-describedby="composer-hint"/);
+        assert.match(out, /<p id="composer-hint" class="meta">Press Enter to add or Shift\+Enter for a newline\./);
         assert.match(textOf(out), /Add comment/);
     });
 
@@ -428,7 +429,7 @@ describe('send dialog', () => {
         const ui = initialUi('research');
         ui.composer = { text: 'Keep me', anchor: 'research-decisions', error: 'No item research-decisions exists in this session.' };
         const out = html(components.steerPanel(makeContext(rootSession().session, 'research', ui)));
-        assert.match(out, /<textarea id="composer-text"[^>]*aria-invalid="true"[^>]*aria-describedby="composer-error"[^>]*>Keep me<\/textarea>/);
+        assert.match(out, /<textarea id="composer-text"[^>]*aria-invalid="true"[^>]*aria-describedby="composer-error composer-hint"[^>]*>Keep me<\/textarea>/);
         assert.match(textOf(out), /Not added: No item research-decisions exists in this session\. Your text is kept\./);
     });
 

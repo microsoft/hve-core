@@ -1932,7 +1932,7 @@ function composer(ctx) {
         rows: '3',
         placeholder: 'Your comment for the agent: a question, context, or something to research.',
         'aria-invalid': state.error ? 'true' : undefined,
-        'aria-describedby': state.error ? 'composer-error' : undefined,
+        'aria-describedby': state.error ? 'composer-error composer-hint' : 'composer-hint',
         oninput: (event) => ctx.act.setComposer({ text: event.target.value }, false),
         onkeydown: (event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -1943,7 +1943,7 @@ function composer(ctx) {
     }, state.text),
     state.error ? h('p', { class: 'field-error', id: 'composer-error' }, icon('alert'), h('span', { text: `Not added: ${state.error} Your text is kept.` })) : null,
     h('div', { class: 'btn-row' }, h('button', { type: 'submit', class: 'btn btn-primary', disabled: !state.text.trim(), dataset: { key: 'composer-submit' } }, icon('plus'), h('span', { text: 'Add comment' }))),
-    h('p', { class: 'meta', text: 'Press Enter to add or Shift+Enter for a newline. What you add waits in Your feedback until you send or queue it with Review and send.' }));
+    h('p', { id: 'composer-hint', class: 'meta', text: 'Press Enter to add or Shift+Enter for a newline. What you add waits in Your feedback until you send or queue it with Review and send.' }));
 }
 
 /** Shown in the dialog after a send found that where the items go had changed; the route line gives where now. */
