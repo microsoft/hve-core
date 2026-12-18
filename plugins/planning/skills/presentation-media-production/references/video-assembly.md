@@ -9,7 +9,7 @@ Assemble ordered visual segments (still PNG/JPEG frames or motion MP4/WebM clips
 
 ## Prerequisites
 
-`ffmpeg` and `ffprobe` on `PATH` (or resolved via `FFMPEG_COMMAND` / `FFPROBE_COMMAND`), plus Python 3.11+ with `uv` (`scripts/video/pyproject.toml`, `uv.lock`).
+`ffmpeg` and `ffprobe` on `PATH` (or resolved via `FFMPEG_COMMAND` / `FFPROBE_COMMAND`), plus Python 3.12+ with `uv` (`scripts/video/pyproject.toml`, `uv.lock`).
 
 ## Manifest Schema (`segments.yml`)
 

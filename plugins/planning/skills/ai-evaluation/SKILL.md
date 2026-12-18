@@ -5,7 +5,7 @@ argument-hint: '[mode=scope|generate|validate|review|metrics] [system=...]'
 license: CC-BY-4.0 AND MIT
 user-invocable: true
 disable-model-invocation: false
-compatibility: 'Python 3.11+ with uv for evaluation dataset JSON/CSV validator'
+compatibility: 'Python 3.12+ with uv for evaluation dataset JSON/CSV validator'
 metadata:
   authors: "Microsoft (planning synthesis)"
   spec_version: "1.0"

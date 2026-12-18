@@ -5,7 +5,7 @@
 
 * Assessment: {{plain_language_subtractive_assessment_and_assessed_scope}}
 * Why this matters: {{practical_effect_on_complexity_maintainability_performance_or_clarity}}
-* Review execution: {{Complete_Partial_or_Blocked}}
+* Review execution: {{Complete_Partial_Blocked_or_Not_produced}}
 * Assessed outcome: {{Clean_Refinements_identified_Redesign_needed_Residual_cleanup_or_Not_accepted}}
 * Review depth: {{surface_standard_or_deep}}
 * Validation coverage: {{validation_summary}}
@@ -44,7 +44,7 @@ Order findings by severity and net simplification impact. When no substantive fi
 ### Current Disposition
 
 * Based on events: {{latest_FD_event_ids_or_pending_initialization}}
-* Review execution: {{Complete_Partial_Blocked_or_pending}}
+* Review execution: {{Complete_Partial_Blocked_Not_produced_or_pending}}
 * Final outcome: {{canonical_outcome_or_pending_parent_decision_with_plain_language_reason}}
 * Finding decisions and next actions: {{RF_ids_dispositions_destinations_owners_and_next_actions_or_none}}
 * Decisions still needed: {{undecided_RF_ids_and_outcome_effect_or_none}}
@@ -79,9 +79,10 @@ Append events in order. Never rewrite or delete an earlier row. The latest event
 * Review date: {{YYYY-MM-DD}}
 * Review scope: {{full_task_or_bounded_pxx_or_pxx_txx_scope}}
 * Touched surfaces assessed: {{code_docs_domain_tests_dependencies_config_summary}}
-* Review depth and provenance: {{surface_standard_or_deep}}; {{default_same_loop_significant_changes_or_explicit_user_request}}
-* Review execution: {{started_Complete_Partial_or_Blocked}}
-* Helper use: {{none_or_each_targeted_subagent_lookup_with_task_and_verified_evidence}}
+* Review depth and provenance: {{surface_standard_or_deep}}, {{default_same_loop_significant_changes_or_explicit_user_request}}
+* Candidate identity: {{task_id_scope_delivered_revision_range_and_local_staged_unstaged_untracked_state}}
+* Review execution: {{started_Complete_Partial_Blocked_or_Not_produced}}
+* Helper use: {{none_or_isolation_mode_each_lane_or_lookup_model_routing_limitations_and_verified_evidence}}
 * Plan: .copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md
 * Changes: .copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md
 * Other evidence considered: {{research_changed_files_or_validation_evidence}}
@@ -92,7 +93,7 @@ Append events in order. Never rewrite or delete an earlier row. The latest event
 * Review scope: {{full_task_or_bounded_pxx_or_pxx_txx_scope}}
 * Evidence readiness: {{available_artifacts_and_changed_files}}
 * Active read-only and trust boundaries: {{refinement_record_only_and_security_trust_boundary_preservation}}
-* Authority: during Review, runs in fresh isolated context by default (an isolated subagent or fresh session reading canonical artifacts and git diff), falling back to inline main-agent execution when subagents=none, dispatch is unavailable, or invoked standalone; the reviewing agent verifies any targeted helper lookups and writes findings, while final outcome, route dispositions, and continuation live in Parent Decision Record
+* Authority: during Review, runs in fresh isolated context by default (self-contained read-only subagent(s) or a fresh session reading canonical artifacts and the exact delivered revision range plus local staged, unstaged, and untracked changes), or intentionally inline when subagents=none, dispatch is unavailable, or invoked standalone (recording isolation as inline). Dispatched worker failures fail closed rather than silently falling back to self-review. The reviewing agent verifies any targeted helper lookups and writes findings, while final outcome, route dispositions, and continuation live in Parent Decision Record
 * Initial blockers: {{none_or_active_blocker_with_next_action}}
 
 ### Lens Coverage and Kept-As-Is Summary

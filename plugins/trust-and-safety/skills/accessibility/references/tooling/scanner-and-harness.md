@@ -14,7 +14,7 @@ Obtain explicit user confirmation before running `npm ci --ignore-scripts`, `npm
 
 ## Path A: Standalone Scanner (`scripts/scan.py`)
 
-* **Prerequisites:** Python 3.11+ with `uv`, Node.js `>=22.12.0` on PATH (required by the locked WebDriver package), a one-time locked install of `@axe-core/cli` without changing directory, and a ChromeDriver matching the installed Chrome on PATH (because `--ignore-scripts` skips package install hooks, operators provide ChromeDriver through endpoint tooling):
+* **Prerequisites:** Python 3.12+ with `uv`, Node.js `>=22.12.0` on PATH (required by the locked WebDriver package), a one-time locked install of `@axe-core/cli` without changing directory, and a ChromeDriver matching the installed Chrome on PATH (because `--ignore-scripts` skips package install hooks, operators provide ChromeDriver through endpoint tooling):
   ```bash
   npm ci --prefix "<skill-root>/scripts/scanner_npm" --ignore-scripts
   ```
@@ -31,7 +31,7 @@ Obtain explicit user confirmation before running `npm ci --ignore-scripts`, `npm
 
 ### Prerequisites
 
-* Python 3.11+ (`uv`), Node.js, and system Google Chrome (`channel: 'chrome'`).
+* Python 3.12+ (`uv`), Node.js, and system Google Chrome (`channel: 'chrome'`).
 * Skill-local Node dependencies installed once inside `scripts/runtime_a11y/` (pinned `playwright@1.61.1`, `@axe-core/playwright@4.12.1`, `@guidepup/virtual-screen-reader@0.32.1`, `@guidepup/guidepup@0.34.0`):
   ```bash
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci

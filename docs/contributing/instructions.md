@@ -401,7 +401,7 @@ All Python code MUST pass Ruff checks:
 ```toml
 [tool.ruff]
 line-length = 88
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]

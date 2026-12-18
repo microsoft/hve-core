@@ -5,7 +5,7 @@ argument-hint: '[mode=adr|review|c4|diagrams|slo|isa95|telemetry] [context=...]'
 license: CC-BY-4.0 AND CC0-1.0 AND MIT
 user-invocable: true
 disable-model-invocation: false
-compatibility: 'Core guidance works in any chat context. ADR validation/lineage/scanning scripts and catalog ERD rendering require Python 3.11+ and uv. Optional Mermaid CLI validation requires Node.js, mmdc, and Chromium. Optional C4 html-explorer browser validation requires a headless-capable Chromium-based browser.'
+compatibility: 'Core guidance works in any chat context. ADR validation/lineage/scanning scripts and catalog ERD rendering require Python 3.12+ and uv. Optional Mermaid CLI validation requires Node.js, mmdc, and Chromium. Optional C4 html-explorer browser validation requires a headless-capable Chromium-based browser.'
 ---
 
 # Architecture Skill

@@ -5,7 +5,7 @@ argument-hint: '[mode=coach|learn|export|customer-cards|rpi-handoff] [project-sl
 license: MIT
 user-invocable: true
 disable-model-invocation: false
-compatibility: 'Coaching, tutoring, and RPI handoff work in any chat context. Customer-card YAML generation requires Python 3.11+ and uv. Figma export requires the figma MCP server.'
+compatibility: 'Coaching, tutoring, and RPI handoff work in any chat context. Customer-card YAML generation requires Python 3.12+ and uv. Figma export requires the figma MCP server.'
 ---
 
 # Design Thinking Skill

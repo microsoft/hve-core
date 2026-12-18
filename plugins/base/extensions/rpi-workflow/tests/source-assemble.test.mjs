@@ -421,8 +421,85 @@ describe('a critique while it runs', () => {
         now: '2026-01-15T12:00:00.000Z',
     }).session.plan.critique;
 
-    it('reads each lens status, and treats direct from older records as finished', () => {
-        assert.deepEqual(['queued', 'Pending', 'in progress', 'In-progress', 'Complete', 'direct', 'Partial', 'Blocked'].map(lensStatusOf), ['queued', 'queued', 'in progress', 'in progress', 'complete', 'complete', 'partial', 'blocked']);
+    it('reads each lens status, treats direct as finished, and never normalizes unknown or incomplete statuses to complete', () => {
+        assert.deepEqual(
+            ['queued', 'Pending', 'in progress', 'In-progress', 'Complete', 'direct', 'direct assessment pending', 'Partial', 'Blocked', 'Not produced', 'Needs clarification', 'Something else'].map(lensStatusOf),
+            ['queued', 'queued', 'in progress', 'in progress', 'complete', 'complete', 'unknown', 'partial', 'blocked', 'not produced', 'needs clarification', 'unknown'],
+        );
+        const result = assembleSession({
+            id: 'rpi-lens-warning',
+            state: parseState({ ...ROOT_STATE, status: 'active', active_phase: 'Plan', session_status: 'stopped' }),
+            artifacts: { plan: parsePlan(PLAN), critique: parseCritique(record('Partial', [['Coverage', 'Needs clarification'], ['Risk', 'Not produced'], ['Evidence', 'direct assessment pending']])) },
+            statePath: PATHS.rootState,
+            now: '2026-01-15T12:00:00.000Z',
+        });
+        assert.deepEqual(
+            result.session.plan.critique.lenses,
+            [
+                { lens: 'Coverage', status: 'needs clarification' },
+                { lens: 'Risk', status: 'not produced' },
+                { lens: 'Evidence', status: 'unknown' },
+            ],
+        );
+        assert.ok(result.warnings.some((warning) => /unrecognized status "direct assessment pending"/.test(warning)));
+    });
+
+    it('derives review and optional phase status from actual execution and disposition instead of phase position alone', () => {
+        const baseState = {
+            ...ROOT_STATE,
+            active_phase: 'Follow-up',
+            status: 'active',
+            session_status: 'stopped',
+            artifact_paths: { ...ROOT_STATE.artifact_paths, review: null, refinement: null },
+            confirmed_decisions: [{ decision: 'Automatic session scope', status: 'current', evidence: 'Test scope' }],
+        };
+        const build = (id, statePatch, artifacts) => assembleSession({
+            id,
+            state: parseState({ ...baseState, ...statePatch }),
+            artifacts: { plan: parsePlan(PLAN), changes: parseChanges(CHANGES), ...artifacts },
+            statePath: PATHS.rootState,
+            now: NOW,
+        }).session;
+
+        assert.equal(build('rpi-delegated-review', { confirmed_decisions: [...baseState.confirmed_decisions, { decision: 'Review disposition', status: 'delegated', evidence: 'Sent to child' }] }, {}).phases.review.status, 'paused');
+        assert.equal(build('rpi-missing-review', {}, {}).phases.review.status, 'upcoming');
+
+        const partialAcceptance = build('rpi-partial-review', { artifact_paths: { ...baseState.artifact_paths, review: PATHS.review } }, { review: parseReview(REVIEW.replace('* Review execution: Complete', '* Review execution: Partial')) });
+        assert.equal(partialAcceptance.phases.review.status, 'paused');
+        assert.equal(partialAcceptance.review.execution, 'Partial');
+
+        const mixedNotProduced = build('rpi-mixed-not-produced', { artifact_paths: { ...baseState.artifact_paths, review: PATHS.review, refinement: PATHS.refinement } }, { review: parseReview(REVIEW), refinement: parseRefinement(REFINEMENT.replace('* Review execution: Complete', '* Review execution: Not produced')) });
+        assert.equal(mixedNotProduced.review.execution, 'Not produced');
+        assert.equal(mixedNotProduced.phases.review.status, 'blocked');
+        assert.equal(mixedNotProduced.optionalSkills.refine.status, 'included');
+
+        const mixedPartialRefinement = build('rpi-mixed-partial', { artifact_paths: { ...baseState.artifact_paths, review: PATHS.review, refinement: PATHS.refinement } }, { review: parseReview(REVIEW), refinement: parseRefinement(REFINEMENT.replace('* Review execution: Complete', '* Review execution: Partial')) });
+        assert.equal(mixedPartialRefinement.review.execution, 'Partial');
+        assert.equal(mixedPartialRefinement.phases.review.status, 'paused');
+        assert.equal(mixedPartialRefinement.optionalSkills.refine.status, 'included');
+
+        const blockedBeatsStarted = build('rpi-blocked-beats-started', { active_phase: 'Review', status: 'completed', artifact_paths: { ...baseState.artifact_paths, review: PATHS.review, refinement: PATHS.refinement } }, { review: parseReview(REVIEW.replace('* Review execution: Complete', '* Review execution: started')), refinement: parseRefinement(REFINEMENT.replace('* Review execution: Complete', '* Review execution: Blocked')) });
+        assert.equal(blockedBeatsStarted.review.execution, 'Blocked');
+        assert.equal(blockedBeatsStarted.phases.review.status, 'blocked');
+
+        const missingRefinement = build('rpi-missing-refinement', { artifact_paths: { ...baseState.artifact_paths, review: PATHS.review }, confirmed_decisions: [{ decision: 'Review step', status: 'review+refine', evidence: 'Both selected' }] }, { review: parseReview(REVIEW) });
+        assert.equal(missingRefinement.phases.review.status, 'paused');
+
+        const missingAcceptance = build('rpi-missing-acceptance', { artifact_paths: { ...baseState.artifact_paths, refinement: PATHS.refinement }, confirmed_decisions: [{ decision: 'Review step', status: 'review+refine', evidence: 'Both selected' }] }, { refinement: parseRefinement(REFINEMENT) });
+        assert.equal(missingAcceptance.phases.review.status, 'paused');
+
+        const notReadyResearch = build('rpi-research-not-ready', { active_phase: 'Plan', artifact_paths: { ...baseState.artifact_paths, research: PATHS.research } }, { research: parseResearch(RESEARCH.replace('Ready: questions answered except Q3, which does not block', 'Not ready: missing quota evidence')) });
+        assert.equal(notReadyResearch.optionalSkills.research.status, 'included');
+
+        for (const execution of ['Not produced', 'Partial', 'Blocked', 'started']) {
+            const incompleteCritique = build(`rpi-critique-${execution.toLowerCase().replace(/\s+/g, '-')}`, { active_phase: 'Plan', artifact_paths: { ...baseState.artifact_paths, critique: PATHS.critique } }, { critique: parseCritique(record(execution, [['Coverage', 'Blocked']])) });
+            assert.equal(incompleteCritique.optionalSkills.plan_critique.status, 'included', `critique ${execution} must not be completed or running on stopped session`);
+        }
+
+        assert.equal(build('rpi-legacy-run', { active_phase: 'Plan', confirmed_decisions: [{ decision: 'Review step', status: 'run', evidence: 'Legacy setting' }] }, {}).optionalSkills.refine.status, 'included');
+        const explicitOverride = build('rpi-explicit-override', { active_phase: 'Plan', confirmed_decisions: [{ decision: 'Review step', status: 'run', evidence: 'Legacy setting' }], optional_skills: { refine: { status: 'skipped', decided_by: 'canvas', reason: 'User opted out' } } }, {});
+        assert.equal(explicitOverride.optionalSkills.refine.status, 'skipped');
+        assert.equal(explicitOverride.optionalSkills.refine.decidedBy, 'canvas');
     });
 
     it('shows a started critique as running while the session runs, and as stopped otherwise, with no verdict', () => {

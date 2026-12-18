@@ -1,7 +1,7 @@
 [project]
 name = "accessibility-skill"
 version = "0.0.0"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "jsonschema>=4.20",
     "pyyaml>=6.0",
@@ -33,7 +33,7 @@ show_missing = true
 
 [tool.ruff]
 line-length = 88
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
@@ -44,6 +44,6 @@ known-first-party = ["runtime_a11y"]
 [tool.pyright]
 include = ["tests", "scripts"]
 extraPaths = ["scripts"]
-pythonVersion = "3.11"
+pythonVersion = "3.12"
 venvPath = "."
 venv = ".venv"

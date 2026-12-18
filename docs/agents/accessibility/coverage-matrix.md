@@ -44,7 +44,7 @@ Coverage is the percentage of applicable cells with evidence the catalog accepts
 
 The surface-inventory workflow is the sole producer of `a11y-runtime.config.json`. It inspects the codebase profile, infers the runtime discovery strategy, and emits a reviewable config conforming to `plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y/config-schema.json`.
 
-The runtime harness lives under `plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y/` and runs via Python 3.11+ and `uv` (with Node.js >=22.12.0, Chrome, and ChromeDriver on `PATH` for `scan.py` browser scans). For design-intent records (`design-intent/<surface-id>.intent.yaml`), `/accessibility mode=verify-intent` runs `runtime_a11y verify-intent` and `project-intent` locally.
+The runtime harness lives under `plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y/` and runs via Python 3.12+ and `uv` (with Node.js >=22.12.0, Chrome, and ChromeDriver on `PATH` for `scan.py` browser scans). For design-intent records (`design-intent/<surface-id>.intent.yaml`), `/accessibility mode=verify-intent` runs `runtime_a11y verify-intent` and `project-intent` locally.
 
 ## Output Artifacts
 
