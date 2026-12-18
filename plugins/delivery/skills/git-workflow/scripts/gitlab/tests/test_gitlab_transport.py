@@ -237,6 +237,61 @@ class TestProject:
         assert exc_info.value.exit_code == gitlab.EXIT_USAGE
         assert PROJECT_NOT_FOUND in str(exc_info.value)
 
+    @pytest.mark.parametrize(
+        "remote_url",
+        [
+            "ssh://user:secret@gitlab.example.com/group/project.git",
+            "git+ssh://user:secret@gitlab.example.com/group/project.git",
+            "git://user:secret@gitlab.example.com/group/project.git",
+        ],
+    )
+    def test_unparseable_remote_error_omits_userinfo(
+        self, mocker: MockerFixture, remote_url: str
+    ) -> None:
+        mocker.patch("subprocess.check_output", return_value=remote_url + "\n")
+        with pytest.raises(gitlab.GitLabError) as exc_info:
+            gitlab.project()
+
+        assert PARSE_REMOTE_ERROR in str(exc_info.value)
+        assert "secret" not in str(exc_info.value)
+        assert "@" not in str(exc_info.value)
+
+    @pytest.mark.parametrize(
+        ("remote_url", "expected"),
+        [
+            (
+                "https://user:pass@gitlab.example.com/g/p.git",
+                "https://gitlab.example.com/g/p.git",
+            ),
+            (
+                "ssh://user:secret@gitlab.example.com/g/p.git",
+                "ssh://gitlab.example.com/g/p.git",
+            ),
+            (
+                "ssh://git@gitlab.example.com:2222/g/p.git",
+                "ssh://gitlab.example.com:2222/g/p.git",
+            ),
+            (
+                "git+ssh://user:secret@gitlab.example.com/g/p.git",
+                "git+ssh://gitlab.example.com/g/p.git",
+            ),
+            (
+                "git://user:secret@gitlab.example.com/g/p.git",
+                "git://gitlab.example.com/g/p.git",
+            ),
+            ("ssh://gitlab.example.com/g/p.git", "ssh://gitlab.example.com/g/p.git"),
+            ("git@gitlab.com:group/project.git", "git@gitlab.com:group/project.git"),
+            (
+                "https://gitlab.example.com/g/p@v1.git",
+                "https://gitlab.example.com/g/p@v1.git",
+            ),
+        ],
+    )
+    def test_sanitize_remote_url_strips_userinfo_for_any_scheme(
+        self, remote_url: str, expected: str
+    ) -> None:
+        assert gitlab._sanitize_remote_url(remote_url) == expected
+
     def test_rejects_unparseable_remote(self, mocker: MockerFixture) -> None:
         mocker.patch(
             "subprocess.check_output",
@@ -567,7 +622,7 @@ class TestRequest:
         )
         assert gitlab.request("GET", REQUEST_ENDPOINT) is None
 
-    def test_prints_raw_text_for_non_json_response(
+    def test_rejects_non_json_2xx_response(
         self,
         configured_gitlab: ConfiguredGitLab,
         response_factory: ResponseFactory,
@@ -578,10 +633,13 @@ class TestRequest:
             "gitlab._OPENER.open",
             return_value=_text_response(response_factory, NON_JSON_BODY),
         )
-        parsed = gitlab.request("GET", REQUEST_ENDPOINT)
 
-        assert parsed is None
-        assert capsys.readouterr().out.strip() == NON_JSON_BODY
+        with pytest.raises(gitlab.GitLabAPIError) as exc_info:
+            gitlab.request("GET", REQUEST_ENDPOINT)
+
+        assert "unexpected Content-Type: text/plain" in str(exc_info.value)
+        assert NON_JSON_BODY not in str(exc_info.value)
+        assert capsys.readouterr().out == ""
 
     def test_reports_structured_http_error(
         self,
@@ -690,26 +748,41 @@ class TestGitLabTransportHardening:
         assert captured["kwargs"]["timeout"] == gitlab.REQUEST_TIMEOUT
         assert "timed out resolving git remote for project" in str(exc_info.value)
 
-    def test_prints_redacted_and_capped_non_json_output(
+    def test_rejects_html_response_without_printing_body(
         self,
         configured_gitlab: ConfiguredGitLab,
         response_factory: ResponseFactory,
         capsys: pytest.CaptureFixture[str],
         mocker: MockerFixture,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        body = "token abc123\n" + ("x" * (gitlab.MAX_BODY_BYTES + 32))
-        response = _text_response(response_factory, body)
+        response = response_factory("<html>captive portal token abc123</html>")
+        response.headers = {"Content-Type": "text/html; charset=utf-8"}
         mocker.patch("gitlab._OPENER.open", return_value=response)
-        monkeypatch.setattr(gitlab, "MAX_BODY_BYTES", 32)
 
-        parsed = gitlab.request("GET", REQUEST_ENDPOINT)
+        with pytest.raises(gitlab.GitLabAPIError) as exc_info:
+            gitlab.request("GET", REQUEST_ENDPOINT)
 
-        assert parsed is None
-        output = capsys.readouterr().out
-        assert "token=[REDACTED]" in output
-        assert "abc123" not in output
-        assert "... [truncated]" in output
+        assert "unexpected Content-Type: text/html" in str(exc_info.value)
+        captured = capsys.readouterr()
+        assert "abc123" not in captured.out
+        assert "abc123" not in str(exc_info.value)
+
+    def test_job_log_still_accepts_plain_text(
+        self,
+        configured_gitlab: ConfiguredGitLab,
+        response_factory: ResponseFactory,
+        capsys: pytest.CaptureFixture[str],
+        mocker: MockerFixture,
+    ) -> None:
+        mocker.patch("gitlab.project", return_value="group%2Fproject")
+        mocker.patch(
+            "gitlab._OPENER.open",
+            return_value=_text_response(response_factory, NON_JSON_BODY),
+        )
+
+        gitlab.cmd_job_log(["42"])
+
+        assert capsys.readouterr().out == NON_JSON_BODY
 
     @pytest.mark.parametrize(
         ("content_type", "expected_fragment"),
@@ -871,6 +944,39 @@ class TestGitLabTransportHardening:
 
         assert gitlab.gitlab_url == "http://127.0.0.1:8080"
         assert gitlab.api_url == "http://127.0.0.1:8080/api/v4"
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "http://127.example.com",
+            "http://127.0.0.1.example.com:8080",
+        ],
+    )
+    def test_rejects_127_prefixed_dns_name_even_with_allow_env(
+        self, monkeypatch: pytest.MonkeyPatch, url: str
+    ) -> None:
+        monkeypatch.setenv("GITLAB_URL", url)
+        monkeypatch.setenv("GITLAB_TOKEN", TEST_GITLAB_TOKEN)
+        monkeypatch.setenv("GITLAB_ALLOW_INSECURE", "1")
+
+        with pytest.raises(gitlab.GitLabError) as exc_info:
+            gitlab.require_environment()
+
+        assert exc_info.value.exit_code == gitlab.EXIT_USAGE
+
+    @pytest.mark.parametrize(
+        "url", ["http://localhost:8080", "http://[::1]:8080", "http://127.0.0.1:8080"]
+    )
+    def test_accepts_loopback_hosts_with_allow_env(
+        self, monkeypatch: pytest.MonkeyPatch, url: str
+    ) -> None:
+        monkeypatch.setenv("GITLAB_URL", url)
+        monkeypatch.setenv("GITLAB_TOKEN", TEST_GITLAB_TOKEN)
+        monkeypatch.setenv("GITLAB_ALLOW_INSECURE", "1")
+
+        gitlab.require_environment()
+
+        assert gitlab.gitlab_url == url
 
     def test_rejects_invalid_mr_state(self) -> None:
         with pytest.raises(gitlab.GitLabError) as exc_info:

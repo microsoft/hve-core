@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import errno
+import ipaddress
 import json
 import os
 import pathlib
@@ -115,6 +116,26 @@ def resolve_store_path(env: dict[str, str]) -> pathlib.Path:
     return root / "hve-core" / "gitlab" / "gitlab-token.json"
 
 
+def is_loopback_host(host: str | None) -> bool:
+    """Return True only for ``localhost`` or a literal loopback IP address.
+
+    DNS names other than ``localhost`` are rejected, even when they begin with
+    ``127.`` (for example ``127.example.com``), because they can resolve to any
+    address. Bracketed IPv6 literals such as ``[::1]`` are accepted.
+    """
+    if not host:
+        return False
+    host = host.lower()
+    if host.startswith("[") and host.endswith("]"):
+        host = host[1:-1]
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
 def _validate_issuer(value: str) -> None:
     """Require a canonical origin-only GitLab issuer."""
     try:
@@ -132,9 +153,7 @@ def _validate_issuer(value: str) -> None:
             "GitLab OAuth profile issuer must be origin-only"
         )
     hostname = parsed.hostname.lower()
-    if parsed.scheme == "http" and not (
-        hostname in {"localhost", "::1"} or hostname.startswith("127.")
-    ):
+    if parsed.scheme == "http" and not is_loopback_host(hostname):
         raise CredentialValidationError("GitLab OAuth profile issuer must use HTTPS")
 
 

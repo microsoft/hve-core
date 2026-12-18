@@ -29,6 +29,7 @@ class FakeHttpResponse:
 
     def __init__(self, body: str) -> None:
         self._body = body.encode()
+        self.headers = {"Content-Type": "application/json"}
 
     def __enter__(self) -> "FakeHttpResponse":
         return self
