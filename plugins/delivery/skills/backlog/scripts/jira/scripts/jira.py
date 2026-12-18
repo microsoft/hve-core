@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import base64
 import io
+import ipaddress
 import json
 import logging
 import os
@@ -161,6 +162,12 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _OPENER = urllib.request.build_opener(_NoRedirect())
+# build_opener installs a ProxyHandler that reads HTTP_PROXY/HTTPS_PROXY, and
+# urllib exempts only no_proxy hosts, not loopback. An empty ProxyHandler keeps
+# a loopback request, and its Authorization header, on the host.
+_LOOPBACK_OPENER = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}), _NoRedirect()
+)
 
 
 class ScriptError(Exception):
@@ -373,11 +380,23 @@ def _response_request_id(response: Any) -> str:
 
 
 def _is_loopback_host(hostname: str | None) -> bool:
-    """Return True for loopback hosts that may allow local development."""
+    """Return True only for ``localhost`` or a literal loopback IP address.
+
+    DNS names other than ``localhost`` are rejected, even when they begin with
+    ``127.`` (for example ``127.example.com``), because they can resolve to any
+    address. Bracketed IPv6 literals such as ``[::1]`` are accepted.
+    """
     if not hostname:
         return False
     hostname = hostname.lower()
-    return hostname in {"localhost", "127.0.0.1", "::1"} or hostname.startswith("127.")
+    if hostname.startswith("[") and hostname.endswith("]"):
+        hostname = hostname[1:-1]
+    if hostname == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(hostname).is_loopback
+    except ValueError:
+        return False
 
 
 def _canonicalize_base_url(base_url: str) -> str:
@@ -438,7 +457,9 @@ def _validate_base_url(base_url: str) -> str:
 
 
 def _open_url(request: urllib.request.Request, *, timeout: int) -> Any:
-    """Open a URL with the configured opener."""
+    """Open a URL directly for a loopback host, otherwise through the proxy."""
+    if _is_loopback_host(urllib.parse.urlsplit(request.full_url).hostname):
+        return _LOOPBACK_OPENER.open(request, timeout=timeout)
     return _OPENER.open(request, timeout=timeout)
 
 
