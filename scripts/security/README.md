@@ -1,17 +1,4 @@
----
-title: Security Scripts
-description: PowerShell scripts for dependency pinning validation, SHA staleness monitoring, supply chain security, and centralized PS module installation
-author: HVE Core Team
-ms.date: 2026-11-24
-ms.topic: reference
-keywords:
-  - powershell
-  - security
-  - dependency-pinning
-  - sha-validation
-  - supply-chain
-estimated_reading_time: 8
----
+# Security Scripts
 
 This directory contains PowerShell scripts for validating dependency pinning
 compliance, monitoring SHA staleness, and maintaining supply chain security in
@@ -46,9 +33,13 @@ The security scripts share common modules and follow a consistent pattern:
 * [`Get-UpstreamWatchStatus.ps1`](#get-upstreamwatchstatusps1): upstream catch-up watches
 * [`Test-ToolVersionConsistency.ps1`](#test-toolversionconsistencyps1): hard-coded tool versions against the manifest
 * [`Test-ActionPinProvenance.ps1`](#test-actionpinprovenanceps1): action pin comments and commits against upstream
-* [`Install-PSModules.ps1`](#install-psmodulesps1): centralized PS module install with retry
+* [`Install-PSModules.ps1`](#install-psmodulesps1): centralized PS module install with retry and content-hash verification
 * [`Test-PSModulePins.ps1`](#test-psmodulepinsps1): PS module version pin enforcement
+* [`Get-PSModuleHash.ps1`](#get-psmodulehashps1): PS module content hashes and generation of recorded hashes
+* [`Test-OsvLockfileGate.ps1`](#test-osvlockfilegateps1): malicious-package gate for OSV lockfile scans
+* [`Test-MarketplaceReleaseProvenance.ps1`](#test-marketplacereleaseprovenanceps1): Marketplace versions against releases and attestations
 * [`Sign-PlannerArtifacts.ps1`](#sign-plannerartifactsps1): planner artifact manifest and signing
+* [`Modules/PSModuleHash.psm1`](#modulespsmodulehashpsm1): deterministic PS module tree hashing
 * [`Modules/SecurityClasses.psm1`](#modulessecurityclassespsm1): shared data types
 * [`Modules/SecurityHelpers.psm1`](#modulessecurityhelperspsm1): shared utilities
 
@@ -261,7 +252,7 @@ reach production.
 ./scripts/security/Invoke-PipAudit.ps1 -FailOnVulnerability
 
 # Scan a specific skill directory
-./scripts/security/Invoke-PipAudit.ps1 -Path ".github/skills/experimental/tts-voiceover"
+./scripts/security/Invoke-PipAudit.ps1 -Path "plugins/planning/skills/presentation-media-production/scripts/voiceover"
 ```
 
 ### `Test-PublicDependencyFeeds.ps1`
@@ -604,7 +595,8 @@ impostor commit from a fork looks.
 ### `Install-PSModules.ps1`
 
 Installs PowerShell modules declared in `ps-module-versions.json` with
-exponential-backoff retry for PSGallery transient failures.
+exponential-backoff retry for PSGallery transient failures and verifies the
+lowercase SHA-256 content hash of every installed or reused copy.
 
 Purpose: Provide a single, testable entry point for PS module provisioning
 across CI workflows, devcontainers, and local development. Retry logic lives
@@ -642,6 +634,31 @@ it to `scripts/lib/`.
 | `-MaxAttempts`      | `int`      | `3`                                                                         | Maximum retry attempts per module                                       |
 | `-BaseDelaySeconds` | `int`      | `10`                                                                        | Initial backoff delay; doubles each retry                               |
 
+#### Content hash verification
+
+Each pinned module in `ps-module-versions.json` records a lowercase `sha256` content hash. `Install-PSModules.ps1` validates the selected hashes before any installation starts, then verifies every discovered copy of the pinned version (both fresh installs and restored or reused local copies) before importing. A missing or malformed recorded hash fails before anything installs, and a content mismatch fails before any module is imported.
+
+#### Composite action and the `enable-cache` input
+
+The `setup-ps-modules` composite action (`.github/actions/setup-ps-modules/`) restores or saves a GitHub Actions cache around `Install-PSModules.ps1`. Its `enable-cache` input accepts `auto` (default), `true`, or `false`:
+
+| Value   | Behavior                                                                                                                   |
+|---------|----------------------------------------------------------------------------------------------------------------------------|
+| `auto`  | Caches on GitHub-hosted runners, except for tag pushes and the `release`, `workflow_run`, and `pull_request_target` events |
+| `true`  | Restores and saves the cache for every event                                                                               |
+| `false` | Neither restores nor saves the GitHub Actions cache                                                                        |
+
+On `merge_group` runs the cache is restored but never saved. The cache key covers the OS, manifest hash, selected module set, and optional `cache-key-suffix`.
+
+Disabling the Actions cache (`enable-cache: 'false'`) is distinct from forcing a
+reinstall (`-Force` or `force: 'true'`). `enable-cache: 'false'` skips GitHub
+Actions cache restore and save while still discovering and hash-verifying any
+matching pinned module version already installed on the machine. Pass `-Force`
+(or `force: 'true'`) when you want to reinstall from PSGallery even if the
+version is already present locally. Release consumers
+(`release-vsix-publish.yml` and `extension-provenance-signer.yml`) pass
+`enable-cache: 'false'`.
+
 #### Environment variable overrides
 
 | Variable                | Overrides     | Purpose                                                                          |
@@ -669,7 +686,7 @@ Parameters take precedence over environment variables.
 # Force reinstall (troubleshooting)
 ./scripts/security/Install-PSModules.ps1 -Force -Import
 
-# Eval jobs: install only the module the eval scripts import
+# Targeted jobs: install only a specific module
 ./scripts/security/Install-PSModules.ps1 -Module PowerShell-Yaml
 ```
 
@@ -699,6 +716,89 @@ Purpose: Keep every module pin in the repository aligned with
 
 ```powershell
 ./scripts/security/Test-PSModulePins.ps1
+```
+
+### `Get-PSModuleHash.ps1`
+
+Computes the deterministic SHA-256 content hash of an installed PowerShell module version directory (`-Path`), or downloads pinned modules with `Save-Module` to generate reviewed hashes for `ps-module-versions.json` (`-Generate`).
+
+Purpose: Share one canonical hashing method between maintainer pin updates and `Install-PSModules.ps1` through `Modules/PSModuleHash.psm1`.
+
+#### Operations and side effects
+
+* `-Path <dir>`: Read-only local operation. Hashes the specified module version directory and contacts no external services.
+* `-Generate`: Contacts PSGallery (or `-Repository`) over the network via `Save-Module` and writes downloaded module trees into `-WorkingDirectory` (or an owned temporary scratch directory that is cleaned up automatically when `-WorkingDirectory` is omitted).
+
+#### Usage
+
+```powershell
+# Hash an installed module version (read-only)
+./scripts/security/Get-PSModuleHash.ps1 -Path (Get-Module -Name Pester -ListAvailable | Select-Object -First 1).ModuleBase
+
+# Save every pinned module into a working folder and print its recorded hash (contacts PSGallery and writes files)
+./scripts/security/Get-PSModuleHash.ps1 -Generate -WorkingDirectory logs/ps-module-hashes
+```
+
+Review each upstream version change before copying generated hashes into `ps-module-versions.json`, and regenerate recorded hashes on every pin bump. Directories containing symbolic links or empty module trees are rejected.
+
+### `Test-OsvLockfileGate.ps1`
+
+Decides whether an OSV-Scanner lockfile scan clears the repository for dependency installs. This script performs read-only evaluation of local JSON scan output and contacts no external services.
+
+Purpose: Enforce a pre-install malicious-package gate in the `osv-lockfile-gate` job of `.github/workflows/pr-validation.yml`.
+
+#### Validation rules and exit behavior
+
+* Validates that `-ResultPath` exists, is non-empty, parses as one JSON root object, and contains an actual `results` array with typed package and advisory records, non-empty identifiers, and well-formed aliases and group IDs.
+* Fails on any advisory whose identifier, alias, or group ID starts with `MAL-`.
+* Fails on scanner exit codes other than `0` (clean with empty results) or `1` (findings with at least one actual advisory), on missing or unparsable output, and on contradictory exit code `1` with zero advisories.
+* Passes valid ordinary (non-`MAL-`) advisories so existing npm audit, pip-audit, and VEX workflows retain ownership.
+
+#### Parameters
+
+* `-ResultPath` (default `logs/osv-results.json`): Path to the JSON output written by `osv-scanner scan source --format json`.
+* `-ScannerExitCode` (default `-1`): Exit code returned by OSV-Scanner. Defaults to `-1` so an omitted value fails closed.
+
+#### Usage
+
+```powershell
+./scripts/security/Test-OsvLockfileGate.ps1 -ResultPath logs/osv-results.json -ScannerExitCode 1
+```
+
+### `Test-MarketplaceReleaseProvenance.ps1`
+
+Compares every VS Code Marketplace version of `ise-hve-essentials.hve-core` against published GitHub releases and verifies build-provenance attestations for each new package.
+
+Purpose: Detect unauthorized, altered, or unattested Marketplace packages on an hourly schedule via `.github/workflows/marketplace-release-watch.yml`.
+
+#### Checks performed
+
+Versions listed in `marketplace-version-allowlist.json` are verified against their pinned historical SHA-256 package digests and documented reasons. Every other version must pass these checks in order:
+
+1. `release-match`: A published canonical GitHub release exists (`v<version>` for Stable or `prerelease-v<version>` for PreRelease) on the matching channel with the `hve-core-<version>.vsix` asset.
+2. `package-digest`: The downloaded Marketplace VSIX matches the SHA-256 digest reported by the Marketplace gallery (when present).
+3. `content-match`: When Marketplace repackaging changes outer ZIP bytes relative to the GitHub release asset, both archives match entry-by-entry using ordinal names, sizes, and streamed SHA-256 hashes with duplicate entries rejected.
+4. `attestation`: The GitHub release asset carries a verified build-provenance attestation from a signer workflow and digest listed in `accepted-signers.json`, bound to the release tag and a GitHub-hosted runner.
+
+#### Exit codes
+
+* `0`: Every Marketplace version is accounted for and verified.
+* `2`: A completed comparison found at least one mismatch.
+* `1`: Operational error (network, API, download, unreadable input, or write error). Operational errors never report a mismatch.
+
+#### Prerequisites and external side effects
+
+* **Prerequisites:** GitHub CLI (`gh`), `GH_TOKEN` with read access to repository releases and attestations, and outbound HTTPS access to the VS Code Marketplace Gallery API and GitHub APIs.
+* **Network and filesystem writes:** Queries the VS Code Marketplace Gallery API and GitHub Releases/Attestations APIs, downloads VSIX packages into `-ReportDirectory`, writes `report.json` (and `issue-body.md` on mismatch), and saves verified versions into `-StatePath` only after a completed comparison. Passing `-SimulateUnknownVersion <MAJOR.MINOR.PATCH>` injects a synthetic unknown version to test mismatch detection without hiding real versions or overwriting an active real alert.
+
+#### Usage
+
+```powershell
+# Run live comparison (contacts Marketplace and GitHub APIs, writes report and state files)
+./scripts/security/Test-MarketplaceReleaseProvenance.ps1
+
+# Exercise the mismatch path locally with a synthetic version
+./scripts/security/Test-MarketplaceReleaseProvenance.ps1 -SimulateUnknownVersion 99.0.0
 ```
 
 ### `Sign-PlannerArtifacts.ps1`
@@ -747,6 +847,14 @@ back-compatibility with existing RAI manifest consumers; callers that need to
 distinguish project slug from session label should rely on `sessionPath`.
 
 ## Modules
+
+### `Modules/PSModuleHash.psm1`
+
+Shared deterministic module-tree hashing used by `Install-PSModules.ps1` and `Get-PSModuleHash.ps1`:
+
+* Lists every file under a module version directory except root-level `PSGetModuleInfo.xml` (written by PowerShellGet at install time)
+* Keys each file by its forward-slash relative path sorted ordinally, formats one UTF-8 LF-terminated `<path>:<sha256>` line per file, and returns the lowercase SHA-256 of those lines
+* Rejects symbolic links and empty module trees
 
 ### `Modules/SecurityClasses.psm1`
 

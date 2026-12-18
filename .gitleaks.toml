@@ -19,5 +19,5 @@ useDefault = true
 description = "Fake secrets in security test fixtures (PowerShell + Python skill tests)"
 paths = [
   '''scripts/tests/security/.*\.Tests\.ps1$''',
-  '''\.github/skills/.*/tests/.*\.py$''',
+  '''\.github/(?:plugins/[^/]+/)?skills/.*/tests/.*\.py$''',
 ]

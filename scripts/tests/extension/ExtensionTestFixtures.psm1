@@ -173,19 +173,19 @@ function New-ExtensionFixtureRepo {
     $catalogPath = Join-Path $repoRoot '.github/plugin/marketplace.json'
     Set-FixtureFile -Path $catalogPath -Value ((Get-ExtensionCatalogFixture | ConvertTo-Json -Depth 12) + "`n")
 
-    Set-FixtureFile -Path (Join-Path $repoRoot '.github/agents/core/alpha.agent.md') `
+    Set-FixtureFile -Path (Join-Path $repoRoot 'plugins/base/agents/alpha.agent.md') `
         -Value (New-FixtureMarkdown -Name 'Alpha Agent' -Description 'Alpha fixture agent')
-    Set-FixtureFile -Path (Join-Path $repoRoot '.github/agents/core/beta.agent.md') `
+    Set-FixtureFile -Path (Join-Path $repoRoot 'plugins/base/agents/beta.agent.md') `
         -Value (New-FixtureMarkdown -Name 'Beta Agent' -Description 'Beta fixture agent')
-    Set-FixtureFile -Path (Join-Path $repoRoot '.github/agents/labs/gamma.agent.md') `
+    Set-FixtureFile -Path (Join-Path $repoRoot 'plugins/base/agents/gamma.agent.md') `
         -Value (New-FixtureMarkdown -Name 'Gamma Agent' -Description 'Gamma fixture agent')
-    Set-FixtureFile -Path (Join-Path $repoRoot '.github/prompts/core/build.prompt.md') `
+    Set-FixtureFile -Path (Join-Path $repoRoot 'plugins/base/prompts/build.prompt.md') `
         -Value (New-FixtureMarkdown -Description 'Build fixture prompt')
-    Set-FixtureFile -Path (Join-Path $repoRoot '.github/instructions/core/style.instructions.md') `
+    Set-FixtureFile -Path (Join-Path $repoRoot 'plugins/base/instructions/style.instructions.md') `
         -Value (New-FixtureMarkdown -Description 'Style fixture instruction')
-    Set-FixtureFile -Path (Join-Path $repoRoot '.github/skills/core/toolkit/SKILL.md') `
+    Set-FixtureFile -Path (Join-Path $repoRoot 'plugins/base/skills/toolkit/SKILL.md') `
         -Value (New-FixtureMarkdown -Name 'toolkit' -Description 'Toolkit fixture skill')
-    Set-FixtureFile -Path (Join-Path $repoRoot '.github/skills/labs/probe/SKILL.md') `
+    Set-FixtureFile -Path (Join-Path $repoRoot 'plugins/base/skills/probe/SKILL.md') `
         -Value (New-FixtureMarkdown -Name 'probe' -Description 'Probe fixture skill')
     Set-FixtureFile -Path (Join-Path $repoRoot '.github/hooks/core/session.json') `
         -Value "{`n  `"description`": `"Session fixture hook`"`n}`n"
@@ -288,10 +288,10 @@ function New-PackagingFixtureRepo {
         publisher   = 'fixture-publisher'
         engines     = [ordered]@{ vscode = '^1.106.1' }
         contributes = [ordered]@{
-            chatAgents       = @(@{ name = 'alpha'; path = './.github/agents/core/alpha.agent.md' })
-            chatPromptFiles  = @(@{ name = 'build'; path = './.github/prompts/core/build.prompt.md' })
-            chatInstructions = @(@{ name = 'style-instructions'; path = './.github/instructions/core/style.instructions.md' })
-            chatSkills       = @(@{ name = 'toolkit'; path = './.github/skills/core/toolkit/SKILL.md' })
+            chatAgents       = @(@{ name = 'alpha'; path = './plugins/base/agents/alpha.agent.md' })
+            chatPromptFiles  = @(@{ name = 'build'; path = './plugins/base/prompts/build.prompt.md' })
+            chatInstructions = @(@{ name = 'style-instructions'; path = './plugins/base/instructions/style.instructions.md' })
+            chatSkills       = @(@{ name = 'toolkit'; path = './plugins/base/skills/toolkit/SKILL.md' })
         }
     }
     Set-FixtureFile -Path (Join-Path $extensionDirectory 'package.json') -Value (($manifest | ConvertTo-Json -Depth 8) + "`n")
@@ -302,11 +302,11 @@ function New-PackagingFixtureRepo {
         -Value (([ordered]@{ name = 'fixture-root'; devDependencies = [ordered]@{ '@vscode/vsce' = $VsceVersion } } | ConvertTo-Json -Depth 6) + "`n")
 
     $trackedSources = @(
-        '.github/agents/core/alpha.agent.md'
-        '.github/prompts/core/build.prompt.md'
-        '.github/instructions/core/style.instructions.md'
-        '.github/skills/core/toolkit/SKILL.md'
-        '.github/skills/core/toolkit/scripts/run.py'
+        'plugins/base/agents/alpha.agent.md'
+        'plugins/base/prompts/build.prompt.md'
+        'plugins/base/instructions/style.instructions.md'
+        'plugins/base/skills/toolkit/SKILL.md'
+        'plugins/base/skills/toolkit/scripts/run.py'
         'scripts/lib/Modules/CIHelpers.psm1'
         'docs/templates/example-template.md'
     )
@@ -315,13 +315,13 @@ function New-PackagingFixtureRepo {
     }
 
     $excludedSentinels = @(
-        '.github/skills/core/toolkit/tests/test_toolkit.py'
-        '.github/skills/core/toolkit/scripts/tests/test_deep.py'
-        '.github/skills/core/toolkit/.venv/lib/site.py'
-        '.github/skills/core/toolkit/node_modules/left-pad/index.js'
-        '.github/skills/core/toolkit/__pycache__/toolkit.pyc'
-        '.github/skills/core/toolkit/.ruff_cache/cache.json'
-        '.github/skills/core/toolkit/.pytest_cache/cache.json'
+        'plugins/base/skills/toolkit/tests/test_toolkit.py'
+        'plugins/base/skills/toolkit/scripts/tests/test_deep.py'
+        'plugins/base/skills/toolkit/.venv/lib/site.py'
+        'plugins/base/skills/toolkit/node_modules/left-pad/index.js'
+        'plugins/base/skills/toolkit/__pycache__/toolkit.pyc'
+        'plugins/base/skills/toolkit/.ruff_cache/cache.json'
+        'plugins/base/skills/toolkit/.pytest_cache/cache.json'
     )
     foreach ($sentinel in $excludedSentinels) {
         Set-FixtureFile -Path (Join-Path $repoRoot $sentinel) -Value "excluded sentinel $sentinel`n"
@@ -330,7 +330,7 @@ function New-PackagingFixtureRepo {
     git -C $repoRoot init --quiet --initial-branch=main | Out-Null
     git -C $repoRoot add --all --force | Out-Null
 
-    $untrackedSource = '.github/skills/core/toolkit/untracked.md'
+    $untrackedSource = 'plugins/base/skills/toolkit/untracked.md'
     Set-FixtureFile -Path (Join-Path $repoRoot $untrackedSource) -Value "untracked skill file`n"
 
     return @{

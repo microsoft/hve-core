@@ -1,36 +1,33 @@
----
-title: "Pull Request Creation Workflow"
-description: "Where Azure DevOps pull request creation moved after the backlog consolidation"
-author: Microsoft
-ms.date: 2026-10-02
-ms.topic: tutorial
-keywords:
-  - ado
-  - pull request
-  - migration
-estimated_reading_time: 3
-sidebar_position: 10
----
+# Pull Request Creation Workflow
 
-Pull request creation still exists. It moved out of the retired ADO Backlog Manager pages and is no longer a Backlog Manager workflow.
+Use `/git-workflow mode=pr-ado` to prepare or create a pull request in Azure Repos, `/git-workflow mode=pr-github` for GitHub pull requests, and `/git-workflow mode=gitlab` for GitLab merge requests. In VS Code with a plugin installed, include the plugin prefix such as `/hve-core:git-workflow` or `/hve-delivery:git-workflow`.
 
-## Where This Went
+## Local Preparation Versus Remote Creation
 
-Create an Azure DevOps pull request with `/pull-request`. When the repository's push remote is hosted on Azure DevOps, or you ask for an Azure DevOps pull request, the `pull-request` skill routes to the Azure DevOps pull request protocol in the `backlog-management` skill. The protocol still discovers work items, identifies reviewers, and links the resulting pull request. It replaces the retired `/ado-create-pull-request` command.
+When external write intent is ambiguous, `/git-workflow` defaults to local preparation (`action=prepare`):
 
-The protocol resolves its dependencies through named skill activation rather than direct instruction inclusion, and it fails closed when a required skill does not resolve, stopping before any Azure DevOps call.
+| Action    | Remote calls | Behavior                                                                                                                                    |
+|-----------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------|
+| `prepare` | None         | Uses local Git evidence only, applies content sanitization, and writes `.copilot-tracking/pr/new/<normalized-branch>/pr.md` (or `pr/pr.md`) |
+| `create`  | Gated writes | Runs mandatory preflight, confirms project and repository, checks push consent separately, and asks for final PR-write approval             |
 
-It also gained a mandatory preflight, an explicit destination confirmation, autonomy handling, content sanitization, and human-review controls, and the conditions under which a gate may be skipped are narrower than before. Expect the same result for the same intent, but more stops along the way when context is missing.
+For Azure Repos (`mode=pr-ado action=create`), the workflow confirms `adoProject` and `repository`, checks tool readiness, applies the content sanitization guards, discovers candidate work items and reviewers, and pauses for confirmation before writing. Its final summary distinguishes work items and reviewers that were actually linked or added from proposals or failures.
 
-## What Changed
+## Safety and Separation from Backlog Management
 
-The consolidated Backlog Manager agent covers backlog work: discovery, triage, sprint planning, task planning, execution, and single-item creation. Pull request creation is a repository operation rather than a backlog operation, so the agent no longer classifies it, dispatches it, or holds the tools to perform it.
+Pull request and merge request operations belong to `/git-workflow`, separate from `/backlog`. A local Git remote URL alone never confirms external hosting authority for remote creation, and the workflow never checks human-review, security-attestation, manual-test, or hosted-CI checkboxes on your behalf.
 
-This keeps the agent's authority matched to its documented backlog command surface. Repository mutations run through the dedicated skill that owns them.
+Earlier releases used standalone commands such as `/ado-pull-request` and `/pull-request` or legacy backlog agents. Those flows now run through `/git-workflow` with unified push-consent and write-approval gates.
 
 ## Where to Go Next
 
-* [Backlog Management overview](../backlog/README.md) explains the consolidated agent and its workflows.
-* [Why backlog management](../backlog/why-backlog-management.md) explains the read-only and mutating split.
+* [Git Workflow reference](../../reference/skills/git-workflow) covers setup, Conventional Commits, merges, PRs, MRs, Azure Pipelines, and PR XML references.
+* [Build Monitoring](build-monitoring) covers read-only Azure Pipelines inspection via `/git-workflow mode=build-ado`.
+* [Backlog Management overview](../backlog/) explains read-only backlog planning and guarded tracker execution.
 
-*🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.*
+---
+
+<!-- markdownlint-disable MD036 -->
+*🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
+then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-enable MD036 -->

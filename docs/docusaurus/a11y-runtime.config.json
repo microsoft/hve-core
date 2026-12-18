@@ -1,9 +1,9 @@
 {
-  "$schema": "./a11y-runtime.config.schema.json",
+  "$schema": "../../plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y/config-schema.json",
   "schemaVersion": "2026-07-17",
   "baseUrl": "http://127.0.0.1:3001",
   "serveMode": "auto",
-  "caseCatalog": "../../.github/skills/accessibility/accessibility/scripts/runtime_a11y/screen-reader-cases.json",
+  "caseCatalog": "../../plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y/screen-reader-cases.json",
   "bindingProfile": "./a11y-screen-reader.bindings.json",
   "allowlist": [
     "http://127.0.0.1:3001",
@@ -119,7 +119,7 @@
       {
         "id": "focus-indicator-visibility",
         "reason": "Four-sided focus indicator visibility and clipping require manual verification.",
-        "reference": "docs/planning/runbooks/accessibility/manual-test-book.md"
+        "reference": "docs/contributing/accessibility-manual-validation.md"
       }
     ],
     "journeys": [

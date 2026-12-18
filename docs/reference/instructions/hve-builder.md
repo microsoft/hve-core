@@ -1,0 +1,33 @@
+# Hve Builder
+
+<!-- BEGIN AUTO-GENERATED: metadata -->
+| Field       | Value                                                                                       |
+|-------------|---------------------------------------------------------------------------------------------|
+| Kind        | instruction                                                                                 |
+| Source      | `plugins/base/instructions/hve-builder.instructions.md`                                     |
+| Invocation  | Applied automatically to `**/*.prompt.md, **/*.agent.md, **/*.instructions.md, **/SKILL.md` |
+| Interactive | No                                                                                          |
+<!-- END AUTO-GENERATED: metadata -->
+
+## What it does
+
+<!-- BEGIN AUTO-GENERATED: overview -->
+Core authoring conventions for instructions, agents, subagents, and skills
+<!-- END AUTO-GENERATED: overview -->
+
+## When to use it
+
+Apply these standards whenever agents, subagents, instruction files, or skills
+are created or revised. Use them to choose the right artifact type, load
+timing, delegation boundary, and validation evidence. Route reusable workflow
+behavior through `hve-builder` rather than duplicating it in wrappers.
+
+## Example usage
+
+When editing a skill or agent file in the repository:
+
+```text
+Refactor plugins/delivery/skills/git-workflow/SKILL.md so it focuses on high-signal Git workflow invariants and removes redundant boilerplate.
+```
+
+With `hve-builder.instructions.md` applied automatically to `**/SKILL.md`, Copilot keeps the frontmatter portable, treats the `description` field as concise agent trigger instructions, avoids redundant boilerplate, and verifies the change with targeted skill and frontmatter checks.

@@ -54,7 +54,6 @@ class FileTypeInfo {
     [bool]$IsRootCommunityFile
     [bool]$IsDevContainer
     [bool]$IsVSCodeReadme
-    [bool]$IsDocsFile
 
     FileTypeInfo() {
         $this.IsGitHub = $false
@@ -65,7 +64,6 @@ class FileTypeInfo {
         $this.IsRootCommunityFile = $false
         $this.IsDevContainer = $false
         $this.IsVSCodeReadme = $false
-        $this.IsDocsFile = $false
     }
 }
 
@@ -268,242 +266,9 @@ function Test-RequiredField {
     return $null
 }
 
-function Test-DateFormat {
-    <#
-    .SYNOPSIS
-        Validates date format is ISO 8601 (YYYY-MM-DD) or placeholder.
-    .DESCRIPTION
-        Pure validation helper that checks date format compliance.
-        Accepts ISO 8601 format or placeholder syntax (YYYY-MM-dd).
-    .PARAMETER Frontmatter
-        Hashtable containing parsed frontmatter fields.
-    .PARAMETER FieldName
-        Name of the date field to check. Default: 'ms.date'.
-    .PARAMETER RelativePath
-        Relative path to the file being validated.
-    .OUTPUTS
-        ValidationIssue or $null if format is valid or field not present.
-    #>
-    [CmdletBinding()]
-    [OutputType([ValidationIssue])]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable]$Frontmatter,
-
-        [Parameter()]
-        [string]$FieldName = 'ms.date',
-
-        [Parameter(Mandatory)]
-        [string]$RelativePath
-    )
-
-    if (-not $Frontmatter.ContainsKey($FieldName)) {
-        return $null
-    }
-
-    $date = $Frontmatter[$FieldName]
-    if ($date -notmatch '^(\d{4}-\d{2}-\d{2}|\(YYYY-MM-dd\))$') {
-        return [ValidationIssue]::new('Warning', $FieldName, "Invalid date format: Expected YYYY-MM-DD, got: $date", $RelativePath)
-    }
-
-    return $null
-}
-
-function Test-SuggestedFields {
-    <#
-    .SYNOPSIS
-        Validates presence of suggested (optional but recommended) fields.
-    .DESCRIPTION
-        Pure validation helper that checks for suggested field presence.
-        Returns warnings for missing suggested fields.
-    .PARAMETER Frontmatter
-        Hashtable containing parsed frontmatter fields.
-    .PARAMETER FieldNames
-        Array of suggested field names to check.
-    .PARAMETER RelativePath
-        Relative path to the file being validated.
-    .OUTPUTS
-        ValidationIssue[] Array of warnings for missing fields.
-    #>
-    [CmdletBinding()]
-    [OutputType([ValidationIssue[]])]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable]$Frontmatter,
-
-        [Parameter(Mandatory)]
-        [string[]]$FieldNames,
-
-        [Parameter(Mandatory)]
-        [string]$RelativePath
-    )
-
-    $issues = [System.Collections.Generic.List[ValidationIssue]]::new()
-
-    foreach ($field in $FieldNames) {
-        if (-not $Frontmatter.ContainsKey($field)) {
-            $issues.Add([ValidationIssue]::new('Warning', $field, "Suggested field '$field' missing", $RelativePath))
-        }
-    }
-
-    return , $issues.ToArray()
-}
-
-function Test-TopicValue {
-    <#
-    .SYNOPSIS
-        Validates ms.topic field value against allowed values.
-    .DESCRIPTION
-        Pure validation helper that checks topic value is one of the allowed types.
-    .PARAMETER Frontmatter
-        Hashtable containing parsed frontmatter fields.
-    .PARAMETER RelativePath
-        Relative path to the file being validated.
-    .OUTPUTS
-        ValidationIssue or $null if valid or not present.
-    #>
-    [CmdletBinding()]
-    [OutputType([ValidationIssue])]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable]$Frontmatter,
-
-        [Parameter(Mandatory)]
-        [string]$RelativePath
-    )
-
-    if (-not $Frontmatter.ContainsKey('ms.topic')) {
-        return $null
-    }
-
-    # These mirror the ms.topic enum in
-    # scripts/linting/schemas/docs-frontmatter.schema.json so docs/** is governed
-    # identically whether or not schema validation is enabled.
-    $validTopics = @('overview', 'concept', 'tutorial', 'reference', 'how-to', 'troubleshooting', 'architecture')
-    $topicValue = $Frontmatter['ms.topic']
-
-    if ($topicValue -notin $validTopics) {
-        return [ValidationIssue]::new('Warning', 'ms.topic', "Unknown topic type: '$topicValue'. Expected one of: $($validTopics -join ', ')", $RelativePath)
-    }
-
-    return $null
-}
-
 #endregion Shared Helpers
 
 #region Content-Type Validators
-
-function Test-RootCommunityFileFields {
-    <#
-    .SYNOPSIS
-        Validates frontmatter fields for root community files.
-    .DESCRIPTION
-        Pure validation for README.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md,
-        SECURITY.md, SUPPORT.md in repository root.
-    .PARAMETER Frontmatter
-        Hashtable containing parsed frontmatter fields.
-    .PARAMETER RelativePath
-        Relative path to the file being validated.
-    .OUTPUTS
-        ValidationIssue[] Array of validation issues found.
-    #>
-    [CmdletBinding()]
-    [OutputType([ValidationIssue[]])]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable]$Frontmatter,
-
-        [Parameter(Mandatory)]
-        [string]$RelativePath
-    )
-
-    $issues = [System.Collections.Generic.List[ValidationIssue]]::new()
-
-    # Required fields
-    $titleIssue = Test-RequiredField -Frontmatter $Frontmatter -FieldName 'title' -RelativePath $RelativePath
-    if ($titleIssue) { $issues.Add($titleIssue) }
-
-    $descIssue = Test-RequiredField -Frontmatter $Frontmatter -FieldName 'description' -RelativePath $RelativePath
-    if ($descIssue) { $issues.Add($descIssue) }
-
-    # Suggested fields
-    $suggestedIssues = Test-SuggestedFields -Frontmatter $Frontmatter -FieldNames @('author', 'ms.date') -RelativePath $RelativePath
-    $issues.AddRange($suggestedIssues)
-
-    # Date format
-    $dateIssue = Test-DateFormat -Frontmatter $Frontmatter -RelativePath $RelativePath
-    if ($dateIssue) { $issues.Add($dateIssue) }
-
-    return , $issues.ToArray()
-}
-
-function Test-DevContainerFileFields {
-    <#
-    .SYNOPSIS
-        Validates frontmatter fields for devcontainer documentation.
-    .DESCRIPTION
-        Pure validation for .devcontainer/ markdown files.
-    .PARAMETER Frontmatter
-        Hashtable containing parsed frontmatter fields.
-    .PARAMETER RelativePath
-        Relative path to the file being validated.
-    .OUTPUTS
-        ValidationIssue[] Array of validation issues found.
-    #>
-    [CmdletBinding()]
-    [OutputType([ValidationIssue[]])]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable]$Frontmatter,
-
-        [Parameter(Mandatory)]
-        [string]$RelativePath
-    )
-
-    $issues = [System.Collections.Generic.List[ValidationIssue]]::new()
-
-    $titleIssue = Test-RequiredField -Frontmatter $Frontmatter -FieldName 'title' -RelativePath $RelativePath
-    if ($titleIssue) { $issues.Add($titleIssue) }
-
-    $descIssue = Test-RequiredField -Frontmatter $Frontmatter -FieldName 'description' -RelativePath $RelativePath
-    if ($descIssue) { $issues.Add($descIssue) }
-
-    return , $issues.ToArray()
-}
-
-function Test-VSCodeReadmeFileFields {
-    <#
-    .SYNOPSIS
-        Validates frontmatter fields for VS Code extension README files.
-    .DESCRIPTION
-        Pure validation for extension/ README.md files.
-    .PARAMETER Frontmatter
-        Hashtable containing parsed frontmatter fields.
-    .PARAMETER RelativePath
-        Relative path to the file being validated.
-    .OUTPUTS
-        ValidationIssue[] Array of validation issues found.
-    #>
-    [CmdletBinding()]
-    [OutputType([ValidationIssue[]])]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable]$Frontmatter,
-
-        [Parameter(Mandatory)]
-        [string]$RelativePath
-    )
-
-    $issues = [System.Collections.Generic.List[ValidationIssue]]::new()
-
-    $titleIssue = Test-RequiredField -Frontmatter $Frontmatter -FieldName 'title' -RelativePath $RelativePath
-    if ($titleIssue) { $issues.Add($titleIssue) }
-
-    $descIssue = Test-RequiredField -Frontmatter $Frontmatter -FieldName 'description' -RelativePath $RelativePath
-    if ($descIssue) { $issues.Add($descIssue) }
-
-    return , $issues.ToArray()
-}
 
 function Test-GitHubResourceFileFields {
     <#
@@ -549,110 +314,6 @@ function Test-GitHubResourceFileFields {
         }
     }
     # Prompt files have no specific requirements
-
-    return , $issues.ToArray()
-}
-
-function Test-DocsFileFields {
-    <#
-    .SYNOPSIS
-        Validates frontmatter fields for docs/ directory files.
-    .DESCRIPTION
-        Pure validation for documentation files with comprehensive requirements.
-    .PARAMETER Frontmatter
-        Hashtable containing parsed frontmatter fields.
-    .PARAMETER RelativePath
-        Relative path to the file being validated.
-    .OUTPUTS
-        ValidationIssue[] Array of validation issues found.
-    #>
-    [CmdletBinding()]
-    [OutputType([ValidationIssue[]])]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable]$Frontmatter,
-
-        [Parameter(Mandatory)]
-        [string]$RelativePath
-    )
-
-    $issues = [System.Collections.Generic.List[ValidationIssue]]::new()
-
-    # Required fields. These mirror the required array in
-    # scripts/linting/schemas/docs-frontmatter.schema.json so docs/** is governed
-    # identically whether or not schema validation is enabled.
-    $requiredFields = @('title', 'description', 'author', 'ms.date', 'ms.topic', 'keywords')
-
-    # ADR pages are mapped to adr-frontmatter.schema.json, which is a closed schema
-    # carrying its own categorization field (tags). Requiring keywords here would
-    # demand a property that schema forbids.
-    $isAdr = ($RelativePath -replace '\\', '/') -match '(^|/)docs/planning/adrs/\d{4}-[^/]+\.md$'
-    if ($isAdr) {
-        $requiredFields = $requiredFields | Where-Object { $_ -ne 'keywords' }
-    }
-
-    foreach ($field in $requiredFields) {
-        $fieldIssue = Test-RequiredField -Frontmatter $Frontmatter -FieldName $field -RelativePath $RelativePath
-        if ($fieldIssue) { $issues.Add($fieldIssue) }
-    }
-
-    # Date format
-    $dateIssue = Test-DateFormat -Frontmatter $Frontmatter -RelativePath $RelativePath
-    if ($dateIssue) { $issues.Add($dateIssue) }
-
-    # Topic value
-    $topicIssue = Test-TopicValue -Frontmatter $Frontmatter -RelativePath $RelativePath
-    if ($topicIssue) { $issues.Add($topicIssue) }
-
-    return , $issues.ToArray()
-}
-
-function Test-CommonFields {
-    <#
-    .SYNOPSIS
-        Validates common frontmatter fields for all content types.
-    .DESCRIPTION
-        Pure validation for fields like keywords and estimated_reading_time.
-    .PARAMETER Frontmatter
-        Hashtable containing parsed frontmatter fields.
-    .PARAMETER RelativePath
-        Relative path to the file being validated.
-    .OUTPUTS
-        ValidationIssue[] Array of validation issues found.
-    #>
-    [CmdletBinding()]
-    [OutputType([ValidationIssue[]])]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable]$Frontmatter,
-
-        [Parameter(Mandatory)]
-        [string]$RelativePath
-    )
-
-    $issues = [System.Collections.Generic.List[ValidationIssue]]::new()
-
-    # Validate keywords array
-    # ConvertFrom-Yaml returns sequences as List[object], not native PowerShell arrays
-    if ($Frontmatter.ContainsKey('keywords')) {
-        $keywords = $Frontmatter['keywords']
-        $isCollection = $keywords -is [array] -or
-                        $keywords -is [System.Collections.IList] -or
-                        ($keywords -is [System.Collections.IEnumerable] -and
-                         $keywords -isnot [string] -and
-                         $keywords -isnot [hashtable])
-        if (-not $isCollection -and $keywords -notmatch ',') {
-            $issues.Add([ValidationIssue]::new('Warning', 'keywords', 'Keywords should be an array', $RelativePath))
-        }
-    }
-
-    # Validate estimated_reading_time
-    if ($Frontmatter.ContainsKey('estimated_reading_time')) {
-        $readingTime = $Frontmatter['estimated_reading_time']
-        if ($readingTime -notmatch '^\d+$') {
-            $issues.Add([ValidationIssue]::new('Warning', 'estimated_reading_time', 'Should be a positive integer', $RelativePath))
-        }
-    }
 
     return , $issues.ToArray()
 }
@@ -761,8 +422,11 @@ function Get-FileTypeInfo {
         [string]$RepoRoot
     )
 
+    $relativePath = [System.IO.Path]::GetRelativePath($RepoRoot, $File.FullName)
+    $relativePathNormalized = $relativePath -replace '\\', '/'
+
     $info = [FileTypeInfo]::new()
-    $info.IsGitHub = $File.DirectoryName -like "*.github*"
+    $info.IsGitHub = $relativePathNormalized -match '^(?:\.github/|plugins/[^/]+/)'
     $info.IsChatMode = $File.Name -like "*.chatmode.md"
     $info.IsPrompt = $File.Name -like "*.prompt.md"
     $info.IsInstruction = $File.Name -like "*.instructions.md"
@@ -771,13 +435,6 @@ function Get-FileTypeInfo {
         ($File.Name -in @('CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'SECURITY.md', 'SUPPORT.md', 'README.md'))
     $info.IsDevContainer = $File.DirectoryName -like "*.devcontainer*" -and $File.Name -eq 'README.md'
     $info.IsVSCodeReadme = $File.DirectoryName -like "*.vscode*" -and $File.Name -eq 'README.md'
-    # Exclude .copilot-tracking (gitignored workflow artifacts) and markdown templates from docs validation
-    $isCopilotTracking = $File.DirectoryName -like "*.copilot-tracking*"
-    $isTemplate = $File.Name -like "*TEMPLATE*"
-    # Use repo-relative path to avoid misclassifying files when repo is under a parent containing "docs"
-    $relativePath = [System.IO.Path]::GetRelativePath($RepoRoot, $File.FullName)
-    $relativePathNormalized = $relativePath -replace '\\', '/'
-    $info.IsDocsFile = ($relativePathNormalized -match '(^|/)docs(/|$)') -and -not $info.IsGitHub -and -not $isCopilotTracking -and -not $isTemplate
 
     return $info
 }
@@ -789,10 +446,12 @@ function Get-FileTypeInfo {
 function Test-SingleFileFrontmatter {
     <#
     .SYNOPSIS
-        Validates frontmatter for a single markdown file.
+        Validates frontmatter for typed artifacts and footers across markdown files.
     .DESCRIPTION
-        Performs complete frontmatter validation including presence check,
-        YAML parsing, file type detection, field validation, and footer check.
+        Performs frontmatter parsing and field validation for typed AI artifacts,
+        agentic workflows, GitHub issue metadata, and structured records, while
+        running footer validation across markdown files. Ordinary prose files do
+        not enter frontmatter detection, parsing, or schema checking.
     .PARAMETER FilePath
         Absolute path to the markdown file.
     .PARAMETER RepoRoot
@@ -832,20 +491,34 @@ function Test-SingleFileFrontmatter {
     $result = [FileValidationResult]::new($FilePath)
     $result.RelativePath = $relativePath
 
-    # Detect file type early - needed for frontmatter requirement decisions
     $fileInfo = [System.IO.FileInfo]::new($FilePath)
     $result.FileType = Get-FileTypeInfo -File $fileInfo -RepoRoot $RepoRoot
     $fileTypeInfo = $result.FileType
 
-    # AI artifacts (prompts, instructions, agents, chatmodes) don't require frontmatter
-    $isAiArtifact = $fileTypeInfo.IsPrompt -or $fileTypeInfo.IsInstruction -or $fileTypeInfo.IsAgent -or $fileTypeInfo.IsChatMode
+    $normalizedRelativePath = $relativePath -replace '\\', '/'
+    $normalizedForSkillCheck = $normalizedRelativePath `
+        -replace '^plugins/[^/]+/', '.github/' `
+        -replace '^\.github/plugins/[^/]+/', '.github/'
 
-    # Skill template assets (under .github/skills/*/templates/) are verbatim content
-    # meant to be rendered into other documents and must not carry wrapping frontmatter
-    # or Copilot footers (which would leak into rendered output).
-    $normalizedForSkillCheck = $relativePath -replace '\\', '/'
-    $isSkillTemplate = $normalizedForSkillCheck -like '*.github/skills/*/templates/*'
-    $isSkillTestFixture = $normalizedForSkillCheck -like '*.github/skills/*/tests/*fixtures/*'
+    # AI artifacts (prompts, instructions, agents, chatmodes) are exempt from
+    # missing-frontmatter warnings, while skills keep their missing-block check.
+    $isAiArtifact = $fileTypeInfo.IsPrompt -or $fileTypeInfo.IsInstruction -or $fileTypeInfo.IsAgent -or $fileTypeInfo.IsChatMode
+    $isSkillDefinition = $normalizedForSkillCheck -like '.github/skills/*/SKILL.md'
+    $isAgenticWorkflow = ($normalizedRelativePath -like '.github/workflows/*.md') -and ($fileInfo.Name -ne 'README.md')
+    $isGitHubIssueTemplate = $normalizedRelativePath -like '.github/ISSUE_TEMPLATE/*.md'
+    $isCopilotInstructions = $normalizedRelativePath -eq '.github/copilot-instructions.md'
+    $isAdrRecord = $normalizedRelativePath -match '^docs/planning/adrs/\d{4}-[^/]+\.md$'
+    $isStructuredPlanningPath = $normalizedRelativePath -match '^docs/planning/(brds|prds)/[^/]+\.md$'
+
+    # Skill template assets are verbatim content rendered or copied into output
+    # and must not carry wrapping frontmatter or Copilot footers.
+    $isSkillTemplate = ($normalizedForSkillCheck -like '.github/skills/*/templates/*') -or
+        ($normalizedForSkillCheck -like '.github/skills/*/assets/*-template.md')
+    $isSkillTestFixture = $normalizedForSkillCheck -like '.github/skills/*/tests/*fixtures/*'
+    $isSkillMachineInput = ($normalizedForSkillCheck -like '.github/skills/*/*.md') -and
+        -not $isSkillDefinition -and
+        -not $isSkillTestFixture -and
+        ($fileInfo.Name -notin @('README.md', 'SECURITY.md'))
 
     # Read file content
     try {
@@ -856,76 +529,68 @@ function Test-SingleFileFrontmatter {
         return $result
     }
 
-    # Parse frontmatter
+    # Inspect only the captured leading YAML block for BRD/PRD record keys so
+    # body examples containing brd_id or prd_id cannot trigger record handling.
+    $leadingYamlBlock = $null
+    $isStructuredPlanningRecord = $false
+    if ($isStructuredPlanningPath -and ($content -match '(?s)\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)')) {
+        $capturedYamlBlock = $Matches[1]
+        if ($capturedYamlBlock -match '(?m)^(?:brd_id|prd_id)\s*:') {
+            $isStructuredPlanningRecord = $true
+            $leadingYamlBlock = $capturedYamlBlock
+        }
+    }
+
+    $requiresFrontmatterBlock = $isSkillDefinition -or
+        $isAgenticWorkflow -or
+        $isGitHubIssueTemplate -or
+        $isCopilotInstructions -or
+        $isAdrRecord
+    $checksFrontmatter = $isAiArtifact -or
+        $requiresFrontmatterBlock -or
+        $isStructuredPlanningRecord -or
+        $isSkillMachineInput
+
+    # Only typed artifacts, machine inputs, and structured records enter YAML
+    # detection, parsing, field checks, and schema validation. Ordinary prose
+    # bypasses frontmatter processing and proceeds directly to footer checks.
     $frontmatter = $null
-    $hasFrontmatterBlock = $content -match '(?s)^---\r?\n(.*?)\r?\n---'
-    if ($hasFrontmatterBlock) {
-        $yamlBlock = $Matches[1]
+    if ($checksFrontmatter) {
+        if ($null -eq $leadingYamlBlock -and ($content -match '(?s)\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)')) {
+            $leadingYamlBlock = $Matches[1]
+        }
+        if ($null -ne $leadingYamlBlock) {
+            if (-not (Get-Command -Name 'ConvertFrom-Yaml' -ErrorAction SilentlyContinue)) {
+                $result.AddError("ConvertFrom-Yaml cmdlet not found. Install powershell-yaml module: Install-Module -Name PowerShell-Yaml -RequiredVersion 0.4.7 -Force -Scope CurrentUser", 'dependency')
+                return $result
+            }
 
-        # Verify ConvertFrom-Yaml is available (requires powershell-yaml module)
-        if (-not (Get-Command -Name 'ConvertFrom-Yaml' -ErrorAction SilentlyContinue)) {
-            $result.AddError("ConvertFrom-Yaml cmdlet not found. Install powershell-yaml module: Install-Module -Name PowerShell-Yaml -RequiredVersion 0.4.7 -Force -Scope CurrentUser", 'dependency')
-            return $result
+            try {
+                $frontmatter = $leadingYamlBlock | ConvertFrom-Yaml -ErrorAction Stop
+            }
+            catch {
+                $result.AddError("Invalid YAML syntax: $($_.Exception.Message)", 'yaml')
+                return $result
+            }
         }
 
-        try {
-            $frontmatter = $yamlBlock | ConvertFrom-Yaml -ErrorAction Stop
+        $result.HasFrontmatter = $null -ne $frontmatter
+        $result.Frontmatter = $frontmatter
+
+        if (-not $result.HasFrontmatter -and $requiresFrontmatterBlock) {
+            $result.AddWarning('No frontmatter found', 'frontmatter')
         }
-        catch {
-            $result.AddError("Invalid YAML syntax: $($_.Exception.Message)", 'yaml')
-            return $result
-        }
-    }
 
-    $result.HasFrontmatter = $null -ne $frontmatter
-    $result.Frontmatter = $frontmatter
-
-    # Only warn about missing frontmatter for content types that require it
-    # AI artifacts (.github prompts, instructions, agents, chatmodes) are exempt
-    # Skill template assets are exempt (verbatim content rendered into other documents)
-    # Skill test fixtures are exempt (verbatim test data parsed by skill unit tests)
-    if (-not $result.HasFrontmatter -and -not $isAiArtifact -and -not $isSkillTemplate -and -not $isSkillTestFixture) {
-        $result.AddWarning('No frontmatter found', 'frontmatter')
-        # Continue to footer validation even without frontmatter
-    }
-
-    # Validate fields based on file type (only if frontmatter was successfully parsed)
-    $issues = @()
-
-    if ($null -ne $frontmatter) {
-        if ($fileTypeInfo.IsDocsFile) {
-            $issues = Test-DocsFileFields -Frontmatter $frontmatter -RelativePath $relativePath
-        }
-        elseif ($fileTypeInfo.IsInstruction -or $fileTypeInfo.IsPrompt -or $fileTypeInfo.IsChatMode -or $fileTypeInfo.IsAgent) {
+        if ($null -ne $frontmatter -and $isAiArtifact) {
             $issues = Test-GitHubResourceFileFields -Frontmatter $frontmatter -FileTypeInfo $fileTypeInfo -RelativePath $relativePath
-        }
-        elseif ($fileTypeInfo.IsDevContainer) {
-            $issues = Test-DevContainerFileFields -Frontmatter $frontmatter -RelativePath $relativePath
-        }
-        elseif ($fileTypeInfo.IsVSCodeReadme) {
-            $issues = Test-VSCodeReadmeFileFields -Frontmatter $frontmatter -RelativePath $relativePath
-        }
-        elseif ($fileTypeInfo.IsRootCommunityFile) {
-            $issues = Test-RootCommunityFileFields -Frontmatter $frontmatter -RelativePath $relativePath
-        }
-
-        foreach ($issue in $issues) {
-            $result.AddIssue($issue)
-        }
-    }
-
-    # Common field validation for all content types with frontmatter
-    if ($null -ne $frontmatter) {
-        $commonIssues = Test-CommonFields -Frontmatter $frontmatter -RelativePath $relativePath
-        foreach ($commonIssue in $commonIssues) {
-            $result.AddIssue($commonIssue)
+            foreach ($issue in $issues) {
+                $result.AddIssue($issue)
+            }
         }
     }
 
     # Check if file matches footer exclusion pattern
-    # Normalize path separators for cross-platform pattern matching
     $skipFooterForFile = $false
-    $normalizedRelativePath = $relativePath -replace '\\', '/'
     foreach ($pattern in $FooterExcludePaths) {
         $normalizedPattern = $pattern -replace '\\', '/'
         if ($normalizedRelativePath -like $normalizedPattern) {
@@ -941,8 +606,8 @@ function Test-SingleFileFrontmatter {
     $isAgenticGhcpAsset = $isAiArtifact -or
         $isSkillTemplate -or
         ($normalizedRelativePath -like '.github/workflows/*.md') -or
-        ($normalizedRelativePath -like '.github/skills/*/references/*.md') -or
-        ($normalizedRelativePath -like '.github/skills/*/SKILL.md')
+        ($normalizedForSkillCheck -like '.github/skills/*/references/*.md') -or
+        ($normalizedForSkillCheck -like '.github/skills/*/SKILL.md')
 
     if ($isAgenticGhcpAsset -and -not $SkipFooterValidation) {
         $hasFooter = Test-MarkdownFooter -Content $content
@@ -1106,16 +771,8 @@ function Export-ValidationResults {
 Export-ModuleMember -Function @(
     # Shared helpers
     'Test-RequiredField'
-    'Test-DateFormat'
-    'Test-SuggestedFields'
-    'Test-TopicValue'
     # Content-type validators
-    'Test-RootCommunityFileFields'
-    'Test-DevContainerFileFields'
-    'Test-VSCodeReadmeFileFields'
     'Test-GitHubResourceFileFields'
-    'Test-DocsFileFields'
-    'Test-CommonFields'
     'Test-FooterPresence'
     'Test-MarkdownFooter'
     # Classification

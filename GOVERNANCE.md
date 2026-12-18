@@ -1,17 +1,4 @@
----
-title: Governance
-description: Project governance model, roles, decision-making processes, and contribution authority for HVE Core
-author: HVE Core Team
-ms.date: 2026-11-10
-ms.topic: reference
-keywords:
-  - governance
-  - decision-making
-  - roles
-  - maintainers
-  - contributors
-estimated_reading_time: 5
----
+# Governance
 
 HVE Core uses a liberal contribution model where active contributors are recognized for current work. Microsoft maintains stewardship of the project while welcoming community contributions and leadership.
 

@@ -1,17 +1,11 @@
 {
   "schemaVersion": "1.0",
-  "description": "Schema mapping configuration for frontmatter validation",
+  "description": "Schema mapping configuration for typed artifact and structured record frontmatter validation",
   "mappings": [
-    {
-      "pattern": "README.md|CONTRIBUTING.md|CODE_OF_CONDUCT.md|SECURITY.md|SUPPORT.md",
-      "scope": "root",
-      "schema": "root-community-frontmatter.schema.json",
-      "description": "Root community files"
-    },
     {
       "pattern": "docs/planning/adrs/[0-9][0-9][0-9][0-9]-*.md",
       "scope": "adr",
-      "schema": "adr-frontmatter.schema.json",
+      "schema": "../../../plugins/planning/skills/architecture/assets/schemas/adr-frontmatter.schema.json",
       "description": "Architecture Decision Records under docs/planning/adrs/NNNN-{kebab-case}.md"
     },
     {
@@ -19,12 +13,6 @@
       "scope": "adr-consistency-rules",
       "schema": "adr-consistency-rules.schema.json",
       "description": "ADR consistency rule registry consumed by Validate-AdrConsistency.ps1"
-    },
-    {
-      "pattern": "docs/**/*.md",
-      "scope": "docs",
-      "schema": "docs-frontmatter.schema.json",
-      "description": "Documentation files in docs directory"
     },
     {
       "pattern": ".github/**/*.instructions.md",
@@ -55,7 +43,36 @@
       "scope": "github-skills",
       "schema": "skill-frontmatter.schema.json",
       "description": "Skill definition files in .github/skills directory"
+    },
+    {
+      "pattern": ".github/plugins/*/skills/**/SKILL.md",
+      "scope": "github-skills",
+      "schema": "skill-frontmatter.schema.json",
+      "description": "Legacy focused plugin skill definition fixtures"
+    },
+    {
+      "pattern": "plugins/*/skills/*/SKILL.md",
+      "scope": "github-skills",
+      "schema": "skill-frontmatter.schema.json",
+      "description": "Skill definition files in focused plugin roots"
+    },
+    {
+      "pattern": "plugins/*/instructions/*.instructions.md",
+      "scope": "github-instructions",
+      "schema": "instruction-frontmatter.schema.json",
+      "description": "Instruction files in focused plugin roots"
+    },
+    {
+      "pattern": "plugins/*/prompts/*.prompt.md",
+      "scope": "github-prompts",
+      "schema": "prompt-frontmatter.schema.json",
+      "description": "Prompt files in focused plugin roots"
+    },
+    {
+      "pattern": "plugins/*/agents/*.agent.md",
+      "scope": "github-agents",
+      "schema": "agent-frontmatter.schema.json",
+      "description": "Agent files in focused plugin roots"
     }
-  ],
-  "defaultSchema": "base-frontmatter.schema.json"
+  ]
 }

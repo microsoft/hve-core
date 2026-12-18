@@ -14,15 +14,22 @@ on:
         required: false
         type: boolean
         default: false
+      provenance-profile:
+        description: "push for a Release App tag build, or recovery for a main workflow_dispatch rebuild of the tag"
+        required: false
+        type: string
+        default: push
+      recovery-caller-sha:
+        description: "Full main commit SHA of the recovery run; required only for the recovery profile"
+        required: false
+        type: string
+        default: ""
     secrets:
       AZURE_CLIENT_ID:
         description: "Client ID of the federated Azure identity used to publish"
         required: true
       AZURE_TENANT_ID:
         description: "Tenant ID of the federated Azure identity used to publish"
-        required: true
-      AZURE_SUBSCRIPTION_ID:
-        description: "Subscription ID for the Azure login"
         required: true
 
 permissions:
@@ -37,6 +44,9 @@ jobs:
     outputs:
       release-digest: ${{ steps.validate.outputs.release-digest }}
       publisher-digest: ${{ steps.validate.outputs.publisher-digest }}
+      toolchain-digest: ${{ steps.validate.outputs.toolchain-digest }}
+      provenance-profile: ${{ steps.validate.outputs.provenance-profile }}
+      recovery-caller-sha: ${{ steps.validate.outputs.recovery-caller-sha }}
     steps:
       - name: Validate publication inputs
         id: validate
@@ -45,9 +55,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
           INPUT_PRE_RELEASE: ${{ inputs.pre-release }}
+          INPUT_PROVENANCE_PROFILE: ${{ inputs.provenance-profile }}
+          INPUT_RECOVERY_CALLER_SHA: ${{ inputs.recovery-caller-sha }}
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
+          case "$INPUT_PROVENANCE_PROFILE" in
+            push)
+              if [ -n "$INPUT_RECOVERY_CALLER_SHA" ]; then
+                echo "::error::recovery-caller-sha is only valid with the recovery provenance profile"
+                exit 1
+              fi
+              ;;
+            recovery)
+              if [[ ! "$INPUT_RECOVERY_CALLER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "::error::The recovery provenance profile requires a full lowercase recovery-caller-sha"
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::provenance-profile must be push or recovery"
+              exit 1
+              ;;
+          esac
           case "$INPUT_PRE_RELEASE" in
             true)
               expected_pattern='^prerelease-v[0-9]+\.[0-9]+\.[0-9]+$'
@@ -120,9 +150,40 @@ jobs:
             echo "::error::refs/heads/main does not resolve to a commit"
             exit 1
           fi
+          # The expected toolchain digest comes from the protected publisher commit,
+          # not from the build job, so a rebuilt toolchain cannot supply its own.
+          TOOLCHAIN_DIGEST_FILE="$RUNNER_TEMP/publisher-toolchain.sha256"
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$REPOSITORY/contents/scripts/extension/marketplace-publisher/toolchain.sha256?ref=$PUBLISHER_DIGEST" \
+            > "$TOOLCHAIN_DIGEST_FILE"
+          TOOLCHAIN_DIGEST_BYTES=$(wc -c < "$TOOLCHAIN_DIGEST_FILE" | tr -d '[:space:]')
+          case "$TOOLCHAIN_DIGEST_BYTES" in
+            64)
+              TOOLCHAIN_DIGEST=$(cat "$TOOLCHAIN_DIGEST_FILE")
+              ;;
+            65)
+              TOOLCHAIN_DIGEST_LAST_BYTE=$(tail -c 1 "$TOOLCHAIN_DIGEST_FILE" | od -An -tx1 | tr -d '[:space:]')
+              if [ "$TOOLCHAIN_DIGEST_LAST_BYTE" != '0a' ]; then
+                echo "::error::Committed publisher toolchain digest is missing or malformed"
+                exit 1
+              fi
+              TOOLCHAIN_DIGEST=$(head -c 64 "$TOOLCHAIN_DIGEST_FILE")
+              ;;
+            *)
+              echo "::error::Committed publisher toolchain digest is missing or malformed"
+              exit 1
+              ;;
+          esac
+          if [[ ! "$TOOLCHAIN_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Committed publisher toolchain digest is missing or malformed"
+            exit 1
+          fi
           {
             echo "release-digest=$OBJECT_SHA"
             echo "publisher-digest=$PUBLISHER_DIGEST"
+            echo "toolchain-digest=$TOOLCHAIN_DIGEST"
+            echo "provenance-profile=$INPUT_PROVENANCE_PROFILE"
+            echo "recovery-caller-sha=$INPUT_RECOVERY_CALLER_SHA"
           } >> "$GITHUB_OUTPUT"
 
   verify:
@@ -166,8 +227,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_DIGEST: ${{ needs.validate-inputs.outputs.release-digest }}
           REPOSITORY: ${{ github.repository }}
-          SIGNER_SHA: 3b36a825662603c0d564eb0f3b98ce5ba53857da
+          SIGNER_SHA: c9690686c886f925e614c781f5b8d1d937fb934b
           SIGNER_WORKFLOW: ${{ github.repository }}/.github/workflows/extension-provenance-signer.yml
+          RELEASE_TAG: ${{ inputs.tag }}
+          PROVENANCE_PROFILE: ${{ needs.validate-inputs.outputs.provenance-profile }}
+          RECOVERY_CALLER_SHA: ${{ needs.validate-inputs.outputs.recovery-caller-sha }}
+          # Reviewed recovery-capable signer snapshot (snapshot-20261216-4).
+          RECOVERY_SIGNER_SHA: c9690686c886f925e614c781f5b8d1d937fb934b
         run: |
           set -euo pipefail
           CHECKOUT_DIGEST=$(git rev-parse HEAD)
@@ -175,10 +241,54 @@ jobs:
             echo "::error::Validation resolved $RELEASE_DIGEST but the verifier checked out $CHECKOUT_DIGEST"
             exit 1
           fi
+          case "$PROVENANCE_PROFILE" in
+            push)
+              EXPECTED_SIGNER_SHA="$SIGNER_SHA"
+              SOURCE_DIGEST="$RELEASE_DIGEST"
+              SOURCE_REF="refs/tags/$RELEASE_TAG"
+              ;;
+            recovery)
+              if [[ ! "$RECOVERY_SIGNER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "::error::No recovery signer is trusted for Marketplace publication"
+                exit 1
+              fi
+              EXPECTED_SIGNER_SHA="$RECOVERY_SIGNER_SHA"
+              SOURCE_DIGEST="$RECOVERY_CALLER_SHA"
+              SOURCE_REF='refs/heads/main'
+              ;;
+            *)
+              echo "::error::Unsupported provenance profile $PROVENANCE_PROFILE"
+              exit 1
+              ;;
+          esac
+          VERIFIED_FILE="$RUNNER_TEMP/vsix-provenance-$GITHUB_JOB.json"
           gh attestation verify "$VSIX_FILE" --repo "$REPOSITORY" \
             --signer-workflow "$SIGNER_WORKFLOW" \
-            --signer-digest "$SIGNER_SHA" \
-            --source-digest "$RELEASE_DIGEST"
+            --signer-digest "$EXPECTED_SIGNER_SHA" \
+            --source-digest "$SOURCE_DIGEST" \
+            --source-ref "$SOURCE_REF" \
+            --predicate-type https://slsa.dev/provenance/v1 \
+            --format json > "$VERIFIED_FILE"
+          if [ "$PROVENANCE_PROFILE" = 'recovery' ]; then
+            # A recovery build is signed from main: the first resolved dependency is the
+            # caller commit and the release tag commit is bound through the second.
+            if ! jq -e --arg uri "git+https://github.com/$REPOSITORY@refs/tags/$RELEASE_TAG" \
+              --arg sha "$RELEASE_DIGEST" \
+              --arg callerUri "git+https://github.com/$REPOSITORY@refs/heads/main" \
+              --arg caller "$RECOVERY_CALLER_SHA" '
+                length == 1 and (.[0].verificationResult.statement.predicate as $p |
+                  $p.buildDefinition.internalParameters.github.event_name == "workflow_dispatch" and
+                  $p.buildDefinition.externalParameters.workflow.ref == "refs/heads/main" and
+                  ($p.buildDefinition.resolvedDependencies | length) == 2 and
+                  $p.buildDefinition.resolvedDependencies[0].uri == $callerUri and
+                  $p.buildDefinition.resolvedDependencies[0].digest.gitCommit == $caller and
+                  $p.buildDefinition.resolvedDependencies[1].uri == $uri and
+                  $p.buildDefinition.resolvedDependencies[1].digest.gitCommit == $sha)
+              ' "$VERIFIED_FILE" >/dev/null; then
+              echo "::error::Recovery provenance does not bind $RELEASE_TAG at $RELEASE_DIGEST"
+              exit 1
+            fi
+          fi
 
       # No conditional override: this artifact exists only after verification.
       - name: Upload verified VSIX
@@ -215,13 +325,14 @@ jobs:
           fi
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
-      # Lifecycle scripts run only in this unprivileged preparation job.
+      # Lifecycle scripts stay off: vsce publish never runs the @vscode/vsce-sign
+      # postinstall, because that package signs only when signing options are given.
       - name: Install publisher toolchain
-        run: npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts=false
+        run: npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts
 
       - name: Archive publisher toolchain
         shell: bash
@@ -287,14 +398,63 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_DIGEST: ${{ needs.validate-inputs.outputs.release-digest }}
           REPOSITORY: ${{ github.repository }}
-          SIGNER_SHA: 3b36a825662603c0d564eb0f3b98ce5ba53857da
+          SIGNER_SHA: c9690686c886f925e614c781f5b8d1d937fb934b
           SIGNER_WORKFLOW: ${{ github.repository }}/.github/workflows/extension-provenance-signer.yml
+          RELEASE_TAG: ${{ inputs.tag }}
+          PROVENANCE_PROFILE: ${{ needs.validate-inputs.outputs.provenance-profile }}
+          RECOVERY_CALLER_SHA: ${{ needs.validate-inputs.outputs.recovery-caller-sha }}
+          # Reviewed recovery-capable signer snapshot (snapshot-20261216-4).
+          RECOVERY_SIGNER_SHA: c9690686c886f925e614c781f5b8d1d937fb934b
         run: |
           set -euo pipefail
+          case "$PROVENANCE_PROFILE" in
+            push)
+              EXPECTED_SIGNER_SHA="$SIGNER_SHA"
+              SOURCE_DIGEST="$RELEASE_DIGEST"
+              SOURCE_REF="refs/tags/$RELEASE_TAG"
+              ;;
+            recovery)
+              if [[ ! "$RECOVERY_SIGNER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "::error::No recovery signer is trusted for Marketplace publication"
+                exit 1
+              fi
+              EXPECTED_SIGNER_SHA="$RECOVERY_SIGNER_SHA"
+              SOURCE_DIGEST="$RECOVERY_CALLER_SHA"
+              SOURCE_REF='refs/heads/main'
+              ;;
+            *)
+              echo "::error::Unsupported provenance profile $PROVENANCE_PROFILE"
+              exit 1
+              ;;
+          esac
+          VERIFIED_FILE="$RUNNER_TEMP/vsix-provenance-$GITHUB_JOB.json"
           gh attestation verify "$VSIX_FILE" --repo "$REPOSITORY" \
             --signer-workflow "$SIGNER_WORKFLOW" \
-            --signer-digest "$SIGNER_SHA" \
-            --source-digest "$RELEASE_DIGEST"
+            --signer-digest "$EXPECTED_SIGNER_SHA" \
+            --source-digest "$SOURCE_DIGEST" \
+            --source-ref "$SOURCE_REF" \
+            --predicate-type https://slsa.dev/provenance/v1 \
+            --format json > "$VERIFIED_FILE"
+          if [ "$PROVENANCE_PROFILE" = 'recovery' ]; then
+            # A recovery build is signed from main: the first resolved dependency is the
+            # caller commit and the release tag commit is bound through the second.
+            if ! jq -e --arg uri "git+https://github.com/$REPOSITORY@refs/tags/$RELEASE_TAG" \
+              --arg sha "$RELEASE_DIGEST" \
+              --arg callerUri "git+https://github.com/$REPOSITORY@refs/heads/main" \
+              --arg caller "$RECOVERY_CALLER_SHA" '
+                length == 1 and (.[0].verificationResult.statement.predicate as $p |
+                  $p.buildDefinition.internalParameters.github.event_name == "workflow_dispatch" and
+                  $p.buildDefinition.externalParameters.workflow.ref == "refs/heads/main" and
+                  ($p.buildDefinition.resolvedDependencies | length) == 2 and
+                  $p.buildDefinition.resolvedDependencies[0].uri == $callerUri and
+                  $p.buildDefinition.resolvedDependencies[0].digest.gitCommit == $caller and
+                  $p.buildDefinition.resolvedDependencies[1].uri == $uri and
+                  $p.buildDefinition.resolvedDependencies[1].digest.gitCommit == $sha)
+              ' "$VERIFIED_FILE" >/dev/null; then
+              echo "::error::Recovery provenance does not bind $RELEASE_TAG at $RELEASE_DIGEST"
+              exit 1
+            fi
+          fi
 
       - name: Download publisher toolchain
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -306,7 +466,7 @@ jobs:
       # This job has no checkout, so the version is a literal that
       # Test-ToolVersionConsistency.ps1 requires to equal .node-version.
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26.13.1"
 
@@ -331,13 +491,62 @@ jobs:
             echo "::error::Publisher toolchain does not contain an executable vsce binary"
             exit 1
           fi
+          echo "VSCE_BIN=$VSCE_BIN" >> "$GITHUB_ENV"
+
+      # Runs before any extracted file executes, so the committed digest gates vsce.
+      - name: Verify publisher toolchain digest
+        shell: bash
+        env:
+          EXPECTED_DIGEST: ${{ needs.validate-inputs.outputs.toolchain-digest }}
+          PUBLISHER_ROOT: ${{ runner.temp }}/publisher
+        run: |
+          set -euo pipefail
+          # Mirrors tree_manifest in scripts/extension/publisher-toolchain-digest.sh.
+          manifest() {
+            find package.json node_modules \( -type f -o -type l \) \
+              ! -path node_modules/.package-lock.json -print0 |
+              LC_ALL=C sort -z |
+              while IFS= read -r -d '' entry; do
+                if [[ "$entry" == *$'\t'* || "$entry" == *$'\n'* ]]; then
+                  echo "::error::Unsupported character in a toolchain path"
+                  exit 1
+                fi
+                if [[ -L "$entry" ]]; then
+                  target="$(readlink -- "$entry")"
+                  if [[ "$target" == *$'\t'* || "$target" == *$'\n'* ]]; then
+                    echo "::error::Unsupported character in a toolchain link target"
+                    exit 1
+                  fi
+                  printf '%s\t-> %s\n' "$entry" "$target"
+                else
+                  hash="$(sha256sum -- "$entry")"
+                  printf '%s\t%s\n' "$entry" "${hash%% *}"
+                fi
+              done
+          }
+          cd "$PUBLISHER_ROOT"
+          if [[ ! -f package.json || ! -d node_modules ]]; then
+            echo "::error::Publisher toolchain is missing package.json or node_modules"
+            exit 1
+          fi
+          digest="$(manifest | sha256sum | cut -d' ' -f1)"
+          if [[ "$digest" != "$EXPECTED_DIGEST" ]]; then
+            echo "::error::Publisher toolchain digest $digest does not match the committed digest"
+            exit 1
+          fi
+
+      - name: Check publisher toolchain version
+        shell: bash
+        env:
+          PUBLISHER_ROOT: ${{ runner.temp }}/publisher
+        run: |
+          set -euo pipefail
           EXPECTED_VERSION=$(jq -r '.dependencies["@vscode/vsce"]' "$PUBLISHER_ROOT/package.json")
-          ACTUAL_VERSION=$($VSCE_BIN --version)
+          ACTUAL_VERSION=$("$VSCE_BIN" --version)
           if [ "$ACTUAL_VERSION" != "$EXPECTED_VERSION" ]; then
             echo "::error::Publisher toolchain version $ACTUAL_VERSION does not match $EXPECTED_VERSION"
             exit 1
           fi
-          echo "VSCE_BIN=$VSCE_BIN" >> "$GITHUB_ENV"
 
       # Publish credentials become active immediately before they are used.
       - name: Azure Login (OIDC)
@@ -345,7 +554,8 @@ jobs:
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          # Publishing needs no subscription, so the login selects none.
+          allow-no-subscriptions: true
 
       - name: Publish to VS Code Marketplace
         id: publish

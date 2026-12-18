@@ -1,19 +1,8 @@
----
-title: 'Contributing Instructions to HVE Core'
-description: 'Requirements and standards for contributing GitHub Copilot instruction files to hve-core'
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-10-31
-ms.topic: how-to
-keywords:
-  - contributing
-  - instructions
-  - standards
----
+# Contributing Instructions to HVE Core
 
 This guide defines the requirements, standards, and best practices for contributing GitHub Copilot instruction files (`.instructions.md`) to the hve-core library.
 
-⚙️ Common Standards: See [AI Artifacts Common Standards](ai-artifacts-common.md) for shared requirements (XML blocks, markdown quality, RFC 2119, validation, testing).
+See [AI Artifacts Common Standards](ai-artifacts-common) for shared requirements (XML blocks, markdown quality, RFC 2119, validation, testing).
 
 ## What is an Instructions File?
 
@@ -34,43 +23,45 @@ Create an instructions file when you need to:
 
 ### Location
 
-Instruction files are typically organized in a package subdirectory by convention:
+Distributable instruction files live directly under `plugins/<pkg>/instructions/` using a flat layout with no category subdirectory. Repository-maintainer-only rules live directly under `.github/instructions/`:
 
 ```text
-.github/instructions/
-├── {package-id}/
-│   └── your-instructions.instructions.md   # Package-scoped
-├── coding-standards/
-│   ├── language.instructions.md             # Language-specific
-│   └── {language}/
-│       └── language.instructions.md         # Language with subdirectory
-├── shared/
-│   └── cross-package.instructions.md        # Shared across packages
-└── hve-core/
-    └── markdown.instructions.md               # Package-scoped (distributed)
+plugins/
+├── base/instructions/
+│   ├── copilot-tracking-location.instructions.md  # Tracking workspace location rules
+│   ├── copilot-tracking.instructions.md           # Tracking workflow conventions
+│   └── hve-builder.instructions.md                # Artifact authoring rules
+├── delivery/instructions/
+│   ├── backlog-guardrails.instructions.md         # Backlog mutation guardrails
+│   ├── markdown.instructions.md                   # Markdown formatting conventions
+│   └── writing-style.instructions.md              # Voice and tone conventions
+├── planning/instructions/
+│   └── telemetry-overlay.instructions.md          # OpenTelemetry guidance
+└── trust-and-safety/instructions/
+    └── vex-standards.instructions.md              # OpenVEX mutation rules
 ```
 
 > [!IMPORTANT]
-> Files placed directly at the root of `.github/instructions/` (without a subdirectory) are repo-specific and never distributed through the plugin or extension. Only use root-level placement for internal repository concerns such as CI/CD workflows or conventions that do not generalize to consumers. Files in subdirectories like `hve-core/`, `ado/`, and `shared/` are eligible for distribution.
+> Files placed directly at the root of `.github/instructions/` are repo-specific and never distributed through the plugin or extension. Only use root-level placement for internal repository concerns such as CI/CD workflows or conventions that do not generalize to consumers. Files inside `plugins/<pkg>/instructions/` are eligible for distribution.
 
 <!-- markdownlint-disable-next-line MD028 -->
 
 > [!NOTE]
-> Tracked instructions beneath a `.github/instructions/<package>/` subdirectory are included automatically when `npm run plugin:sync` derives root `plugin.json`.
+> Tracked instructions under `plugins/<pkg>/instructions/` are included automatically when `npm run plugin:sync` derives root `plugin.json` and focused `plugins/<pkg>/plugin.json` manifests.
 
 #### Examples
 
-* `.github/instructions/coding-standards/python-script.instructions.md`
-* `.github/instructions/hve-core/markdown.instructions.md`
-* `.github/instructions/coding-standards/csharp/csharp.instructions.md`
-* `.github/instructions/coding-standards/bash/bash.instructions.md`
+* `plugins/delivery/instructions/markdown.instructions.md`
+* `plugins/delivery/instructions/writing-style.instructions.md`
+* `plugins/delivery/instructions/backlog-guardrails.instructions.md`
+* `plugins/trust-and-safety/instructions/vex-standards.instructions.md`
 
 ### Naming Convention
 
-* Use lowercase kebab-case: `python-script.instructions.md`
-* Be specific about target: `csharp-tests.instructions.md`
-* Include domain prefix when needed: `adr-standards.instructions.md`
-* Avoid generic names: `code.instructions.md` ❌ → `python-script.instructions.md` ✅
+* Use lowercase kebab-case: `backlog-guardrails.instructions.md`
+* Be specific about target: `telemetry-overlay.instructions.md`
+* Include domain prefix when needed: `vex-standards.instructions.md`
+* Avoid generic names: `code.instructions.md` ❌ → `api-contract-rules.instructions.md` ✅
 
 ### File Format
 
@@ -140,9 +131,9 @@ lastUpdated: '2025-11-19'
 
 ## Plugin Manifest Registration
 
-Distributable instructions must use the canonical path `.github/instructions/<package>/<subpath>/<name>.instructions.md`. Root-level instructions remain repository-specific and outside plugin membership.
+Distributable instructions must use the canonical path `plugins/<pkg>/instructions/<name>.instructions.md`. Root-level instructions under `.github/instructions/` remain repository-specific and outside plugin membership.
 
-Run `npm run plugin:sync` to add the repository-relative `.github/...` path to the `rules` array in root `plugin.json`. Update `docs/plugins/hve-core.md` when the user-visible instruction surface changes, then run `npm run plugin:validate` and `npm run docs:generate:check`.
+Run `npm run plugin:sync` to add the repository-relative `plugins/<pkg>/...` path to the `rules` array in root `plugin.json` and `instructions/<name>.instructions.md` to `plugins/<pkg>/plugin.json`. Update `docs/plugins/hve-core.md` when the user-visible instruction surface changes, then run `npm run plugin:validate` and `npm run docs:generate:check`.
 
 ## Content Structure Standards
 
@@ -291,17 +282,17 @@ Source artifacts carry no attribution footer.
 
 ### XML-Style Block Requirements
 
-See [AI Artifacts Common Standards - XML-Style Block Standards](ai-artifacts-common.md#xml-style-block-standards) for complete rules. Common tags for instructions:
+See [AI Artifacts Common Standards - XML-Style Block Standards](ai-artifacts-common#xml-style-block-standards) for complete rules. Common tags for instructions:
 
-* `<!-- <example-{pattern-name}> -->` - Code examples
-* `<!-- <convention-{category}> -->` - Convention blocks
-* `<!-- <anti-pattern-{issue}> -->` - Things to avoid
-* `<!-- <validation-checklist> -->` - Validation steps
-* `<!-- <file-structure> -->` - File organization
+* `<!-- <example-{pattern-name}> -->`: Code examples
+* `<!-- <convention-{category}> -->`: Convention blocks
+* `<!-- <anti-pattern-{issue}> -->`: Things to avoid
+* `<!-- <validation-checklist> -->`: Validation steps
+* `<!-- <file-structure> -->`: File organization
 
 ### Directive Language Standards
 
-Use RFC 2119 compliant keywords (MUST/SHOULD/MAY). See [AI Artifacts Common Standards - RFC 2119 Directive Language](ai-artifacts-common.md#rfc-2119-directive-language) for complete guidance.
+Use RFC 2119 compliant keywords (MUST/SHOULD/MAY). See [AI Artifacts Common Standards - RFC 2119 Directive Language](ai-artifacts-common#rfc-2119-directive-language) for complete guidance.
 
 ## Pattern Definition Standards
 
@@ -312,39 +303,29 @@ Instructions should clearly define:
 Structure for target files:
 
 ````markdown
-<!-- <file-structure-python-script> -->
+<!-- <file-structure-module-example> -->
 ```python
-#!/usr/bin/env python3
-"""
-Module-level docstring describing purpose and usage.
-"""
+"""Domain module with boundary validation and typed seams."""
 
-# Standard library imports
-import os
-import sys
-from pathlib import Path
+from enum import StrEnum
+from typing import Protocol
+from pydantic import BaseModel
 
-# Third-party imports
-import requests
-import pandas as pd
 
-# Local imports
-from .utils import helper_function
+class JobState(StrEnum):
+    PENDING = "pending"
+    DONE = "done"
 
-# Constants
-MAX_RETRIES = 3
-DEFAULT_TIMEOUT = 30
 
-# Functions and classes
-def main() -> int:
-    """Main entry point."""
-    return 0
+class JobPayload(BaseModel):
+    job_id: str
+    state: JobState
 
-# Main execution
-if __name__ == "__main__":
-    sys.exit(main())
+
+class JobStore(Protocol):
+    def save(self, job: JobPayload) -> None: ...
 ```
-<!-- </file-structure-python-script> -->
+<!-- </file-structure-module-example> -->
 ````
 
 ### Code Patterns
@@ -554,9 +535,9 @@ Before submitting your instructions file, verify:
 
 ### Common Standards
 
-* [ ] Markdown quality (see [Common Standards - Markdown Quality](ai-artifacts-common.md#markdown-quality-standards))
-* [ ] XML-style blocks properly formatted (see [Common Standards - XML-Style Blocks](ai-artifacts-common.md#xml-style-block-standards))
-* [ ] RFC 2119 keywords used consistently (see [Common Standards - RFC 2119](ai-artifacts-common.md#rfc-2119-directive-language))
+* [ ] Markdown quality (see [Common Standards - Markdown Quality](ai-artifacts-common#markdown-quality-standards))
+* [ ] XML-style blocks properly formatted (see [Common Standards - XML-Style Blocks](ai-artifacts-common#xml-style-block-standards))
+* [ ] RFC 2119 keywords used consistently (see [Common Standards - RFC 2119](ai-artifacts-common#rfc-2119-directive-language))
 
 ### Technical Validation
 
@@ -576,7 +557,7 @@ Before submitting your instructions file, verify:
 
 ## Testing Your Instructions
 
-See [AI Artifacts Common Standards - Common Testing Practices](ai-artifacts-common.md#common-testing-practices) for testing guidelines. For instructions specifically:
+See [AI Artifacts Common Standards - Common Testing Practices](ai-artifacts-common#common-testing-practices) for testing guidelines. For instructions specifically:
 
 1. Verify `applyTo` glob pattern matches intended files
 2. Test all code examples execute correctly
@@ -595,33 +576,33 @@ Glob patterns that only match root directory or contain syntax errors cause matc
 
 Multiple instruction files with overlapping glob patterns cause ambiguity. Make patterns more specific (e.g., `**/tests/**/*.py` vs `**/*.py`) or ensure they target distinct file sets.
 
-For additional common issues (XML blocks, markdown, directives), see [AI Artifacts Common Standards - Common Issues and Fixes](ai-artifacts-common.md#common-issues-and-fixes).
+For additional common issues (XML blocks, markdown, directives), see [AI Artifacts Common Standards - Common Issues and Fixes](ai-artifacts-common#common-issues-and-fixes).
 
 ## Automated Validation
 
-Run these commands before submission (see [Common Standards - Common Validation](ai-artifacts-common.md#common-validation-standards)):
+Run these commands before submission (see [Common Standards - Common Validation](ai-artifacts-common#common-validation-standards)):
 
 * `npm run lint:frontmatter`
 * `npm run lint:md`
 * `npm run spell-check`
 * `npm run lint:md-links`
-* `npm run docs:generate` (required when adding a new instruction; scaffolds the reference page under `docs/reference/instructions/`)
+* `npm run docs:generate` (required when adding a new instruction to scaffold the reference page under `docs/reference/instructions/`)
 * `npm run lint:asset-docs`
 
 All checks **MUST** pass before merge.
 
 ## Related Documentation
 
-* [AI Artifacts Common Standards](ai-artifacts-common.md) - Shared standards for all contributions
-* [Contributing Custom Agents](custom-agents.md) - AI agent configuration files
-* [Contributing Slash Commands](prompts.md) - Why reusable slash commands are contributed as skills
-* [Pull Request Template](https://github.com/microsoft/hve-core/blob/main/.github/PULL_REQUEST_TEMPLATE.md) - Submission requirements
+* [AI Artifacts Common Standards](ai-artifacts-common): Shared standards for all contributions
+* [Contributing Custom Agents](custom-agents): AI agent configuration files
+* [Reusable Slash Commands](skills#reusable-slash-commands): Why reusable slash commands are contributed as skills
+* [Pull Request Template](https://github.com/microsoft/hve-core/blob/main/.github/PULL_REQUEST_TEMPLATE.md): Submission requirements
 
 ## Getting Help
 
-See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common.md#getting-help) for support resources. For instructions-specific assistance:
+See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common#getting-help) for support resources. For instructions-specific assistance:
 
-* Review existing examples in `.github/instructions/{package-id}/` (the conventional location for instruction files)
+* Review existing examples in `plugins/<pkg>/instructions/` (the canonical location for distributable instruction files)
 * Test glob patterns using file search commands
 * Use the `hve-builder` skill for authoring, review, refactoring, or validation assistance
 

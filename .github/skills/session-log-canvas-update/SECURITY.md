@@ -1,25 +1,11 @@
----
-title: Session Log Canvas Update Skill Security Model
-description: STRIDE threat model for the session-log-canvas-update skill organized by assets, adversaries, and trust buckets (schema discovery and parsing, baseline and report outputs, indexer module import) with in-code mitigations and acknowledged enterprise readiness gaps
-author: microsoft/hve-core
-ms.date: 2026-10-23
-ms.topic: reference
-estimated_reading_time: 10
-keywords:
-  - security
-  - STRIDE
-  - session-log-canvas-update
-  - json schema
-  - threat model
----
 <!-- markdownlint-disable-file -->
 # Session Log Canvas Update Skill Security Model
 
 <!-- cspell:ignore NONBLOCK RDONLY -->
 
-This document records the STRIDE threat model for the session-log-canvas-update skill, whose only runtime file is `scripts/event-schema.mjs`, a Node.js command-line tool that uses built-in modules only. The model is organized by trust bucket: schema discovery and parsing (B1), baseline and report outputs (B2), and indexer module import (B3). Each bucket enumerates all six STRIDE categories with the in-code mitigations that address them. Assets and adversaries are enumerated first. Acknowledged enterprise readiness gaps are listed at the end.
+This document records the STRIDE threat model for the session-log-canvas-update skill, whose only runtime file is `scripts/event-schema.mjs`, a Node.js command-line tool that uses built-in modules only. The model is organized by trust bucket: schema discovery and parsing (B1), baseline and report outputs (B2), and indexer module import (B3). Each bucket covers every STRIDE category with the in-code mitigations that address them. Assets and adversaries are enumerated first. Acknowledged enterprise readiness gaps are listed at the end.
 
-The tool has three commands. `list` prints the session event schemas installed under the Copilot home. `snapshot` summarizes one schema as event types, `data` field paths, and type signatures, printing the result or, with `--write`, saving it as the skill's baseline. `diff` compares a schema with the baseline and flags the event types the Session Log canvas handles. The skill lives at `.github/skills/session-log-canvas-update/`, outside every package folder, so it ships in neither the plugin nor the extension. Its `SKILL.md` sets `disable-model-invocation: true`, so the model never starts it on its own; a maintainer runs the tool directly or through `/session-log-canvas-update`. It handles no credentials, makes no network requests, starts no subprocesses, and never opens session logs.
+The tool provides `list`, `snapshot`, and `diff`. `list` prints the session event schemas installed under the Copilot home. `snapshot` summarizes one schema as event types, `data` field paths, and type signatures, printing the result or, with `--write`, saving it as the skill's baseline. `diff` compares a schema with the baseline and flags the event types the Session Log canvas handles. The skill lives at `.github/skills/session-log-canvas-update/`, outside every package folder, so it ships in neither the plugin nor the extension. Its `SKILL.md` sets `disable-model-invocation: true`, so the model never starts it on its own, and a maintainer runs the tool directly or through `/session-log-canvas-update`. It handles no credentials, makes no network requests, starts no subprocesses, and never opens session logs.
 
 > **See also: repo-wide STRIDE model.** This skill participates in the repository-wide threat model at [`docs/security/security-model.md`](../../../docs/security/security-model.md) and is registered in its [Skill Security Models](../../../docs/security/security-model.md#skill-security-models) section.
 
@@ -32,10 +18,10 @@ The session-log-canvas-update skill keeps the Session Log canvas aligned with Co
 | Dimension          | Value                                                                                                                              |
 |--------------------|------------------------------------------------------------------------------------------------------------------------------------|
 | Runtime surface    | Repository-only Node.js CLI (`list`, `snapshot`, `diff`); local file reads, one optional ESM import, stdout, one fixed output file |
-| Trust buckets      | 3: B1 schema discovery and parsing, B2 baseline and report outputs, B3 indexer module import                                       |
+| Trust buckets      | B1 schema discovery and parsing, B2 baseline and report outputs, B3 indexer module import                                          |
 | Credentials        | None read, stored, or sent                                                                                                         |
 | Network egress     | None                                                                                                                               |
-| Open residual gaps | 6 (EoP-Med: `--indexer` runs the named module in-process)                                                                          |
+| Open residual gaps | Highest residual severity: Medium (EoP-Med: `--indexer`). See [Enterprise Readiness Gaps](#enterprise-readiness-gaps)              |
 
 ## Contents
 
@@ -55,7 +41,7 @@ The session-log-canvas-update skill keeps the Session Log canvas aligned with Co
 
 1. `scripts/event-schema.mjs`: the CLI. It finds schemas at `<COPILOT_HOME or ~/.copilot>/pkg/<platform>/<version>/schemas/session-events.schema.json`, or reads the file passed with `--schema <path>.json`, reads the owning `package.json` for the package name and version, extracts event shapes under fixed bounds, and prints a snapshot or a Markdown or JSON diff.
 2. `assets/event-shapes.json`: the committed baseline of event types, field paths, type signatures, and source metadata. `snapshot --write` replaces it, and `diff` reads it unless `--baseline <path>` names another file.
-3. Canvas indexer, `.github/extensions/hve-core/session-log/lib/indexer.mjs`: the repository module that `diff` imports by default to read `HANDLED_EVENT_TYPES` and `HANDLED_EVENT_PREFIXES`. `diff --indexer <path>` imports a different module instead.
+3. Canvas indexer, `plugins/base/extensions/session-log/lib/indexer.mjs`: the repository module that `diff` imports by default to read `HANDLED_EVENT_TYPES` and `HANDLED_EVENT_PREFIXES`. `diff --indexer <path>` imports a different module instead.
 4. `tests/event-schema.test.mjs`: `node:test` coverage for extraction, rejection of files without event types, and the extraction bounds. The crafted deep and wide schemas run in a worker thread so the test timeout can stop a runaway extraction.
 
 ### Data Flow
@@ -232,7 +218,7 @@ flowchart TD
 
 ### Spoofing
 
-* The default module path is fixed relative to the script: `.github/extensions/hve-core/session-log/lib/indexer.mjs` in the same checkout. `diff --indexer <path>` replaces it with any path the operator gives, and the CLI cannot verify who wrote that module.
+* The default module path is fixed relative to the script: `plugins/base/extensions/session-log/lib/indexer.mjs` in the same checkout. `diff --indexer <path>` replaces it with any path the operator gives, and the CLI cannot verify who wrote that module.
 
 ### Tampering
 

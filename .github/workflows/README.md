@@ -1,20 +1,4 @@
----
-title: GitHub Actions Workflows
-description: Modular CI/CD workflow architecture for validation, security scanning, and automated maintenance
-author: HVE Core Team
-ms.date: 2026-11-24
-ms.topic: reference
-keywords:
-  - github actions
-  - ci/cd
-  - workflows
-  - security scanning
-  - automation
-  - reusable workflows
-  - validation
-  - security
-estimated_reading_time: 25
----
+# GitHub Actions Workflows
 
 This directory contains GitHub Actions workflows for continuous integration, security scanning, and automated maintenance of the `hve-core` repository.
 
@@ -47,20 +31,34 @@ Modular reusable workflows following Single Responsibility Principle. Each workf
 
 Compose multiple reusable workflows for comprehensive validation and security scanning.
 
-| Workflow                          | Triggers                                                                     | Mode                          | Purpose                                                                           |
-|-----------------------------------|------------------------------------------------------------------------------|-------------------------------|-----------------------------------------------------------------------------------|
-| `pr-validation.yml`               | PR to main, develop, or either release branch; merge group to main; dispatch | Strict validation             | Pre-merge quality gate with the `PR Validation Success` required-check aggregator |
-| `release-prerelease-prepare.yml`  | Push to `main` (a merged PR); dispatch                                       | Reviewed PreRelease promotion | Open the target-based `main` to `release/prerelease` promotion PR                 |
-| `release-prerelease.yml`          | Push to `release/prerelease` (a merged PR)                                   | Managed PreRelease release    | Prepare the managed release PR or create the exact odd-minor tag and draft        |
-| `release-stable.yml`              | Published PreRelease; dispatch                                               | Reviewed Stable promotion     | Open the target-based `release/prerelease` to `release/stable` promotion PR       |
-| `release-stable-publish.yml`      | Push to `release/stable` (a merged PR)                                       | Managed Stable release        | Prepare the managed release PR or create the exact even-minor tag and draft       |
-| `release-vsix-publish.yml`        | Push of `v*` or `prerelease-v*`                                              | Post-tag release producer     | Validate, package, attest, verify, and publish the exact immutable release        |
-| `backlog-groom-orchestrator.yml`  | First-Monday schedule; manual dispatch                                       | Advisory multi-run sweep      | Assess one immutable backlog snapshot and retain a complete final aggregate       |
-| `backlog-groom-publisher.yml`     | Dispatched by the sweep, or manual replay with `sweep-run-id`                | Authenticated publication     | Update the compact trusted tracker and optionally publish immutable Pages history |
-| `weekly-security-maintenance.yml` | Schedule (Sun 2AM UTC)                                                       | Soft-fail warnings            | Weekly security posture                                                           |
-| `scorecard.yml`                   | Push to main, post-tag release, schedule (Sun 3AM UTC)                       | SARIF upload                  | OpenSSF Scorecard security posture                                                |
+| Workflow                          | Triggers                                                                     | Mode                          | Purpose                                                                              |
+|-----------------------------------|------------------------------------------------------------------------------|-------------------------------|--------------------------------------------------------------------------------------|
+| `pr-validation.yml`               | PR to main, develop, or either release branch; merge group to main; dispatch | Strict validation             | Pre-merge quality gate with the `PR Validation Success` required-check aggregator    |
+| `release-prerelease-prepare.yml`  | Push to `main` (a merged PR); dispatch                                       | Reviewed PreRelease promotion | Open the target-based `main` to `release/prerelease` promotion PR                    |
+| `release-prerelease.yml`          | Push to `release/prerelease` (a merged PR)                                   | Managed PreRelease release    | Prepare the managed release PR or create the exact odd-minor tag and draft           |
+| `release-stable.yml`              | Published PreRelease; dispatch                                               | Reviewed Stable promotion     | Open the target-based `release/prerelease` to `release/stable` promotion PR          |
+| `release-stable-publish.yml`      | Push to `release/stable` (a merged PR)                                       | Managed Stable release        | Prepare the managed release PR or create the exact even-minor tag and draft          |
+| `release-vsix-publish.yml`        | Push of `v*` or `prerelease-v*`                                              | Post-tag release producer     | Validate, package, attest, verify, and publish the exact immutable release           |
+| `backlog-groom-orchestrator.yml`  | First-Monday schedule; manual dispatch                                       | Advisory multi-run sweep      | Assess one immutable backlog snapshot and retain a complete final aggregate          |
+| `backlog-groom-publisher.yml`     | Dispatched by the sweep, or manual replay with `sweep-run-id`                | Authenticated publication     | Update the compact trusted tracker and optionally publish immutable Pages history    |
+| `weekly-security-maintenance.yml` | Schedule (Sun 2AM UTC)                                                       | Soft-fail warnings            | Weekly security posture                                                              |
+| `scorecard.yml`                   | Push to main, post-tag release, schedule (Sun 3AM UTC)                       | SARIF upload                  | OpenSSF Scorecard security posture                                                   |
+| `marketplace-release-watch.yml`   | Hourly schedule (minute 17 UTC) and manual dispatch                          | Fail and alert                | Compare Marketplace versions with releases and verify each new package's attestation |
 
-The validation jobs in `pr-validation.yml` feed the `pr-validation-success` aggregator, which is the required merge signal. The `gate-completeness-check` job verifies that every validation job appears in that gate's `needs:` list.
+The validation jobs in `pr-validation.yml` feed the `pr-validation-success` aggregator, which is the required merge signal. The `gate-completeness-check` job verifies that every validation job appears in that gate's `needs:` list. Changed-file routing is driven by `scripts/ci/Select-ChangedWork.ps1` in the `change-range` job.
+
+`osv-lockfile-gate` runs before every job that installs or restores dependencies.
+It installs a checksum-verified OSV-Scanner from `scripts/security/tool-checksums.json`,
+reads lockfiles only, and holds no credentials. `scripts/security/Test-OsvLockfileGate.ps1`
+validates the JSON output structure and exit code, failing on any `MAL-` advisory
+identifier, alias, or group ID as well as scanner errors, malformed documents, or
+contradictory exit codes. Valid ordinary vulnerabilities pass and keep their existing
+audit and VEX owners. Every installing or restoring job, including `eval-contracts`,
+`skill-validation`, and the reusable `publisher-toolchain-digest` check, lists
+`osv-lockfile-gate` in `needs`, enforced by
+`scripts/tests/security/Test-MergeQueueWorkflowContract.Tests.ps1`. Both
+`osv-lockfile-gate` and `publisher-toolchain-digest` are members of
+`pr-validation-success`.
 
 ### Merge Queue Contract
 
@@ -94,14 +92,6 @@ or `github.sha` in full mode.
 Full mode runs each owning validation across its complete scope instead of
 skipping it:
 
-* Content moderation covers every eval spec and every tracked AI artifact.
-* Agent-eval selection fails, because a pull request or manual dispatch reaches
-  full mode only when the resolver cannot prove a non-empty range. Dispatch
-  from a branch with commits ahead of the default branch to select agent evals.
-* ms.date freshness checks every markdown file but reports stale files as an
-  advisory warning for the aggregate's changed-files caller, because staleness
-  accrues with time rather than with the change. The weekly repository-wide run
-  stays blocking.
 * Gitleaks scans every commit reachable from the checked-out commit instead of
   every fetched ref, keeping its default history and diff filters and adding
   first-parent merge patches.
@@ -116,24 +106,19 @@ contexts because those names and cardinalities can change. The aggregate gate
 must continue to depend on every non-gate job, as enforced by
 `npm run lint:pr-gate`.
 
-Merge-group evals run unprivileged relevance, lint, and content-moderation
-validation without `COPILOT_GITHUB_TOKEN`. The aggregate passes the custom
-token only for manual dispatch and for pull requests whose head repository
-`full_name` equals `github.repository`, and passes an empty value for merge
-groups, fork pull requests, and every other event. Every eval job that uses
-the token, or needs a job that does, repeats that same-repository check. The
-`full_name` comparison fails closed when the head repository is missing, unlike
-a `fork == false` check, which GitHub's type coercion treats as true for a
-missing value. Manual dispatch resolves a range against the default branch, so
-when the dispatched commit is ahead of the default branch it selects agent
-evals the same way a pull request does. Gitleaks scans the resolved commit
-range in range mode.
+Offline Vally `0.23.0` behavioral contract checks run via `evals.yml`
+(`eval-contracts` in `pr-validation.yml`) with `contents: read` and zero model
+credentials. Scheduled weekly live model evals run on `main` Mondays at `10:00 UTC`
+after offline contracts pass (and can be paused by setting repository variable
+`WEEKLY_LIVE_EVALS_ENABLED` to `false`), while the bounded funded pilot runs only
+on maintainer `workflow_dispatch` from `main` (see `docs/contributing/evals-ci.md`
+for contract coverage and the fork-PR credential boundary). Gitleaks scans the
+resolved commit range in range mode.
 
 Merge-group runs execute in the base-repository context, including for pull
 requests that originated in a fork. Their jobs can reach `id-token: write` for
-Codecov OIDC uploads, `security-events: write` for SARIF uploads, and
-`pull-requests: write`, which only the pull-request-only eval report uses. No
-secret other than the gated `COPILOT_GITHUB_TOKEN` is passed. The merge-queue
+Codecov OIDC uploads and `security-events: write` for SARIF uploads. No
+repository eval secrets are passed by `pr-validation.yml`. The merge-queue
 contract test pins each job's write scopes and the workflow's secret references
 so that a new grant fails until it is reviewed.
 
@@ -172,9 +157,9 @@ release-prerelease-prepare.yml jobs: prepare-promotion, open-promotion-pr
 release-prerelease.yml jobs: resolve-merge, validate-trigger, release-please,
 sync-release-pr
 
-release-vsix-publish.yml jobs: validate-release, generate-dependency-sbom,
-extension-provenance, vex-attest, verify-provenance, sbom-diff,
-append-verification-notes, publish-release, close-milestone
+release-vsix-publish.yml jobs: validate-release, extension-provenance,
+vex-attest, verify-provenance, sbom-diff, append-verification-notes,
+publish-release, close-milestone, refresh-scorecard
 
 ### Release App Key Governance
 
@@ -196,11 +181,29 @@ and passes its merged state, base, head branch, head repository, and head SHA to
 the existing checks. A push that is not a pull request merge, such as creating
 the branch, resolves to `merged=false` and releases nothing.
 
+The repository holds no copy of the release key. `RELEASE_APP_PRIVATE_KEY` appears only in the `release-governance` environment secret list, and that environment permits only the reviewed branch and release-tag refs. Rotation remains a separately owned operation described in the [supply chain response runbook](../../docs/security/security-model.md#supply-chain-response-runbook).
+
+### Marketplace Publishing Controls
+
+`extension-marketplace-publish.yml` publishes from the `marketplace` environment. A live read confirms required reviewers and the `main`, `v*`, and `prerelease-v*` deployment refs, providing an approval gate and ref boundary. The intended independent-review configuration remains administrator-verified work: confirm full release-owner coverage, disable self-review, and enforce administrator bypass policy before treating those properties as enforced.
+
+The `prepare-publisher` job installs the minimal locked publisher toolchain
+(`scripts/extension/marketplace-publisher/`) with lifecycle scripts disabled
+(`npm ci --ignore-scripts`). Before `azure/login`, the no-checkout `publish` job
+verifies the extracted toolchain tree digest against
+`scripts/extension/marketplace-publisher/toolchain.sha256` read from the resolved
+protected `main` commit, confirms the installed `vsce` version, and authenticates
+without requiring an Azure subscription (`allow-no-subscriptions: true`).
+
+`publisher-toolchain-digest.yml` is a reusable read-only workflow invoked by `pr-validation.yml` after `osv-lockfile-gate`. It runs on full validation and on changes to the publisher toolchain, digest helper, runtime pin, or consuming workflows, and fails when the committed digest is stale.
+
+`marketplace-release-watch.yml` runs hourly (minute 17 UTC) and on manual dispatch. Its read-only `verify-marketplace` job compares all listed Marketplace versions against published releases and attestations, then hands off a completed mismatch report to the separate `open-mismatch-issue` job (`issues: write`) when the run was not cancelled.
+
 ### Release Channel Contract
 
 The reviewed branch ladder is `main` to `release/prerelease` to
-`release/stable`. Each hop has two review boundaries: a promotion pull request
-and a release-please managed pull request. Promotion preparation writes exact
+`release/stable`. Each hop requires a promotion pull request and a
+release-please managed pull request. Promotion preparation writes exact
 release intent but creates no tag or release.
 
 After release-please opens the managed pull request, `sync-release-pr`
@@ -240,11 +243,17 @@ publication. Stable additionally preserves `hve-core.openvex.json`, its
 attestations, verification notes, and a best-effort dependency diff when a
 previous dependency SBOM is available.
 
-The pinned `extension-provenance-signer.yml` signer has separate `package` and
-`attest` jobs. The package job installs dependencies and builds the VSIX with
-only `contents: read`. The privileged attestation job receives the fixed-name
-VSIX and dependency SBOM through digest-checked transfers and never installs or
-packages. No job both packages and signs.
+The pinned `extension-provenance-signer.yml` signer has separate `authorize`,
+`package`, and `attest` jobs. The `package` job runs with only `contents: read`,
+installs the locked publisher toolchain with lifecycle scripts disabled, verifies
+its toolchain digest, disables PowerShell module caching, packages the VSIX, and
+verifies archive membership and committed source bytes with
+`scripts/extension/Test-ExtensionArchiveMembership.ps1` bound to the event SHA
+before SBOM generation. The privileged `attest` job receives the fixed-name VSIX
+and dependency SBOM through digest-checked transfers and never installs or
+packages. No job both packages and signs. Production `release-vsix-publish.yml`
+pins the immutable signer `c9690686c886f925e614c781f5b8d1d937fb934b` (tagged `snapshot-20261216-4`) and passes it only
+`RELEASE_APP_PRIVATE_KEY`.
 
 Release verification is cryptographic first and semantic second. GitHub CLI
 verification authenticates the exact subject digest, signer workflow and
@@ -254,16 +263,25 @@ Actions `workflow/v1`, the `push` event, a GitHub-hosted runner, the expected
 external parameters, one resolved source dependency, and the expected builder
 identity.
 
-`extension-marketplace-publish.yml` has four jobs: `validate-inputs`, `verify`, `prepare-publisher`, and `publish`. Input validation resolves immutable release and protected-main commits before Marketplace environment activation. Verification downloads the one VSIX and checks its lane-specific attestation. Publisher preparation builds the minimal locked `vsce` toolchain from protected `main`. The protected publish job re-verifies provenance, obtains Azure OIDC, and invokes `vsce` directly.
+`extension-marketplace-publish.yml` defines `validate-inputs`, `verify`,
+`prepare-publisher`, and `publish`. Input validation resolves immutable release
+and protected-main commits plus the committed publisher toolchain digest before
+Marketplace environment activation. Verification downloads the one VSIX and checks
+its lane-specific attestation. Publisher preparation builds the minimal locked
+`vsce` toolchain from protected `main` with lifecycle scripts disabled. The
+protected no-checkout publish job verifies the toolchain digest and `vsce`
+version, re-verifies provenance, obtains subscription-free Azure OIDC, and
+invokes `vsce` directly.
 
 Tag governance is a mandatory activation prerequisite. Both rulesets are
-active: `release-tags-creation-by-release-app` restricts creation only and
-grants a bypass to the Release App, and `release-tags-immutable` restricts
-updates, deletion, and force pushes with no bypass. No release has run under
-them yet. `extension-provenance-signer.yml` checks both before packaging; it
-cannot see bypass lists, so an administrator audits them before each release.
-Marketplace environment reviewers and Azure OIDC claim policy remain external
-controls.
+active: `release-tags-creation-by-release-app` restricts tag creation, and
+`release-tags-immutable` restricts updates, deletion, and force pushes. The
+intended bypass policy is a creation bypass only for the Release App and no
+bypass for the immutable ruleset, but the maintainer role cannot read the
+hidden actor lists. `extension-provenance-signer.yml` checks the visible rules
+before packaging, and a repository administrator verifies both hidden bypass
+lists before each release. Marketplace environment reviewers and Azure OIDC
+claim policy remain external controls.
 
 This architecture does not establish SLSA Build Level 3. Future Stable and
 PreRelease releases still require successful runtime evidence, active
@@ -280,11 +298,17 @@ the promoted major, promoted minor plus one, and patch zero. Current Stable
 state only rejects a candidate that does not advance it.
 
 The ordinary sequence is `3.3.101` to `3.5.0` to `3.6.0`. The plugin manifest
-and VSIX use the identical channel version. A major-line transition and a
-Stable patch or hotfix each require a separate explicit manifest and
-release-state decision. Odd/even minor parity remains repository policy
-aligned with VS Code Marketplace guidance and behavior, rather than a
-requirement of `MAJOR.MINOR.PATCH` syntax.
+and VSIX use the identical channel version. A major-line transition is an
+explicit maintainer input: `target-major` on the `release-stable.yml` dispatch
+promotes the selected PreRelease to `<target-major>.0.0`. PreRelease preparation also reads the current
+`release/stable` version, so after a Stable major transition the next
+PreRelease steps above it (`4.1.0` after `4.0.0`). The first Stable release
+uses a one-time `bootstrap` dispatch of `release-stable.yml` that promotes
+`main` directly while `release/stable` sits at its seed. A Stable patch or
+hotfix still requires a separate explicit manifest and release-state decision.
+Odd/even minor parity remains repository policy aligned with VS Code
+Marketplace guidance and behavior, rather than a requirement of
+`MAJOR.MINOR.PATCH` syntax.
 
 Reviewed, release-gated VSIX assets from release branches and exact tags remain SBOM-covered, attested, and immutable. The Copilot CLI plugin registration instead sources current root `plugin.json` and canonical `.github` artifacts from `main` and has no published-release assurance.
 
@@ -599,17 +623,17 @@ cannot start or continue a sweep.
 
 ### Validation Workflows
 
-| Workflow                     | Tool                     | Purpose                              | Key Inputs                                                                                                                        | Artifacts                      |
-|------------------------------|--------------------------|--------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|--------------------------------|
-| `spell-check.yml`            | cspell                   | Validate spelling across all files   | `soft-fail` (false)                                                                                                               | spell-check-results            |
-| `markdown-lint.yml`          | markdownlint-cli         | Enforce markdown standards           | `soft-fail` (false)                                                                                                               | markdown-lint-results          |
-| `table-format.yml`           | markdown-table-formatter | Verify table formatting (check-only) | `soft-fail` (false)                                                                                                               | table-format-results           |
-| `typescript-check.yml`       | tsc (`npm run lint:ts`)  | Type-check TypeScript sources        | `soft-fail` (false)                                                                                                               | typescript-check-results       |
-| `ps-script-analyzer.yml`     | PSScriptAnalyzer         | PowerShell static analysis           | `soft-fail` (false), `changed-files-only` (true)                                                                                  | psscriptanalyzer-results       |
-| `frontmatter-validation.yml` | Custom PS script         | YAML frontmatter validation          | `soft-fail` (false), `changed-files-only` (true), `skip-footer-validation` (false), `warnings-as-errors` (true)                   | frontmatter-validation-results |
-| `skill-validation.yml`       | Custom PS script         | Skill directory structure validation | `soft-fail` (false), `changed-files-only` (true)                                                                                  | skill-validation-results       |
-| `link-lang-check.yml`        | Custom PS script         | Detect language-specific URLs        | `soft-fail` (false)                                                                                                               | link-lang-check-results        |
-| `markdown-link-check.yml`    | markdown-link-check      | Validate internal and external links | `soft-fail` (false), `changed-files-only` (true, external links only), `external-links-as-warnings` (false), `throttle-limit` (8) | markdown-link-check-results    |
+| Workflow                     | Tool                     | Purpose                                                        | Key Inputs                                                                                                                        | Artifacts                      |
+|------------------------------|--------------------------|----------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|--------------------------------|
+| `spell-check.yml`            | cspell                   | Validate spelling across all files                             | `soft-fail` (false)                                                                                                               | spell-check-results            |
+| `markdown-lint.yml`          | markdownlint-cli         | Enforce markdown standards                                     | `soft-fail` (false)                                                                                                               | markdown-lint-results          |
+| `table-format.yml`           | markdown-table-formatter | Verify table formatting (check-only)                           | `soft-fail` (false)                                                                                                               | table-format-results           |
+| `typescript-check.yml`       | tsc (`npm run lint:ts`)  | Type-check TypeScript sources                                  | `soft-fail` (false)                                                                                                               | typescript-check-results       |
+| `ps-script-analyzer.yml`     | PSScriptAnalyzer         | PowerShell static analysis                                     | `soft-fail` (false), `changed-files-only` (true)                                                                                  | psscriptanalyzer-results       |
+| `frontmatter-validation.yml` | Custom PS script         | Typed-artifact YAML frontmatter and Markdown footer validation | `soft-fail` (false), `changed-files-only` (true), `skip-footer-validation` (false), `warnings-as-errors` (true)                   | frontmatter-validation-results |
+| `skill-validation.yml`       | Custom PS script         | Skill directory structure validation                           | `soft-fail` (false), `changed-files-only` (true)                                                                                  | skill-validation-results       |
+| `link-lang-check.yml`        | Custom PS script         | Detect language-specific URLs                                  | `soft-fail` (false)                                                                                                               | link-lang-check-results        |
+| `markdown-link-check.yml`    | markdown-link-check      | Validate internal and external links                           | `soft-fail` (false), `changed-files-only` (true, external links only), `external-links-as-warnings` (false), `throttle-limit` (8) | markdown-link-check-results    |
 
 Parenthesized values are the defaults declared by each reusable workflow, not the values its callers pass. `pr-validation.yml` sets `soft-fail: false` and `external-links-as-warnings: true`, so internal failures block while external findings remain advisory. `weekly-validation.yml` sets `soft-fail: true` and `changed-files-only: false` for an advisory full-repository sweep.
 
@@ -627,7 +651,7 @@ jobs:
 
 ## Workflow Result Publishing Strategy
 
-Each modular workflow implements comprehensive 4-channel result publishing:
+Each modular workflow publishes results across these channels:
 
 1. PR Annotations: Warnings/errors appear on Files Changed tab
 2. Artifacts: Raw output files retained for 30 days
@@ -657,6 +681,20 @@ All workflows in this repository follow security best practices:
   `GH_AW_GITHUB_MCP_SERVER_TOKEN`, and `GH_AW_GITHUB_TOKEN`; it does not inherit
   the caller's complete secret set
 * No hardcoded tokens or credentials
+* In `evals.yml`, `COPILOT_GITHUB_TOKEN` is bound only on `Run funded pilot` and `Run weekly live evals` (never at workflow or job level, never in offline contract checks, installs, dry runs, or artifact uploads)
+* Jobs holding `id-token: write` or secrets do not restore `uv` or PowerShell module caches (`enable-cache: 'false'` or no cache step)
+
+### Coverage Uploads
+
+Coverage-producing test jobs across `pytest-tests.yml`, `node-tests.yml`,
+`docusaurus-tests.yml`, and `pester-tests.yml` (separate unit and integration
+jobs) run with `contents: read` and no OIDC permission. Each job uploads its
+coverage artifact and hands off to a dedicated upload job that holds
+`id-token: write`. Those isolated upload jobs check out with
+`persist-credentials: false`, download the artifact, and invoke Codecov without
+installing dependencies, restoring caches, or executing project code. Callers
+(`pr-validation.yml` and `weekly-validation.yml`) grant `id-token: write` only on
+workflow calls that include an upload job.
 
 ## Maintenance
 
@@ -678,6 +716,8 @@ Dependabot is configured to automatically create PRs for:
 * npm package updates
 * Other dependency updates
 
+Dependabot applies a seven-day version-update cooldown (`cooldown.default-days: 7`) across configured ecosystems. Security updates bypass the cooldown, and manual `uv lock --upgrade` runs are not age-gated so urgent fixes are never blocked.
+
 The SHA staleness check workflow complements Dependabot by monitoring for stale pins between updates.
 
 ## Security Workflows
@@ -695,7 +735,7 @@ Features:
 * Languages: `actions` (GitHub Actions workflows), `python` (Python scripts), and `javascript-typescript` (VS Code extension source)
 * Generated slides: the `analyze-generated-slides` job scans the delivered `docs/slides/*.html` decks, including the inlined and bundler-patched reveal.js, with `.github/codeql/generated-slides.yml` under category `/language:javascript-typescript/generated-slides`. The authored-source categories keep ignoring those generated files, so third-party findings stay separate from the authored-source baseline
 * Queries: security-extended and security-and-quality query suites
-* Coverage: Detects SQL injection, XSS, command injection, path traversal, and 200+ other vulnerabilities
+* Coverage: Detects SQL injection, XSS, command injection, path traversal, and other security vulnerabilities
 * Not analyzed: CodeQL does not analyze Markdown, generic YAML, PowerShell, shell, or PPTX content; markdownlint, the workflow validator, PSScriptAnalyzer, shellcheck, and the dependency and workflow security lints cover those formats
 * Integration: Results appear in Security > Code Scanning tab
 * Threshold gate: after each analysis uploads its SARIF, `scripts/security/Test-CodeQLSarifThreshold.ps1` fails the job on any result with `security-severity` of 4.0 or higher, or any error- or warning-level result from a rule without a security severity. Because the gate runs inside the job, it also blocks merge-queue groups, which ruleset code-scanning protection does not cover.
@@ -761,7 +801,7 @@ The gate runs in every mode and fails on any unpinned dependency that no tracked
 Inputs:
 
 * `threshold` (number, default: 100): Compliance percentage reported in `is-compliant`; it does not gate
-* `dependency-types` (string, default: all nine types): Types to validate (`github-actions,npm,pip,workflow-npm-commands,shell-downloads,setup-action-versions,python-tool-runs,container-images,install-hints`)
+* `dependency-types` (string, default: all supported types): Types to validate (`github-actions,npm,pip,workflow-npm-commands,shell-downloads,setup-action-versions,python-tool-runs,container-images,install-hints`)
 * `soft-fail` (boolean, default: false): Report the gate result without failing the job
 * `upload-sarif` (boolean, default: false): Upload to Security tab
 * `upload-artifact` (boolean, default: true): Upload JSON results
@@ -777,7 +817,9 @@ Outputs:
 
 #### SARIF-gated scans
 
-Each of these reusable workflows runs one scanner to SARIF, uploads it to code scanning under its own category (skipped for fork pull requests, which never receive `security-events: write`), and then runs `Test-CodeQLSarifThreshold.ps1 -Threshold All`. Every finding fails unless a tracked exception excuses it, and a stale or malformed exception also fails. None takes inputs. `npm run validate:local` runs the first three through the same gate with `scripts/security/Invoke-ScannerGate.ps1`.
+Each of these reusable workflows runs one scanner to SARIF, uploads it to code scanning under its own category (skipped for fork pull requests, which never receive `security-events: write`), and then runs `Test-CodeQLSarifThreshold.ps1 -Threshold All`.
+Every finding fails unless a tracked exception excuses it, and a stale or malformed exception also fails.
+None takes inputs. `npm run validate:local` runs `workflow-validation-scan.yml`, `tool-version-consistency-scan.yml`, and `dependency-pinning-scan.yml` through the same gate with `scripts/security/Invoke-ScannerGate.ps1`.
 
 | Workflow                            | Scanner                                                                          | SARIF category             |
 |-------------------------------------|----------------------------------------------------------------------------------|----------------------------|
@@ -786,7 +828,7 @@ Each of these reusable workflows runs one scanner to SARIF, uploads it to code s
 | `zizmor-scan.yml`                   | Manifest-pinned zizmor, `pedantic` persona, `--no-ignores`                       | `zizmor`                   |
 | `action-pin-provenance-scan.yml`    | `Test-ActionPinProvenance.ps1` against upstream tags and default branches        | `action-pin-provenance`    |
 
-`zizmor-scan.yml` also runs on pushes to `main` that touch workflows, actions, `dependabot.yml`, the exception register, or the tool manifest, and weekly, so its alerts stay current on `main`. The other three run only from `pr-validation.yml` (pull requests, merge-queue groups, and manual runs), so `main` has no analysis for them; the weekly exception status reports their exceptions as not observed.
+`zizmor-scan.yml` also runs on pushes to `main` that touch workflows, actions, `dependabot.yml`, the exception register, or the tool manifest, and weekly, so its alerts stay current on `main`. The remaining scanners in this table run only from `pr-validation.yml` (pull requests, merge-queue groups, and manual runs), so `main` has no analysis for them, and the weekly exception status reports their exceptions as not observed.
 
 #### `action-version-consistency-scan.yml`
 
@@ -1157,7 +1199,7 @@ This lint error appears in VS Code but workflows run correctly on GitHub. The ed
 
 ### Outputs not available in downstream jobs
 
-Ensure outputs are defined at three levels:
+Ensure outputs are defined at each required level:
 
 1. Step outputs: `echo "key=value" >> $GITHUB_OUTPUT`
 2. Job outputs: `outputs.key: ${{ steps.step-id.outputs.key }}`
@@ -1193,14 +1235,14 @@ Guard `github/codeql-action/upload-sarif` with `hashFiles('<sarif-path>') != ''`
 
 ## Configuration Files
 
-| File                                                              | Purpose                      | Used By                     |
-|-------------------------------------------------------------------|------------------------------|-----------------------------|
-| `scripts/linting/PSScriptAnalyzer.psd1`                           | PowerShell linting rules     | `ps-script-analyzer.yml`    |
-| `.markdownlint.json`                                              | Markdown formatting rules    | `markdown-lint.yml`         |
-| `scripts/linting/markdown-link-check.config.json`                 | Link checking configuration  | `markdown-link-check.yml`   |
-| `.cspell.json`                                                    | Spell checking configuration | `spell-check.yml`           |
-| `.github/instructions/hve-core/markdown.instructions.md`          | Markdown style guide         | All markdown workflows      |
-| `.github/skills/hve-core/git-commit/references/commit-message.md` | Commit message standards     | All workflows (informative) |
+| File                                                                | Purpose                      | Used By                     |
+|---------------------------------------------------------------------|------------------------------|-----------------------------|
+| `scripts/linting/PSScriptAnalyzer.psd1`                             | PowerShell linting rules     | `ps-script-analyzer.yml`    |
+| `.markdownlint.json`                                                | Markdown formatting rules    | `markdown-lint.yml`         |
+| `scripts/linting/markdown-link-check.config.json`                   | Link checking configuration  | `markdown-link-check.yml`   |
+| `.cspell.json`                                                      | Spell checking configuration | `spell-check.yml`           |
+| `plugins/delivery/instructions/markdown.instructions.md`            | Markdown style guide         | All markdown workflows      |
+| `plugins/delivery/skills/git-workflow/references/commit-message.md` | Commit message standards     | All workflows (informative) |
 
 ## Resources
 

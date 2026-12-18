@@ -1,28 +1,14 @@
----
-title: Environment Customization
-description: Configure DevContainers, VS Code settings, MCP servers, and coding agent environments for your team
-author: Microsoft
-ms.date: 2026-11-23
-ms.topic: how-to
-keywords:
-  - devcontainer
-  - vs code settings
-  - mcp servers
-  - mcp.json
-  - environment
-estimated_reading_time: 6
----
+# Environment Customization
+
+Customize the HVE Core DevContainer, VS Code workspace settings, MCP servers, and the GitHub Copilot coding agent environment while keeping tool pins synchronized.
 
 ## DevContainer Configuration
 
-HVE Core uses an Ubuntu 22.04 (Jammy) base image with Node.js 26.13.1, Python 3.12.16,
-and PowerShell 7.4 pre-installed. The configuration lives in
-`.devcontainer/devcontainer.json` and includes extensions for Markdown editing,
-spell checking, and GitHub integration.
+HVE Core uses an Ubuntu 22.04 (Jammy) base image with Node.js `26.13.1` (`.node-version`), Python `3.12.16` (`.python-version`), and PowerShell `7.4` pre-installed. Configuration lives in `.devcontainer/devcontainer.json` and includes extensions for Markdown editing, spell checking, and GitHub integration.
 
 ### Default Tool Stack
 
-The DevContainer ships with these tools:
+The DevContainer ships with these pinned tools:
 
 * Node.js 26.13.1 with npm 11.20.0 (from `.node-version`)
 * Python 3.12.16 (from `.python-version`)
@@ -38,8 +24,7 @@ The DevContainer ships with these tools:
 
 ### Customizing for Your Team
 
-To add tools or adjust versions, modify `.devcontainer/devcontainer.json`. The
-`features` section controls language runtimes and CLIs:
+To add tools or adjust versions, edit `.devcontainer/devcontainer.json`. The `features` section controls language runtimes and CLIs:
 
 ```json
 {
@@ -57,9 +42,7 @@ To add tools or adjust versions, modify `.devcontainer/devcontainer.json`. The
 }
 ```
 
-Add new features by referencing published DevContainer features from the
-[DevContainers feature registry](https://containers.dev/features). For example,
-to add Terraform:
+Add published features from the [DevContainers feature registry](https://containers.dev/features):
 
 ```json
 {
@@ -73,20 +56,11 @@ to add Terraform:
 
 ### Lockfile
 
-When the dev container builds, it generates a `devcontainer-lock.json` file in
-the same directory as `devcontainer.json`. This lockfile pins each feature to an
-exact version and OCI SHA-256 digest, providing reproducible builds and
-supply-chain integrity verification. The lockfile is committed to source control
-and validated by CI.
-
-After modifying features in `devcontainer.json`, rebuild the dev container to
-regenerate `devcontainer-lock.json` and commit both files together. PR validation
-fails if the lockfile is missing or out of sync with `devcontainer.json`.
+Building the dev container generates `devcontainer-lock.json` beside `devcontainer.json`, pinning each feature to an exact version and OCI SHA-256 digest. After modifying features in `devcontainer.json`, rebuild the dev container to refresh `devcontainer-lock.json` and commit both files together. Pull request validation fails if the lockfile is missing or out of sync.
 
 ### Adding VS Code Extensions
 
-Include team-specific extensions in the `customizations.vscode.extensions`
-array. Each entry uses the `publisher.extensionId` format:
+Add team extensions in `customizations.vscode.extensions` using `publisher.extensionId` format:
 
 ```json
 {
@@ -104,32 +78,17 @@ array. Each entry uses the `publisher.extensionId` format:
 
 ### Lifecycle Scripts
 
-Three lifecycle hooks execute during container setup:
+Container setup executes these lifecycle hooks:
 
-* `onCreateCommand` runs `.devcontainer/scripts/on-create.sh` to install
-  shellcheck, zizmor, gitleaks, cosign, osv-scanner, and uv, each pinned and
-  SHA-256 verified against digests that
-  `npm run lint:tool-version-consistency` keeps equal to
-  `scripts/security/tool-checksums.json`, plus the version-pinned PowerShell
-  modules from `scripts/security/ps-module-versions.json`
-* `updateContentCommand` runs `npm ci` at the repository root and
-  `npm ci --prefix scripts/linting/workflow-validator --ignore-scripts` for the
-  workflow validator
-* `postCreateCommand` runs `.devcontainer/scripts/post-create.sh` for final
-  configuration
-
-Add custom setup steps to these scripts or create new scripts referenced from
-`devcontainer.json`.
+* `onCreateCommand` runs `.devcontainer/scripts/on-create.sh` to install shellcheck, zizmor, gitleaks, cosign, osv-scanner, and uv, each pinned and SHA-256 verified against `scripts/security/tool-checksums.json` (checked by `npm run lint:tool-version-consistency`), plus version-pinned PowerShell modules from `scripts/security/ps-module-versions.json`
+* `updateContentCommand` runs `npm ci` at the repository root and `npm ci --prefix scripts/linting/workflow-validator --ignore-scripts`
+* `postCreateCommand` runs `.devcontainer/scripts/post-create.sh` for final setup
 
 ## VS Code Settings
 
-Workspace-level settings in `.vscode/settings.json` configure editor behavior,
-schema validation, and commit message generation. These settings apply to
-everyone who opens the workspace in VS Code.
+Workspace settings in `.vscode/settings.json` configure formatting, schema validation, and commit message instructions for contributors opening the repository in VS Code.
 
 ### Key Settings
-
-The workspace sets these editor behaviors:
 
 ```json
 {
@@ -143,105 +102,72 @@ The workspace sets these editor behaviors:
 
 ### Copilot Discovery
 
-Copilot finds agents under `.github/agents/`, skills under `.github/skills/`, and
-instructions under `.github/instructions/` at any folder depth. A new package
-folder needs no settings for Copilot sessions:
+Repository-maintainer-only rules and tooling live under `.github/`. Distributable focused content lives in flat packages under `plugins/<pkg>/` beside each manifest:
 
 ```text
-.github/
-  agents/{package-id}/{name}.agent.md
-  instructions/{package-id}/{name}.instructions.md
-  skills/{package-id}/{skill-name}/SKILL.md
+plugins/
+  {pkg}/plugin.json
+  {pkg}/agents/{name}.agent.md
+  {pkg}/instructions/{name}.instructions.md
+  {pkg}/skills/{skill-name}/SKILL.md
+  {pkg}/extensions/{ext-name}/extension.mjs
 ```
 
-VS Code keeps its list of path-specific instructions for the life of the window.
-After you add or edit instruction files, run **Developer: Reload Window** so new
-chat sessions pick up the change.
+VS Code caches path-specific instructions for the lifetime of the window. After adding or editing `.instructions.md` files, run **Developer: Reload Window** so new chat sessions pick up the change.
 
-This workspace also lists its own `.github` package folders in the
-`chat.agentFilesLocations`, `chat.instructionsFilesLocations`, and
-`chat.agentSkillsLocations` settings for contributors who still use VS Code's
-Local harness, which may not find nested agents and skills without them. HVE
-Core supports only the Copilot harness, as
-[Use the Copilot Harness](../getting-started/install#use-the-copilot-harness)
-explains, so these settings serve as a bridge while contributors switch. They
-are editor-only: VS Code forwards files from those folders to Copilot sessions,
-which already find the folders on their own, and Copilot CLI and the GitHub
-Copilot app do not read them. When you add or rename a package folder, add it to
-the matching setting so Local sessions keep finding it, and list an agent
-package's `subagents` folder as its own entry.
+VS Code's `chat.agentFilesLocations`, `chat.instructionsFilesLocations`, and
+`chat.agentSkillsLocations` apply to local VS Code workspace discovery and do
+not configure Copilot CLI or GitHub Copilot App. To test local HVE Core plugins
+live across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI
+without copying files or modifying manifests, run the contributor-only
+`/setup-local-dev` skill or `npm run plugin:local:install -- <plugin>` (see
+[Live Directory Marketplace](../getting-started/methods/cli-plugins#live-directory-marketplace)).
+For one-off CLI checks without installing, pass `--plugin-dir` from outside the
+checkout.
 
-In a project that uses HVE Core, settings entries that point at an HVE Core
-clone, such as `../hve-core` or `lib/hve-core`, load HVE Core a second time next
-to any install route. Remove those entries after you switch to the Copilot
-harness and confirm HVE Core loads there, as
-[Use One Route at a Time](../getting-started/install#use-one-route-at-a-time)
-describes. That advice does not apply to this repository's own folders.
-
-To load customizations from a folder elsewhere in the checkout, such as an HVE
-Core submodule, declare its folders in `.github/copilot/settings.json` as
-described in [Work From a Clone](../getting-started/install#work-from-a-clone).
+In a consumer repository that uses HVE Core, remove legacy `chat.*Locations` entries pointing at an HVE Core clone once Copilot harness delivery is confirmed so skills and agents do not load twice (see [Use One Route at a Time](../getting-started/install#use-one-route-at-a-time)). To load customizations from a subfolder such as a submodule, declare its folders in `.github/copilot/settings.json` as shown in [Work From a Clone](../getting-started/install#work-from-a-clone).
 
 ### YAML Schema Validation
 
-The workspace maps YAML schemas to frontmatter validation:
+The workspace binds JSON Schema validation for structured ADR records when `redhat.vscode-yaml` is installed:
 
 ```json
 {
   "yaml.schemas": {
-    "./scripts/linting/schemas/docs-frontmatter.schema.json": [
-      "docs/**/*.md"
+    "./plugins/planning/skills/architecture/assets/schemas/adr-frontmatter.schema.json": [
+      "docs/planning/adrs/[0-9][0-9][0-9][0-9]-*.md"
     ]
   }
 }
 ```
 
-This setup provides in-editor validation for frontmatter fields when the Red Hat
-YAML extension (`redhat.vscode-yaml`) is installed.
-
 ### Commit Message Instructions
 
-VS Code's commit message generation follows the same conventions file that the
-`/git-commit` skill uses:
+VS Code commit message generation points to the same conventions file used by `/git-workflow`:
 
 ```json
 {
   "github.copilot.chat.commitMessageGeneration.instructions": [
     {
-      "file": ".github/skills/hve-core/git-commit/references/commit-message.md"
+      "file": "plugins/delivery/skills/git-workflow/references/commit-message.md"
     }
   ]
 }
 ```
 
-Point this setting at your own file to match your team's commit conventions.
-
 ## MCP Server Integration
 
-Model Context Protocol (MCP) servers connect Copilot to external tools and data
-sources. Agents use them for extra context and to take actions in those systems
-during a session.
+Model Context Protocol (MCP) servers connect Copilot to external tools and data sources.
 
 ### Configuration
 
-Copilot reads MCP servers from `.mcp.json` at the workspace root. The file holds
-one top-level `mcpServers` object. Stdio servers have `command` and `args`, and
-HTTP servers have `"type": "http"` and a `url`. Copilot also reads each person's
-`~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json`), which uses the
-same format, for servers that belong outside the workspace.
+Copilot reads workspace MCP servers from `.mcp.json` at the repository root under a top-level `mcpServers` object, and reads user-level servers from `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json`). Stdio servers specify `command` and `args`, while HTTP servers specify `"type": "http"` and `url`.
 
-HVE Core ships `.mcp.json.sample` at the repository root with the WorkIQ and
-Figma servers that some of its agents use. To turn them on, copy the sample to
-`.mcp.json` and delete the servers you don't need. `.gitignore` excludes
-`.mcp.json`, so your copy stays out of commits.
-
-Copilot includes a GitHub MCP server, so leave `github` out of `.mcp.json`.
-Agents whose tools lists name `github/<tool>` use the built-in server.
+HVE Core ships `.mcp.json.sample` at the repository root with optional servers such as WorkIQ and Figma. Copy it to `.mcp.json` and remove unused servers. `.gitignore` excludes `.mcp.json` from commits. Leave `github` out of `.mcp.json` because Copilot includes a built-in GitHub MCP server.
 
 ### Adding Team-Specific MCP Servers
 
-Add an entry to the `mcpServers` object for each of your team's servers. Each
-entry needs a unique key and its connection details:
+Add an entry to `mcpServers` using the same key referenced by agent `tools:` entries (`contoso-api/<tool>` or `contoso-api/*`):
 
 ```json
 {
@@ -258,47 +184,25 @@ entry needs a unique key and its connection details:
 }
 ```
 
-The key is the server name that agents use in their `tools` lists, as
-`contoso-api/<tool>` or `contoso-api/*`.
-
-Keep tokens out of the file. When a server needs a secret, reference an
-environment variable written as `${NAME}` in the server's `env` values or HTTP
-headers, and set the variable outside the repository. The format has no
-`${input:...}` prompts. If your team still keeps servers in `.vscode/mcp.json`,
-VS Code forwards them to Copilot sessions except those that use `${input:...}`
-or `${command:...}`, so move those servers to `.mcp.json`.
-
-MCP servers let agents work with issue trackers, CI/CD pipelines, databases, and
-other systems your team relies on. [MCP Server Configuration](../getting-started/mcp-configuration)
-covers the servers HVE Core agents use.
+Keep tokens out of `.mcp.json`. Reference secrets with `${NAME}` environment variables in `env` values or HTTP headers and supply those variables outside the repository. Because `.mcp.json` does not use `${input:...}` or `${command:...}` prompts, migrate any `.vscode/mcp.json` servers that rely on them to `.mcp.json`. See [MCP Server Configuration](../getting-started/mcp-configuration) for supported HVE Core servers.
 
 ## Coding Agent Environment
 
-The GitHub Copilot coding agent runs in a cloud-based GitHub Actions environment,
-separate from the local DevContainer. The
-`.github/workflows/copilot-setup-steps.yml` workflow pre-installs tools before
-the agent begins work.
+The GitHub Copilot coding agent runs in a GitHub Actions environment provisioned by `.github/workflows/copilot-setup-steps.yml`, separate from the local DevContainer.
 
 ### Pre-Installed Tools
 
-The coding agent environment includes:
-
 * Node.js 26.13.1 (from `.node-version`) with npm dependencies from `package.json`
 * Python 3.12.16 (from `.python-version`)
-* uv 0.13.6, using the same verified release as the DevContainer
+* uv 0.13.6, matching the DevContainer release
 * PowerShell 7.4 with PSScriptAnalyzer 1.25.0, PowerShell-Yaml 0.4.7, and Pester 6.2.0
-* shellcheck 0.11.0 and zizmor 1.30.1, each pinned with per-architecture
-  SHA-256 digests in `copilot-setup-steps.yml`. `npm run
-  lint:tool-version-consistency` requires those versions and digests to match
-  `scripts/security/tool-checksums.json` for the same architecture.
+* shellcheck 0.11.0 and zizmor 1.30.1, SHA-256 verified against `scripts/security/tool-checksums.json`
 * cosign for artifact signing and verification
 * osv-scanner for dependency vulnerability scanning
 
 ### Adding Tools for the Coding Agent
 
-Add installation steps to `copilot-setup-steps.yml`. Each tool should include
-SHA-verified downloads for security, and the tool must be registered in
-`scripts/security/tool-checksums.json` with the same version and digests:
+Add SHA-verified installation steps to `.github/workflows/copilot-setup-steps.yml` and register the same version and per-architecture digests in `scripts/security/tool-checksums.json`:
 
 ```yaml
 - name: Install custom tool
@@ -312,17 +216,11 @@ SHA-verified downloads for security, and the tool must be registered in
     sudo install tool /usr/local/bin/tool
 ```
 
-### Validation
-
-The workflow supports manual execution through `workflow_dispatch`, allowing you
-to test setup changes before the coding agent encounters them.
+Use `workflow_dispatch` on `copilot-setup-steps.yml` to test setup updates before coding agent sessions consume them.
 
 ## Environment Synchronization
 
-The DevContainer (`on-create.sh`) and coding agent (`copilot-setup-steps.yml`)
-share most tools but differ intentionally in a few areas.
-
-### Shared Tools
+The DevContainer (`.devcontainer/scripts/on-create.sh`) and coding agent (`.github/workflows/copilot-setup-steps.yml`) share the same core tool stack, with `gitleaks` kept local to the DevContainer for local secret scanning.
 
 | Tool                    | DevContainer | Coding Agent |
 |-------------------------|--------------|--------------|
@@ -336,62 +234,14 @@ share most tools but differ intentionally in a few areas.
 | zizmor                  | Yes          | Yes          |
 | cosign                  | Yes          | Yes          |
 | osv-scanner             | Yes          | Yes          |
+| gitleaks                | Yes          | No           |
 
-### Intentional Differences
+Pin updates apply to newly created environments. Rebuild existing DevContainers and recreate project virtual environments from committed lockfiles to pick up runtime or certificate updates.
 
-| Tool     | DevContainer | Coding Agent | Reason                                         |
-|----------|--------------|--------------|------------------------------------------------|
-| gitleaks | Yes          | No           | Secret scanning is relevant for local dev only |
-
-### Keeping Environments Aligned
-
-Pin updates apply to newly created environments. Rebuild an existing
-DevContainer and recreate affected project virtual environments from their
-committed locks to pick up runtime and certificate updates. Updating standalone
-`certifi` does not update pip's vendored certificate store or existing
-workstations and containers. These configuration changes do not perform those
-refreshes for you.
-
-When adding or removing tools in either environment, evaluate whether both need
-the change and update accordingly. Follow this checklist:
-
-1. Determine if the tool is needed for local development, coding agent work,
-   or both.
-2. Update `.devcontainer/scripts/on-create.sh` for DevContainer changes.
-3. Update `.github/workflows/copilot-setup-steps.yml` for coding agent changes.
-4. Pin dependency versions and verify checksums in both locations.
-5. Test the DevContainer rebuild and run the setup workflow via
-   `workflow_dispatch`.
-
-## Role Scenarios
-
-### SRE/Operations
-
-An SRE team at Fabrikam needs Terraform and kubectl available in both
-environments for infrastructure-as-code workflows.
-
-Steps to customize:
-
-1. Add the Terraform DevContainer feature to `devcontainer.json`
-2. Add a kubectl installation step to `on-create.sh`
-3. Mirror both installations in `copilot-setup-steps.yml`
-4. Add the Terraform VS Code extension to the DevContainer extensions list
-5. Add IaC instruction files under `.github/instructions/`, where Copilot finds
-   them without any settings
-
-### Engineer
-
-A development team at Northwind Traders uses a custom API testing tool and wants
-Copilot to reference their internal MCP server during code reviews.
-
-Steps to customize:
-
-1. Add the API testing tool to `on-create.sh` and `copilot-setup-steps.yml`
-2. Add the internal MCP server to `.mcp.json` at the workspace root, with any
-   token read from an environment variable
-3. Add workspace settings for any new extensions the team requires
-4. Create an instructions file that teaches Copilot about the team's API
-   conventions
+1. Decide whether the new or updated tool belongs in the DevContainer, the coding agent, or both.
+2. Update `.devcontainer/scripts/on-create.sh` and `.github/workflows/copilot-setup-steps.yml` as needed.
+3. Update `scripts/security/tool-checksums.json` and run `npm run lint:tool-version-consistency`.
+4. Rebuild the DevContainer and test `copilot-setup-steps.yml` via `workflow_dispatch`.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

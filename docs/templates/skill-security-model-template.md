@@ -1,32 +1,26 @@
----
-title: Skill Security Model Template
-description: 'Canonical structure for per-skill STRIDE security models (SECURITY.md) mirroring the repo-wide security model, with data-flow and trust-boundary diagrams, risk-rating tables, and a G-prefixed gap register'
-sidebar_position: 1
-author: microsoft/hve-core
-ms.date: 2026-08-20
-ms.topic: reference
-estimated_reading_time: 8
-keywords:
-  - security
-  - STRIDE
-  - threat model
-  - skill
-  - template
----
 <!-- markdownlint-disable-file -->
 <!--
-USAGE: Copy this file to `.github/skills/<package>/<skill>/SECURITY.md` and replace every
-{{PLACEHOLDER}} and guidance comment. Every diagram, asset, adversary, mitigation, and risk
-rating MUST be derived from the skill's actual runtime — never invent threats or ratings.
-Delete sections only when a category genuinely does not apply, and say so explicitly.
+USAGE: Copy this file to `plugins/<pkg>/skills/<skill>/SECURITY.md` for distributed skills
+(or `.github/skills/<skill>/SECURITY.md` strictly for repository-maintainer-only skills) and
+replace every {{PLACEHOLDER}} and guidance comment. Every diagram, asset, adversary,
+mitigation, and risk rating MUST be derived from the skill's actual runtime. Never invent
+threats or ratings.
+Keep every STRIDE heading per bucket and write "Not applicable. <reason>." when a category genuinely does not apply.
 This template mirrors `docs/security/security-model.md` so per-skill models reach full parity.
+
+Use it only for a skill whose shipped scripts meet a trigger in "When a Model Is Required" in
+`.github/instructions/skill-security-model.instructions.md`, which owns the conformance rules.
+In the same change, add the skill's row (runtime surface and primary residual gaps) to the
+Skill Security Models table in `docs/security/security-model.md`, and remove any `pending` or
+`exempt` entry for the skill from `scripts/linting/skill-security-classification.json`.
+`npm run validate:skills` fails a skill that has a SECURITY.md and still carries an entry.
 -->
 # {{Skill}} Skill Security Model
 
 {{One-paragraph intro: name the runtime files, the trust-bucket decomposition, and state
-"Each bucket enumerates all six STRIDE categories with the in-code mitigations that address them."}}
+"Each bucket covers every STRIDE category with the in-code mitigations that address them."}}
 
-> **See also: repo-wide STRIDE model.** This skill participates in the repository-wide threat model recorded in `docs/security/security-model.md` and is registered in its Skill Security Models section. In the copied `SECURITY.md`, link to the repo model with a relative path such as `../../../../docs/security/security-model.md`.
+> **See also: repo-wide STRIDE model.** This skill participates in the repository-wide threat model recorded in `docs/security/security-model.md` and is registered in its Skill Security Models section. In the copied `SECURITY.md`, link to the repo model with a relative path (`../../../../docs/security/security-model.md` from `plugins/<pkg>/skills/<skill>/SECURITY.md`, or `../../../docs/security/security-model.md` from `.github/skills/<skill>/SECURITY.md`).
 
 ## Executive Summary
 
@@ -34,13 +28,13 @@ This template mirrors `docs/security/security-model.md` so per-skill models reac
 
 ### Security Posture Overview
 
-| Dimension          | Value                                                                    |
-|--------------------|--------------------------------------------------------------------------|
-| Runtime surface    | {{e.g., REST CLI; environment credentials; subprocess}}                  |
-| Trust buckets      | {{count and one-line list, e.g., B1 CLI→API, B2 credentials, B3 caller}} |
-| Credentials        | {{what secrets are handled and how}}                                     |
-| Network egress     | {{endpoints reached, transport}}                                         |
-| Open residual gaps | {{count}} ({{highest severity}})                                         |
+| Dimension          | Value                                                         |
+|--------------------|---------------------------------------------------------------|
+| Runtime surface    | {{e.g., REST CLI, environment credentials, subprocess}}       |
+| Trust buckets      | {{bucket IDs and names, e.g., B1 CLI to API, B2 credentials}} |
+| Credentials        | {{what secrets are handled and how}}                          |
+| Network egress     | {{endpoints reached, transport}}                              |
+| Open residual gaps | {{highest residual severity and link to the gap register}}    |
 
 ## Contents
 
@@ -56,8 +50,8 @@ This template mirrors `docs/security/security-model.md` so per-skill models reac
 
 ### Components
 
-1. {{runtime file}} — {{role}}
-2. {{runtime file}} — {{role}}
+1. {{runtime file}}: {{role}}
+2. {{runtime file}}: {{role}}
 
 ### Data Flow
 
@@ -120,7 +114,7 @@ flowchart TD
 | ADV-a | {{adversary}} | {{mitigations}}      |
 
 <!-- For EACH trust bucket, add a `## Bucket Bn: {{name}}` section (there is no umbrella
-"Trust Buckets" heading). Enumerate ALL SIX STRIDE categories as ### headings in canonical
+"Trust Buckets" heading). Enumerate every STRIDE category as ### headings in canonical
 order: Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service,
 Elevation of Privilege. Use "Not applicable. <reason>." where a category genuinely does not apply.
 End each bucket with a ### Risk Rating summary table. -->
@@ -166,8 +160,10 @@ The following are known limitations recorded so operators can make informed depl
 | G-{{CAT}}-1 | {{gap}} | {{Category-Level, e.g., InfoDisc-Med}} | {{disposition}} |
 
 <!-- Gap IDs are per-file-scoped: G-{STRIDE-token}-{N}. Tokens: SPF, TAM, REP, INF, DOS, EOP,
-plus SUP (supply chain) and TLS (transport) specials. Cite public links only; never reference
-internal `.copilot-tracking/` paths in this shipped artifact. -->
+plus SUP (supply chain) and TLS (transport) specials. Severity is a bare {Category}-{Level}
+token, and qualifiers go in the Gap or Status prose. A gap that traces to a cross-skill audit
+finding keeps an `(audit: <old-id>)` parenthetical in its Gap prose. Cite public links only,
+and never reference internal `.copilot-tracking/` paths in this shipped artifact. -->
 
 For an active issue tracker entry covering these gaps, see the [hve-core issues list](https://github.com/microsoft/hve-core/issues).
 
@@ -176,6 +172,6 @@ For an active issue tracker entry covering these gaps, see the [hve-core issues 
 * [STRIDE Threat Model](https://learn.microsoft.com/azure/security/develop/threat-modeling-tool-threats)
 * {{relevant OWASP list, e.g., OWASP Top 10 / LLM Top 10}}
 * {{the skill's external API/tool security docs}}
-* Repository security model — `docs/security/security-model.md`
+* Repository security model: `docs/security/security-model.md`
 
 🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.

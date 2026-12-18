@@ -1,23 +1,12 @@
----
-title: 'AI Artifacts Common Standards'
-description: 'Common standards and quality gates for all AI artifact contributions to hve-core'
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-10-31
-ms.topic: reference
-keywords:
-  - contributing
-  - ai artifacts
-  - standards
----
+# AI Artifacts Common Standards
 
-This document defines shared standards, conventions, and quality gates that apply to **all** AI artifact contributions to hve-core (agents, instructions, and skills). HVE Core no longer accepts prompt files; a reusable slash command is contributed as a user-invocable skill, as [Contributing Slash Commands](prompts.md) explains.
+These requirements apply to agents, instructions, and skills in HVE Core. HVE Core no longer accepts prompt files. Contribute reusable slash commands as user-invocable skills, as [Reusable Slash Commands](skills#reusable-slash-commands) explains.
 
 ## Asset Reference Documentation
 
 Every documentable agent, instruction, and skill MUST include its paired
 page under `docs/reference/**`. Follow the
-[asset reference documentation guide](asset-docs.md) to generate the page, preserve
+[asset reference documentation guide](asset-docs) to generate the page, preserve
 the generator-owned regions, author the usage sections, and satisfy the local and
 pull request validation gates.
 
@@ -32,7 +21,7 @@ The following agent types will likely be **rejected or closed automatically** be
 Agents that search for, gather, or discover information.
 
 * ❌ Reason: Existing agents already handle research and discovery workflows
-* ✅ Alternative: Use existing research-focused agents in `.github/agents/`
+* ✅ Alternative: Use existing research-focused workflows under `plugins/` (such as `plugins/base/skills/rpi/`)
 
 #### Indexing or Referencing Agents
 
@@ -47,7 +36,7 @@ Agents that catalog, index, or create references to existing projects.
 Agents that plan work, break down tasks, or organize backlog items.
 
 * ❌ Reason: Existing agents already handle work planning and task organization
-* ✅ Alternative: Use existing planning-focused agents in `.github/agents/`
+* ✅ Alternative: Use existing planning-focused workflows under `plugins/planning/` and `plugins/delivery/`
 
 #### Implementation Agents
 
@@ -70,7 +59,7 @@ These agent types are rejected because:
 When planning to submit an agent that falls into these categories:
 
 1. Question necessity: does your use case truly require a new agent, or can existing agents meet your needs?
-2. Review existing agents: examine `.github/agents/` to identify agents that already serve your purpose
+2. Review existing artifacts: examine `plugins/` and `.github/agents/` to identify agents or skills that already serve your purpose
 3. Check tool integration: verify whether the VS Code GitHub Copilot tools or MCP tools you need are already used by existing agents
 4. Consider enhancement over creation: if existing agents don't fully meet your requirements, evaluate whether your changes are generic enough to benefit all users and valuable enough to justify modifying the existing agent
 5. Propose enhancements: submit a PR to enhance an existing agent rather than creating a duplicate
@@ -87,70 +76,32 @@ Focus on agents that:
 | Cannot be merged     | Represent functionality too specialized or divergent to integrate into existing agents          |
 | Use standard tooling | Use widely-supported VS Code GitHub Copilot tools and MCP tools rather than custom integrations |
 
-## Model Version Requirements
+## Model Selection
 
-Every `model` value in agent frontmatter **MUST** name a model listed in the model catalog (`scripts/linting/model-catalog.json`). Instruction and skill frontmatter has no `model` field. The catalog defines which models are available in GitHub Copilot and which providers are accepted via the `providerAllowlist` field.
+Reusable `.agent.md` subagents omit static `model:` frontmatter so callers can route by live tool options at dispatch time. Instruction and skill frontmatter has no `model` field.
 
-### Accepted Models
+When dispatching subagents, apply one parameter precedence: host and explicit user restrictions first, live options exposed by the subagent tool next (defaulting to the latest models in the calling model's family), and task complexity and context size last.
 
-Any model in the catalog whose provider appears in `providerAllowlist` and whose status is `ga` or `preview`. Run `npm run lint:models` to validate references against the catalog.
-
-### Not Accepted
-
-* ❌ Models not present in the catalog
-* ❌ Models from providers outside the catalog's `providerAllowlist`
-* ❌ Custom or fine-tuned models
-* ❌ Models with `retiring` or `retired` status
-
-### Model Name Format
-
-Model references in frontmatter use the VS Code display name with vendor suffix, as a single scalar string:
+When a specific agent genuinely requires a pinned scalar `model:` in frontmatter, use a single scalar string (never a YAML array of fallback models, which older Copilot CLI builds rejected and dropped):
 
 ```yaml
 model: Claude Haiku 4.5 (copilot)
 ```
 
-The `(copilot)` suffix is required. Do not use an array of fallback models. Copilot CLI versions before the fix for [github/copilot-cli#2133](https://github.com/github/copilot-cli/issues/2133) rejected an array and dropped the agent, and HVE Core keeps a single value so every client loads it. Run `npm run lint:models` to validate all model references against the catalog; it also reports an array-form `model` on an agent as an error.
-
-### Model Selection (Optional)
-
-The `model` frontmatter property is **optional**. When omitted, a subagent inherits the invoking parent's model, and a directly invoked agent uses the current session or model-picker selection.
-
-Use explicit model selection for cost optimization:
-
-| Tier     | Multiplier     | Use When                                                | Example Models                 |
-|----------|----------------|---------------------------------------------------------|--------------------------------|
-| Fast     | 0.25x to 0.33x | Read-only research, mechanical file ops, classification | Claude Haiku 4.5, GPT-5.4 mini |
-| Standard | 1x             | Code generation, architecture, complex synthesis        | Claude Sonnet 4.6, GPT-5.4     |
-| Premium  | 3x to 15x      | Vision-capable tasks, complex architectural decisions   | Claude Opus 4.6, GPT-5.5       |
-
-### Model Catalog Validation
-
-Model references are validated against `scripts/linting/model-catalog.json` by the `lint:models` script. A scheduled GitHub Actions workflow (`model-validation.yml`) runs weekly to detect catalog drift and retiring models.
-
-To refresh the catalog from upstream documentation:
-
-```bash
-npm run lint:models:refresh
-```
-
-### Rationale
-
-1. Feature parity: latest models support the most advanced features and capabilities
-2. Maintenance burden: supporting multiple model versions creates testing and compatibility overhead
-3. Performance: latest models provide superior reasoning, accuracy, and efficiency
-4. Future-proofing: older models will be deprecated and removed from service
-5. Cost optimization: fast-tier models reduce consumption for tasks that do not require premium reasoning
+Omit `model` to inherit the invoking parent's model for subagents or the active session selection for directly invoked agents.
 
 ## Plugin Membership
 
-Root `plugin.json` is the distribution authority for the single `hve-core` plugin and VSIX. `npm run plugin:sync` derives repository-relative membership from tracked package-scoped artifacts under `.github`:
+Root `plugin.json` is the distribution authority for All and the single VSIX. `npm run plugin:sync` derives repository-relative membership from tracked files under `plugins/<pkg>/` (excluding opt-in `plugins/experimentation/` from root `plugin.json`):
 
-* Agents under `.github/agents/<package>/**/*.agent.md`
-* Instructions under `.github/instructions/<package>/**/*.instructions.md`
-* Skills with `.github/skills/<package>/<skill>/SKILL.md` unless the skill's top-level license has a noncommercial qualifier
+* Agents under `plugins/<pkg>/agents/<name>.agent.md`
+* Instructions under `plugins/<pkg>/instructions/<name>.instructions.md`
+* Skills with `plugins/<pkg>/skills/<skill>/SKILL.md` unless the skill's top-level license has a noncommercial qualifier
+* Extensions under `plugins/<pkg>/extensions/<ext>/extension.mjs`
 
-The sync still maps prompt files under `.github/prompts/<package>/` to the manifest's `commands` array, which stays empty because HVE Core no longer accepts prompt files. Root-level repository-only artifacts are excluded. The manifest declares no hooks. `.github/plugin/marketplace.json` contains one `hve-core` entry with the relative source `.` and no component recipe.
+The sync still maps prompt files under `plugins/<pkg>/prompts/` to the manifest's `commands` array, which stays empty because HVE Core no longer accepts prompt files. Root-level repository-only artifacts directly under `.github/{agents,instructions,skills,extensions}/` (such as `.github/skills/setup-local-dev/`) are excluded.
+
+The manifest declares no hooks. `.github/plugin/marketplace.json` contains an `hve-core` locator for `.` and one locator for each focused root (`"source": "./plugins/<pkg>"`). Each focused manifest selects descendants of that root, and the catalog never repeats component recipes.
 
 ## Extension Packaging
 
@@ -162,18 +113,19 @@ Stable and PreRelease contain the same manifest membership. Their differences ar
 
 When you add or change an artifact:
 
-1. Author the artifact under a package subdirectory of `.github/`.
-2. Run `npm run plugin:sync` to update root `plugin.json`.
+1. Author the artifact under `plugins/<pkg>/{agents,instructions,skills,extensions}/` using the flat layout (no category or `subagents/` subdirectories).
+2. Run `npm run plugin:sync` to update root `plugin.json` and every focused `plugins/<pkg>/plugin.json`.
 3. Update `docs/plugins/hve-core.md` when user-visible capabilities or identity guidance changed.
 4. Run `npm run plugin:validate`.
 5. Run `npm run docs:generate:check` and the focused tests for the changed artifact kind.
 6. Run the applicable extension preparation command when extension output is in scope.
+7. Optionally test local plugin changes live across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI with `/setup-local-dev` or `npm run plugin:local:install -- <plugin>` (see [Live Directory Marketplace](../getting-started/methods/cli-plugins#live-directory-marketplace)).
 
-Commit canonical sources, the synchronized plugin manifest, the sole plugin documentation page, and the single extension manifest and README when they change. Do not create a copied plugin tree or plugin ZIP.
+Commit canonical sources, affected plugin manifests and documentation, and the single extension manifest and README when they change. Do not create a copied plugin tree or plugin ZIP.
 
 ### Validation Contract
 
-`npm run plugin:validate` runs manifest check mode and hook validation. It rejects membership drift, invalid one-entry locator metadata, name or version mismatch, source escape, missing declared components, recipe fields on the locator, and invalid hooks.
+`npm run plugin:validate` runs manifest check mode and hook validation. It rejects membership drift, duplicate names or sources, locator metadata that differs from its manifest, escaping paths, missing or ineligible components, recipe fields on locators, and invalid hooks.
 
 See the [Plugin Scripts README](https://github.com/microsoft/hve-core/blob/main/scripts/plugins/README.md) for synchronization and validation details.
 
@@ -398,9 +350,6 @@ npm run spell-check
 # Validate all links
 npm run lint:md-links
 
-# Validate model references in agent frontmatter
-npm run lint:models
-
 # Flag workspace-root .github paths and #file: directives in distributed artifacts
 npm run lint:artifact-portability
 
@@ -545,7 +494,7 @@ When filing issues against hve-core, use Conventional Commit-style title prefixe
 
 ### Reference
 
-See the [commit message conventions in the `git-commit` skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/hve-core/git-commit/references/commit-message.md) for the complete list of types and scopes.
+See the [commit message conventions in the `git-workflow` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/git-workflow/references/commit-message.md) for the complete list of types and scopes.
 
 ## Getting Help
 
@@ -553,11 +502,11 @@ When contributing AI artifacts:
 
 ### Review Examples
 
-| Artifact Type | Location                                                                                                                                                         |
-|---------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Agents        | Files in `.github/agents/{package-id}/` (the conventional location)                                                                                              |
-| Instructions  | Files in `.github/instructions/{package-id}/` (the conventional location)                                                                                        |
-| Skills        | Folders in `.github/skills/{package-id}/{skill-name}/` (the conventional location); user-invocable skills such as `git-commit` show how a slash command is built |
+| Artifact Type | Location                                                                                                                                                      |
+|---------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Agents        | Guard-isolated subagents in `plugins/<pkg>/agents/<name>.agent.md` (and repo-only agents in `.github/agents/`)                                                |
+| Instructions  | Files in `plugins/<pkg>/instructions/<name>.instructions.md` (and repo-only instructions in `.github/instructions/`)                                          |
+| Skills        | Folders in `plugins/<pkg>/skills/<skill-name>/` (and repo-only skills in `.github/skills/`). User-invocable skills such as `git-workflow` show slash commands |
 
 ### Check Repository Standards
 
@@ -573,11 +522,11 @@ When contributing AI artifacts:
 
 ### Common Resources
 
-* [Contributing Custom Agents](custom-agents.md) - Agent configurations
-* [Contributing Skills](skills.md) - Skill packages and slash commands
-* [Contributing Slash Commands](prompts.md) - Why reusable slash commands are contributed as skills
-* [Contributing Instructions](instructions.md) - Technology standards
-* [Pull Request Template](https://github.com/microsoft/hve-core/blob/main/.github/PULL_REQUEST_TEMPLATE.md) - Submission checklist
+* [Contributing Custom Agents](custom-agents): Agent configurations
+* [Contributing Skills](skills): Skill packages and slash commands
+* [Reusable Slash Commands](skills#reusable-slash-commands): Why reusable slash commands are contributed as skills
+* [Contributing Instructions](instructions): Technology standards
+* [Pull Request Template](https://github.com/microsoft/hve-core/blob/main/.github/PULL_REQUEST_TEMPLATE.md): Submission checklist
 
 ---
 

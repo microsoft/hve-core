@@ -97,10 +97,10 @@ function Get-PluginComponent {
     )
 
     $fieldKinds = [ordered]@{
-        agents   = @{ Kind = 'agent'; Shape = '^\.github/agents/[^/]+/.+\.agent\.md$' }
-        commands = @{ Kind = 'prompt'; Shape = '^\.github/prompts/[^/]+/.+\.prompt\.md$' }
-        rules    = @{ Kind = 'instruction'; Shape = '^\.github/instructions/[^/]+/.+\.instructions\.md$' }
-        skills   = @{ Kind = 'skill'; Shape = '^\.github/skills/[^/]+/[^/]+$' }
+        agents   = @{ Kind = 'agent'; Shape = '^plugins/[^/]+/agents/[^/]+\.agent\.md$' }
+        commands = @{ Kind = 'prompt'; Shape = '^plugins/[^/]+/prompts/[^/]+\.prompt\.md$' }
+        rules    = @{ Kind = 'instruction'; Shape = '^plugins/[^/]+/instructions/[^/]+\.instructions\.md$' }
+        skills   = @{ Kind = 'skill'; Shape = '^plugins/[^/]+/skills/[^/]+$' }
     }
     $items = @()
     foreach ($field in $fieldKinds.Keys) {
@@ -162,12 +162,102 @@ function Get-PluginDocumentBody {
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return '' }
     $content = Get-Content -LiteralPath $Path -Raw -Encoding utf8
-    $content = $content -replace '(?s)^---\s*\r?\n.*?\r?\n---\s*\r?\n', ''
-    $headingMatch = [regex]::Match($content, (Get-PackageDocArtifactHeadingPattern))
+    $content = $content -replace '^\s*#\s+[^\r\n]+\r?\n+', ''
+    $headingMatch = [regex]::Match($content, '(?m)^##\s+')
     if ($headingMatch.Success) {
         $content = $content.Substring(0, $headingMatch.Index)
     }
+    $content = $content -replace '\]\(([a-z0-9-]+)\)', '](https://github.com/microsoft/hve-core/blob/main/docs/plugins/$1.md)'
     return $content.Trim()
+}
+
+function Test-AgentUserInvocable {
+    <#
+    .SYNOPSIS
+    Tests whether an agent may be selected by a user.
+    .DESCRIPTION
+    Reads the leading YAML frontmatter in an agent file and treats an explicit
+    false declaration as non-user-invocable.
+    .PARAMETER FilePath
+    Agent Markdown file to inspect.
+    .OUTPUTS
+    [bool] False for an explicit user-invocable false declaration, otherwise true.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$FilePath
+    )
+
+    if (-not (Test-Path -LiteralPath $FilePath -PathType Leaf)) {
+        return $true
+    }
+
+    $content = Get-Content -LiteralPath $FilePath -Raw -Encoding utf8
+    if ($content -notmatch '(?s)^---\s*\r?\n(.*?)\r?\n---(?:\s*\r?\n|$)') {
+        return $true
+    }
+
+    return -not [bool]($Matches[1] -match '(?im)^user-invocable:\s*false\s*$')
+}
+
+function Get-ExtensionDescription {
+    <#
+    .SYNOPSIS
+    Builds a VSIX-specific description from shipped component kinds.
+    .DESCRIPTION
+    Counts the resolved component inventory without using plugin-only metadata.
+    .PARAMETER Items
+    Resolved plugin components.
+    .PARAMETER RepoRoot
+    Repository root used to resolve agent files.
+    .OUTPUTS
+    [string] Description of the extension payload.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [hashtable[]]$Items,
+
+        [Parameter(Mandatory = $true)]
+        [string]$RepoRoot
+    )
+
+    $labels = @()
+    if (@($Items | Where-Object { $_.Kind -eq 'skill' }).Count -gt 0) {
+        $labels += 'skills'
+    }
+
+    $agents = @($Items | Where-Object { $_.Kind -eq 'agent' })
+    $userInvocableAgents = @($agents | Where-Object {
+            Test-AgentUserInvocable -FilePath (Join-Path $RepoRoot $_.SourcePath)
+        })
+    if ($userInvocableAgents.Count -gt 0) {
+        $labels += 'chat agents'
+    }
+    if (($agents.Count - $userInvocableAgents.Count) -gt 0) {
+        $labels += 'non-user-invocable subagents'
+    }
+    if (@($Items | Where-Object { $_.Kind -eq 'prompt' }).Count -gt 0) {
+        $labels += 'prompts'
+    }
+    if (@($Items | Where-Object { $_.Kind -eq 'instruction' }).Count -gt 0) {
+        $labels += 'instructions'
+    }
+
+    $componentText = if ($labels.Count -eq 1) {
+        $labels[0]
+    }
+    elseif ($labels.Count -eq 2) {
+        "$($labels[0]) and $($labels[1])"
+    }
+    else {
+        "$($labels[0..($labels.Count - 2)] -join ', '), and $($labels[-1])"
+    }
+    return "HVE Core $componentText for GitHub Copilot in VS Code."
 }
 
 function New-ExtensionArtifactSection {
@@ -193,16 +283,27 @@ function New-ExtensionArtifactSection {
     )
 
     $groups = [ordered]@{
-        agent       = @{ Title = 'Chat Agents'; Items = @() }
-        prompt      = @{ Title = 'Prompts'; Items = @() }
-        instruction = @{ Title = 'Instructions'; Items = @() }
-        skill       = @{ Title = 'Skills'; Items = @() }
+        skill        = @{ Title = 'Skills'; Items = @(); Explanation = '' }
+        subagent     = @{
+            Title       = 'Subagents (Non-User-Invocable)'
+            Items       = @()
+            Explanation = 'These subagents declare user-invocable: false and are dispatched automatically by skills rather than selected in the Copilot Chat agent picker.'
+        }
+        chatAgent    = @{ Title = 'Chat Agents'; Items = @(); Explanation = '' }
+        prompt       = @{ Title = 'Prompts'; Items = @(); Explanation = '' }
+        instruction  = @{ Title = 'Instructions'; Items = @(); Explanation = '' }
     }
     foreach ($item in $Items) {
-        if (-not $groups.Contains($item.Kind)) { continue }
         $source = Join-Path -Path $RepoRoot -ChildPath $item.SourcePath
         $descriptionPath = if ($item.Kind -eq 'skill') { Join-Path $source 'SKILL.md' } else { $source }
-        $groups[$item.Kind].Items += @{
+        $groupName = switch ($item.Kind) {
+            'agent' {
+                if (Test-AgentUserInvocable -FilePath $source) { 'chatAgent' } else { 'subagent' }
+            }
+            default { $item.Kind }
+        }
+        if (-not $groups.Contains($groupName)) { continue }
+        $groups[$groupName].Items += @{
             Name        = Get-ArtifactKey -Kind $item.Kind -Path $item.SourcePath
             Description = Get-ArtifactDescription -FilePath $descriptionPath
         }
@@ -213,6 +314,10 @@ function New-ExtensionArtifactSection {
         if ($group.Items.Count -eq 0) { continue }
         [void]$output.AppendLine("### $($group.Title)")
         [void]$output.AppendLine()
+        if ($group.Explanation) {
+            [void]$output.AppendLine($group.Explanation)
+            [void]$output.AppendLine()
+        }
         [void]$output.AppendLine('| Name | Description |')
         [void]$output.AppendLine('|------|-------------|')
         foreach ($item in $group.Items | Sort-Object Name) {
@@ -230,7 +335,7 @@ function New-ExtensionReadme {
     .PARAMETER DisplayName
     Extension display name.
     .PARAMETER Description
-    Plugin manifest description.
+    Extension-specific description.
     .PARAMETER Items
     Resolved plugin components.
     .PARAMETER RepoRoot
@@ -372,6 +477,10 @@ function New-PrepareResult {
     Package version.
     .PARAMETER AgentCount
     Agent count.
+    .PARAMETER UserInvocableAgentCount
+    User-invocable agent count.
+    .PARAMETER SubagentCount
+    Non-user-invocable subagent count.
     .PARAMETER PromptCount
     Prompt count.
     .PARAMETER InstructionCount
@@ -389,6 +498,8 @@ function New-PrepareResult {
         [Parameter(Mandatory = $true)] [bool]$Success,
         [Parameter(Mandatory = $false)] [string]$Version = '',
         [Parameter(Mandatory = $false)] [int]$AgentCount = 0,
+        [Parameter(Mandatory = $false)] [int]$UserInvocableAgentCount = 0,
+        [Parameter(Mandatory = $false)] [int]$SubagentCount = 0,
         [Parameter(Mandatory = $false)] [int]$PromptCount = 0,
         [Parameter(Mandatory = $false)] [int]$InstructionCount = 0,
         [Parameter(Mandatory = $false)] [int]$SkillCount = 0,
@@ -399,6 +510,8 @@ function New-PrepareResult {
         Success          = $Success
         Version          = $Version
         AgentCount       = $AgentCount
+        UserInvocableAgentCount = $UserInvocableAgentCount
+        SubagentCount    = $SubagentCount
         PromptCount      = $PromptCount
         InstructionCount = $InstructionCount
         SkillCount       = $SkillCount
@@ -447,7 +560,8 @@ function Invoke-PrepareExtension {
         if ([string]$packageJson.version -notmatch '^\d+\.\d+\.\d+$') {
             return New-PrepareResult -Success $false -ErrorMessage "Invalid version format in package template: $($packageJson.version)"
         }
-        $packageJson.description = [string]$manifest.description
+        $description = Get-ExtensionDescription -Items $items -RepoRoot $RepoRoot
+        $packageJson.description = $description
 
         $contributions = Get-ExtensionContributions -Items $items
         $packageJson = Update-PackageJsonContributes -PackageJson $packageJson `
@@ -456,13 +570,19 @@ function Invoke-PrepareExtension {
 
         if (-not $DryRun) {
             Set-JsonFile -Path (Join-Path $ExtensionDirectory 'package.json') -Content $packageJson
-            New-ExtensionReadme -DisplayName ([string]$packageJson.displayName) -Description ([string]$manifest.description) `
+            New-ExtensionReadme -DisplayName ([string]$packageJson.displayName) -Description $description `
                 -Items $items -RepoRoot $RepoRoot -TemplatePath $readmeTemplatePath `
                 -OutputPath (Join-Path $ExtensionDirectory 'README.md')
         }
 
+        $agentItems = @($items | Where-Object { $_.Kind -eq 'agent' })
+        $userInvocableAgentCount = @($agentItems | Where-Object {
+                Test-AgentUserInvocable -FilePath (Join-Path $RepoRoot $_.SourcePath)
+            }).Count
         return New-PrepareResult -Success $true -Version ([string]$packageJson.version) `
-            -AgentCount $contributions.Agents.Count -PromptCount $contributions.Prompts.Count `
+            -AgentCount $contributions.Agents.Count -UserInvocableAgentCount $userInvocableAgentCount `
+            -SubagentCount ($agentItems.Count - $userInvocableAgentCount) `
+            -PromptCount $contributions.Prompts.Count `
             -InstructionCount $contributions.Instructions.Count -SkillCount $contributions.Skills.Count
     }
     catch {
@@ -483,7 +603,8 @@ if ($MyInvocation.InvocationName -ne '.') {
         if (-not $result.Success) { throw $result.ErrorMessage }
 
         Write-Host 'HVE Core extension prepared' -ForegroundColor Green
-        Write-Host "  Agents: $($result.AgentCount)"
+        Write-Host "  User-invocable agents: $($result.UserInvocableAgentCount)"
+        Write-Host "  Subagents (non-user-invocable): $($result.SubagentCount)"
         Write-Host "  Prompts: $($result.PromptCount)"
         Write-Host "  Instructions: $($result.InstructionCount)"
         Write-Host "  Skills: $($result.SkillCount)"

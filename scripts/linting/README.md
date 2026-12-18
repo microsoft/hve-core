@@ -1,17 +1,4 @@
----
-title: Linting Scripts
-description: PowerShell scripts for code quality validation and documentation checks
-author: HVE Core Team
-ms.date: 2026-11-24
-ms.topic: reference
-keywords:
-  - powershell
-  - linting
-  - validation
-  - code quality
-  - markdown
-estimated_reading_time: 10
----
+# Linting Scripts
 
 This directory contains PowerShell scripts for validating code quality and documentation standards in the `hve-core` repository.
 
@@ -185,14 +172,18 @@ version. Tests run with `npm test` in the validator directory and in the PR
 
 #### `Validate-MarkdownFrontmatter.ps1`
 
-Validates YAML frontmatter and footer format in markdown files.
+Validates YAML frontmatter in typed AI artifacts and structured records, and checks footer format across Markdown files.
 
-Purpose: Ensure consistent metadata across documentation.
+Purpose: Ensure valid metadata on typed artifacts and consistent footer formatting across Markdown files.
 
 ##### Features
 
-* Validates required frontmatter fields
-* Checks footer format and copyright notice
+* Parses YAML syntax on typed AI artifacts, skill context files, agentic workflows, GitHub issue metadata, and structured records (numbered ADRs plus BRDs and PRDs declaring `brd_id` or `prd_id`)
+* Reports missing-frontmatter warnings on `SKILL.md`, agentic workflows, GitHub issue templates, `.github/copilot-instructions.md`, and numbered ADRs
+* Checks selected AI fields (`description` required on instructions and recommended on agents and chatmodes)
+* Runs optional advisory JSON Schema warnings with `-EnableSchemaValidation` for mapped AI artifacts and numbered ADRs in `schema-mapping.json`
+* Checks Copilot attribution footer presence (and prohibits footers on agentic GHCP assets) across `.md` and `.mdx` files
+* Includes focused plugin Markdown under `plugins/*/`
 * Supports changed files only mode
 * Configurable warnings-as-errors
 * Creates CI annotations for all issues
@@ -358,7 +349,7 @@ Purpose: Enforce ADR structure and content rules for architecture decision recor
 
 #### `Validate-SkillStructure.ps1`
 
-Validates the structural integrity of skill directories under `.github/skills/`.
+Validates the structural integrity of skill directories under `.github/skills/` and `plugins/*/skills/`.
 
 Purpose: Ensure all skill packages comply with the agentskills.io specification and hve-core conventions.
 
@@ -368,7 +359,7 @@ Purpose: Ensure all skill packages comply with the agentskills.io specification 
 * Checks frontmatter for required `name` and `description` fields
 * Verifies `name` matches directory name
 * When `scripts/` subdirectory exists, requires both `.ps1` and `.sh` files for cross-platform support
-* Validates Python skills with `tests/` include `tests/fuzz_harness.py` for Scorecard compliance
+* When a Python skill opts in with `tests/fuzz_harness.py`, validates companion `pyproject.toml` fuzz settings (`fuzz` dependency group and `fuzz_harness.py` in `python_files`)
 * Warns when a Python skill has `pyproject.toml` without a committed `uv.lock` (required for Dependabot uv ecosystem coverage)
 * When `SECURITY.md` is present, validates the canonical per-skill security-model headings: trust buckets at H2 and STRIDE categories plus Risk Rating at H3
 * Requires every skill that ships non-test scripts to have a `SECURITY.md` or an exempt or pending entry in `scripts/linting/skill-security-classification.json`, and rejects entries that name a missing skill or a skill that already has a model
@@ -379,7 +370,7 @@ Purpose: Ensure all skill packages comply with the agentskills.io specification 
 
 ##### Parameters
 
-* `-SkillsPath` (string) - Root path containing skill directories (default: `.github/skills`)
+* `-SkillsPath` (string) - Root path containing skill directories (default: `.github/skills`, with `plugins/*/skills` discovered alongside it)
 * `-WarningsAsErrors` (switch) - Treat warnings as errors
 * `-ChangedFilesOnly` (switch) - Validate only skills with changed files, plus repository-wide skill security classification coverage
 * `-BaseBranch` (string) - Git reference for changed file detection (default: `origin/main`)
@@ -452,53 +443,6 @@ Purpose: Ensure all PowerShell, shell, and Python scripts include the required M
 * Artifacts: `copyright-header-results` (JSON)
 * Exit Code: Non-zero if validation fails (with `-FailOnMissing`)
 
-### ms.date Freshness Check
-
-#### `Invoke-MsDateFreshnessCheck.ps1`
-
-Checks `ms.date` frontmatter freshness across markdown files.
-
-Purpose: Flag documentation files whose `ms.date` exceeds a configurable staleness threshold, helping teams identify content that may need review or updates.
-
-##### Features
-
-* Scans all markdown files or only changed files via Git
-* Configurable staleness threshold in days
-* Generates JSON report and markdown step summary
-* Creates CI annotations for each stale file
-* Excludes `CHANGELOG.md` and `.copilot-tracking/` by default
-
-##### Parameters
-
-* `-ThresholdDays` (int) - Days before ms.date is considered stale (default: `90`)
-* `-Paths` (string[]) - Directories to scan (default: repository root)
-* `-ChangedFilesOnly` (switch) - Only check files changed relative to BaseBranch
-* `-BaseBranch` (string) - Base branch for changed-file detection (default: `origin/main`)
-
-##### Artifacts Generated
-
-* `logs/msdate-freshness-results.json` - Structured results with stale file details
-* `logs/msdate-summary.md` - Markdown step summary with stale files table
-
-##### Usage
-
-```powershell
-# Check all markdown files with default 90-day threshold
-./scripts/linting/Invoke-MsDateFreshnessCheck.ps1
-
-# Use a stricter 60-day threshold
-./scripts/linting/Invoke-MsDateFreshnessCheck.ps1 -ThresholdDays 60
-
-# Check only changed files
-./scripts/linting/Invoke-MsDateFreshnessCheck.ps1 -ChangedFilesOnly
-```
-
-##### GitHub Actions Integration
-
-* Workflow: `.github/workflows/msdate-freshness-check.yml`
-* Artifacts: `msdate-freshness-results` (JSON + markdown)
-* npm script: `npm run lint:frontmatter` (frontmatter check also includes freshness)
-
 ### Python Tooling
 
 #### `Invoke-PythonLint.ps1`
@@ -509,7 +453,7 @@ Purpose: Enforce Python code quality standards across all Python skills in the r
 
 ##### Features
 
-* Discovers lint-eligible Python projects via `pyproject.toml`, excluding generated `plugins/` output, dependency trees, the heavyweight `scripts/evals/moderation` project, and the `scripts/tools/` locked tool environments, which hold no Python sources
+* Discovers lint-eligible Python projects via `pyproject.toml`, including focused plugin sources while excluding dependency trees and the `scripts/tools/` locked tool environments, which hold no Python sources
 * Resolves ruff per project: a project committing `uv.lock` must already provide a ruff binary matching the locked version, preferring its own `.venv` over a global install
 * Fails a project before running ruff when no exact-version binary is present, reporting the required version and `uv sync --locked` as the setup action; it never installs or synchronizes dependencies
 * Intentionally verifies existing environments while `Invoke-PythonTests.ps1` provisions before testing; devcontainer and coding-agent setup synchronize all lint-eligible locked projects, including `.github/hooks/shared/telemetry`
@@ -584,25 +528,21 @@ Purpose: Execute Python test suites for all Python skills that include a `tests/
 
 The linting directory also contains these scripts that are not covered in the earlier sections. Entries with a dedicated subsection below are documented in full; the rest are summarized here only:
 
-| Script                             | Purpose                                                                                                                                                               |
-|------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Invoke-JsonLint.ps1`              | Validate strict JSON syntax using System.Text.Json                                                                                                                    |
-| `Validate-HookManifests.ps1`       | Validate package-scoped hook manifests under `.github/hooks/`                                                                                                         |
-| `Validate-PlannerArtifacts.ps1`    | Validate AI artifact footer and disclaimer presence in instruction and skill templates                                                                                |
-| `Test-ModelReferences.ps1`         | Validate model references in agent and prompt files against the model catalog                                                                                         |
-| `Test-ExtensionArtifactNaming.ps1` | Validate extension-vsix artifact producer and consumer naming across the extension release workflows                                                                  |
-| `Update-ModelCatalog.ps1`          | Refresh the model catalog from GitHub docs data                                                                                                                       |
-| `Format-MarkdownTables.ps1`        | Normalize markdown tables to the repository formatting convention                                                                                                     |
-| `Validate-AssetDocs.ps1`           | Validate asset documentation coverage, orphans, sync, structure, and authored completeness                                                                            |
-| `Test-AgentColdStartBudget.ps1`    | Enforce cold-start byte budgets (agent file, preloaded `SKILL.md` files, and always-on instructions) for the planning-chain agents in `agent-cold-start-budgets.json` |
-| `Validate-DesignIntent.ps1`        | Validate Design Intent Records and their generated verification artifacts                                                                                             |
-| `Sync-DesignIntentSchema.ps1`      | Copy the canonical Design Intent schema into the accessibility skill runtime package                                                                                  |
+| Script                             | Purpose                                                                                              |
+|------------------------------------|------------------------------------------------------------------------------------------------------|
+| `Invoke-JsonLint.ps1`              | Validate strict JSON syntax using System.Text.Json                                                   |
+| `Validate-HookManifests.ps1`       | Validate package-scoped hook manifests under `.github/hooks/`                                        |
+| `Test-ExtensionArtifactNaming.ps1` | Validate extension-vsix artifact producer and consumer naming across the extension release workflows |
+| `Format-MarkdownTables.ps1`        | Normalize markdown tables to the repository formatting convention                                    |
+| `Validate-AssetDocs.ps1`           | Validate asset documentation coverage, orphans, sync, structure, and authored completeness           |
+| `Validate-DesignIntent.ps1`        | Validate Design Intent Records and their generated verification artifacts                            |
+| `Sync-DesignIntentSchema.ps1`      | Copy the canonical Design Intent schema into the accessibility skill runtime package                 |
 
 #### `Validate-AssetDocs.ps1`
 
 Enforces the documentation-as-a-required-artifact contract for every documentable
 GenAI asset (agent, prompt, instruction, skill) against the `docs/reference` tree.
-It runs five checks and writes a JSON summary, exiting non-zero when any
+It runs these checks and writes a JSON summary, exiting non-zero when any
 error-level finding is present:
 
 | Check     | Behavior                                                                                                |
@@ -616,8 +556,8 @@ error-level finding is present:
 Reference index pages (`README.md`) are excluded from the coverage, sync,
 structure, and authored checks and are never treated as orphans. The
 `How to use it` section is required only for interactive agents and prompts.
-Skills require `When to use it` and `Example usage`; `How to use it` is not
-applicable. All four kinds enforce Required authored stubs without an opt-in
+Skills require `When to use it` and `Example usage`. `How to use it` is not
+applicable. Every documentable kind enforces Required authored stubs without an opt-in
 selector. Optional instruction examples remain advisory. Authored detection uses
 the stub sentinel only, not blank-body or prose-quality analysis.
 
@@ -705,84 +645,13 @@ fires once.
 * Exit Code: Non-zero if any manifest fails validation
 * Authoring guidance: [Hooks](../../docs/contributing/hooks.md)
 
-#### `Validate-PlannerArtifacts.ps1`
-
-Validates that AI artifact footers and planner disclaimers are present in
-instruction and skill files, based on the artifact-classification tiers declared in
-`.github/config/footer-with-review.yml`.
-
-Disclaimer text is not duplicated in config: the script parses
-`.github/skills/shared/disclaimer-language/SKILL.md`, splits it on
-H2 headings, and derives each disclaimer from that section's `[!CAUTION]`
-blockquote. The first word of the heading becomes the disclaimer key, so
-`## RAI Planning` maps to `rai-planner` and `rai-full-disclaimer`.
-
-##### Checks
-
-| Check            | Behavior                                                                                                      |
-|------------------|---------------------------------------------------------------------------------------------------------------|
-| Classification   | The file basename (with `.instructions.md` or `.md` stripped) is matched against each tier's `artifacts` list |
-| Scope            | A tier with `scope` patterns applies only to files whose relative path matches one of them                    |
-| Required footers | Every footer in the tier's `required-footers` must appear in the file content                                 |
-| Disclaimer       | When the tier sets `requires-disclaimer`, the text referenced by `disclaimer-ref` must appear in the file     |
-| Config integrity | A footer or disclaimer reference that is not defined in config is reported as an issue                        |
-
-Files that match no configured artifact are skipped and excluded from the JSON
-results. Footer and disclaimer matching normalizes whitespace and strips
-blockquote markers, so line wrapping does not affect matching.
-
-##### Features
-
-* Recursively scans `*.instructions.md` files under the configured paths
-* Supports glob-based path exclusions
-* De-duplicates issues when several artifacts in a tier require the same footer
-* Emits CI annotations at error level under `-FailOnMissing`, otherwise at warning level
-* Writes a CI step summary and sets `AI_ARTIFACT_VALIDATION_FAILED` when validation fails
-* Requires the `PowerShell-Yaml` module and must run inside a git working tree
-
-##### Parameters
-
-* `-Paths` (string[]) - Directories to scan (default: `.github/instructions` and `.github/skills`)
-* `-ExcludePaths` (string[]) - Glob patterns to exclude from scanning
-* `-FooterConfigPath` (string) - Footer config path (default: `.github/config/footer-with-review.yml`)
-* `-DisclaimerSourcePath` (string) - Canonical disclaimer markdown path (default: `.github/skills/shared/disclaimer-language/SKILL.md`)
-* `-FailOnMissing` (switch) - Treat missing footers and disclaimers as failures
-* `-OutputPath` (string) - JSON results path (default: `logs/ai-artifact-results.json`)
-
-##### Artifacts Generated
-
-* `logs/ai-artifact-results.json` - Per-file artifacts, issues, and pass state with totals
-
-##### Usage
-
-```powershell
-# Warning-level report across instruction files
-./scripts/linting/Validate-PlannerArtifacts.ps1
-
-# Enforce footers and disclaimers
-./scripts/linting/Validate-PlannerArtifacts.ps1 -FailOnMissing
-
-# Scan additional paths and write to a custom report
-./scripts/linting/Validate-PlannerArtifacts.ps1 -Paths '.github/instructions','.github/skills' -OutputPath 'logs/results.json'
-```
-
-##### GitHub Actions Integration
-
-* Workflow: `.github/workflows/ai-artifact-validation.yml`
-* Validation: footer and disclaimer validation plus artifact path portability run independently before one blocking result gate
-* Artifacts: `ai-artifact-results` (contains `ai-artifact-results.json` and `artifact-path-portability-results.json`)
-* npm scripts: `npm run lint:ai-artifacts` and `npm run lint:artifact-portability`
-* Exit Code: Non-zero when `-FailOnMissing` is set and issues are found
-
 ## npm Scripts
 
 | npm Script                       | Description                                                                                                                                                                                                          |
 |----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `design-intent:schema:sync`      | Run `pwsh -NoProfile -File scripts/linting/Sync-DesignIntentSchema.ps1` to copy the canonical Design Intent schema into the accessibility skill runtime package                                                      |
-| `lint:ai-artifacts`              | Run `pwsh -NoProfile -File ./scripts/linting/Validate-PlannerArtifacts.ps1 -FailOnMissing` to enforce footers                                                                                                        |
 | `lint:artifact-portability`      | Run `pwsh -NoProfile -File scripts/linting/Test-ArtifactPathPortability.ps1` to reject operational source-tree paths in distributed runtime artifacts                                                                |
-| `lint:asset-docs`                | Run `pwsh -NoProfile -File scripts/linting/Validate-AssetDocs.ps1 -FailOnMissing -CheckSync` to enforce asset docs and Required authored guidance for all four kinds                                                 |
-| `lint:cold-start`                | Run `pwsh -NoProfile -File scripts/linting/Test-AgentColdStartBudget.ps1` to enforce planning-chain cold-start byte budgets; the Pester suite enforces the same budgets in pull requests                             |
+| `lint:asset-docs`                | Run `pwsh -NoProfile -File scripts/linting/Validate-AssetDocs.ps1 -FailOnMissing -CheckSync` to enforce asset docs and Required authored guidance for every documentable kind                                        |
 | `lint:design-intent`             | Run `pwsh -NoProfile -File scripts/linting/Validate-DesignIntent.ps1 -OutputPath logs/design-intent-validation-results.json` to validate Design Intent Records                                                       |
 | `lint:extension-artifact-naming` | Run `pwsh -NoProfile -File scripts/linting/Test-ExtensionArtifactNaming.ps1` to validate extension VSIX artifact names                                                                                               |
 | `lint:hooks`                     | Run `pwsh -File scripts/linting/Validate-HookManifests.ps1` to validate collection-scoped hook manifests                                                                                                             |
@@ -799,18 +668,18 @@ Imported via `using module` syntax in test files.
 
 #### Exported Classes
 
-| Class                  | Purpose                                                                     |
-|------------------------|-----------------------------------------------------------------------------|
-| `ValidationIssue`      | Represents a single validation finding with type, field, message, and file  |
-| `FileTypeInfo`         | Classifies a markdown file by type (docs, prompt, instruction, agent, etc.) |
-| `FileValidationResult` | Aggregates all validation issues and frontmatter for a single file          |
+| Class                  | Purpose                                                                                     |
+|------------------------|---------------------------------------------------------------------------------------------|
+| `ValidationIssue`      | Represents a single validation finding with type, field, message, and file                  |
+| `FileTypeInfo`         | Classifies a markdown file by type (agent, instruction, prompt, skill, workflow, or record) |
+| `FileValidationResult` | Aggregates all validation issues and frontmatter for a single file                          |
 
 #### Usage
 
 ```powershell
 using module ./scripts/linting/Modules/FrontmatterValidation.psm1
 
-$issue = [ValidationIssue]::new('Error', 'ms.date', 'Missing required field', 'README.md')
+$issue = [ValidationIssue]::new('Error', 'description', 'Missing required field', 'plugins/base/instructions/example.instructions.md')
 ```
 
 ### `Modules/LintingHelpers.psm1`
@@ -964,27 +833,25 @@ The `schemas/` directory contains JSON schema files used for frontmatter validat
 
 ### Schema Files
 
-The directory includes the following 20 JSON schema files:
+The directory includes these JSON schema files (plus `schema-mapping.json`):
 
 * `accessibility-state.schema.json`
-* `adr-config.schema.json`
 * `adr-consistency-rules.schema.json`
-* `adr-frontmatter.schema.json`
 * `agent-frontmatter.schema.json`
-* `ai-artifact-config.schema.json`
-* `base-frontmatter.schema.json`
 * `chatmode-frontmatter.schema.json`
-* `docs-frontmatter.schema.json`
+* `design-intent-verification.schema.json`
+* `design-intent.schema.json`
 * `hook-manifest.schema.json`
 * `instruction-frontmatter.schema.json`
-* `marketplace-manifest.schema.json`
-* `model-catalog.schema.json`
 * `prompt-frontmatter.schema.json`
-* `rai-state.schema.json`
-* `root-community-frontmatter.schema.json`
-* `security-state.schema.json`
 * `skill-frontmatter.schema.json`
-* `sssc-state.schema.json`
+
+Skill-owned domain schemas live with their owning skills under `plugins/`:
+
+* `adr-config.schema.json` and `adr-frontmatter.schema.json` in `plugins/planning/skills/architecture/assets/schemas/`
+* `rai-state.schema.json` in `plugins/trust-and-safety/skills/responsible-ai/assets/schemas/`
+* `security-state.schema.json` in `plugins/trust-and-safety/skills/security/assets/schemas/`
+* `sssc-state.schema.json` in `plugins/trust-and-safety/skills/supply-chain/assets/schemas/`
 
 ### Schema Mapping
 
@@ -1023,7 +890,6 @@ All linting scripts are integrated into GitHub Actions workflows:
 | Frontmatter Validation | `.github/workflows/frontmatter-validation.yml`     |
 | Link Language Check    | `.github/workflows/link-lang-check.yml`            |
 | Markdown Link Check    | `.github/workflows/markdown-link-check.yml`        |
-| ms.date Freshness      | `.github/workflows/msdate-freshness-check.yml`     |
 | Python Lint            | `.github/workflows/python-lint.yml`                |
 | Python Tests           | `.github/workflows/pytest-tests.yml`               |
 | Copyright Headers      | `.github/workflows/copyright-headers.yml`          |

@@ -33,7 +33,6 @@ function manifest(overrides: JsonObject = {}): JsonObject {
     description: 'HVE Core description',
     version: '1.2.3',
     agents: ['.github/agents/one.agent.md', '.github/agents/two.agent.md'],
-    commands: ['.github/commands/one.prompt.md'],
     rules: [],
     skills: ['.github/skills/one'],
     ...overrides,
@@ -43,6 +42,7 @@ function manifest(overrides: JsonObject = {}): JsonObject {
 function writeFixture(
   catalog: JsonObject,
   pluginManifest: JsonObject | null = manifest(),
+  additional: Record<string, JsonObject> = {},
 ): string {
   const root = path.join(fixtureRoot, `fixture-${(fixtureIndex += 1)}`);
   const pluginLocatorDirectory = path.join(root, '.github', 'plugin');
@@ -56,6 +56,10 @@ function writeFixture(
       'utf-8',
     );
   }
+  for (const [source, content] of Object.entries(additional)) {
+    fs.mkdirSync(path.join(root, source), { recursive: true });
+    fs.writeFileSync(path.join(root, source, 'plugin.json'), JSON.stringify(content));
+  }
   return pluginLocatorPath;
 }
 
@@ -64,20 +68,29 @@ function catalog(plugins: unknown, version = '1.2.3'): JsonObject {
 }
 
 describe('loadPackageCards plugin manifest resolution', () => {
-  it('builds one stable card from the resolved plugin manifest', () => {
+  it('builds one card from the resolved plugin manifest', () => {
     expect(loadPackageCards(writeFixture(catalog([locator()])))).toEqual([{
       name: 'hve-core',
       title: 'HVE Core',
       description: 'HVE Core description',
-      artifacts: 4,
       contents: [
-        { kind: 'agents', label: 'Agents', count: 2, href: '/docs/reference/agents' },
-        { kind: 'prompts', label: 'Prompts', count: 1, href: '/docs/reference/prompts' },
-        { kind: 'skills', label: 'Skills', count: 1, href: '/docs/reference/skills' },
+        { kind: 'agents', label: 'Agents', href: '/docs/reference/agents' },
+        { kind: 'skills', label: 'Skills', href: '/docs/reference/skills' },
       ],
-      maturity: 'Stable',
       href: '/docs/plugins/hve-core',
     }]);
+  });
+
+  it('reads each source in catalog order, even when the All plugin is last', () => {
+    const extra = locator({ name: 'focus', source: './fixture/subdir' });
+    const file = writeFixture(catalog([extra, locator()]), manifest(), {
+      'fixture/subdir': manifest({ name: 'focus', description: 'Subset', agents: [], skills: ['one'] }),
+    });
+    expect(loadPackageCards(file).map(({ name, title, description }) =>
+      [name, title, description])).toEqual([
+      ['focus', 'focus', 'Subset'],
+      ['hve-core', 'HVE Core', 'HVE Core description'],
+    ]);
   });
 });
 
@@ -87,13 +100,18 @@ describe('loadPackageCards failures', () => {
     expect(() => loadPackageCards(file)).toThrow('plugins must be an array');
   });
 
-  it('requires exactly one locator', () => {
+  it('rejects an empty catalog', () => {
     expect(() => loadPackageCards(writeFixture(catalog([])))).toThrow(
-      'must contain exactly one plugin locator',
+      'must contain at least one plugin locator',
     );
-    expect(() => loadPackageCards(writeFixture(catalog([locator(), locator()])))).toThrow(
-      'must contain exactly one plugin locator',
-    );
+  });
+
+  it.each([
+    locator({ name: 'different', source: './' }),
+    locator({ name: 'HVE-CORE', source: 'other' }),
+  ])('rejects a repeated name or source', (extra) => {
+    const file = writeFixture(catalog([locator(), extra]), manifest(), { other: manifest({ name: 'HVE-CORE' }) });
+    expect(() => loadPackageCards(file)).toThrow('duplicate plugin name or source');
   });
 
   it('rejects a non-object locator', () => {
@@ -113,6 +131,14 @@ describe('loadPackageCards failures', () => {
   it('rejects a missing plugin manifest', () => {
     const file = writeFixture(catalog([locator()]), null);
     expect(() => loadPackageCards(file)).toThrow('plugin manifest not found');
+  });
+
+  it('does not follow a linked manifest outside its source', () => {
+    const file = writeFixture(catalog([locator(), locator({ name: 'focus', source: 'linked' })]));
+    const root = path.resolve(path.dirname(file), '../..');
+    fs.mkdirSync(path.join(root, 'linked'));
+    fs.symlinkSync(path.join(root, 'plugin.json'), path.join(root, 'linked/plugin.json'));
+    expect(() => loadPackageCards(file)).toThrow('manifest path contains a symbolic link');
   });
 
   it('rejects locator and manifest name drift', () => {

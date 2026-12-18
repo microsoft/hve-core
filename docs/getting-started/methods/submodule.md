@@ -1,35 +1,21 @@
----
-title: Git Submodule Installation
-description: Set up HVE Core as a git submodule for version-controlled team consumption
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-11-10
-ms.topic: how-to
-keywords:
-  - git submodule
-  - installation
-  - github copilot
-  - version control
-  - teams
-estimated_reading_time: 8
----
+# Git Submodule Installation
 
 A git submodule pins HVE Core to one commit for your whole team. Every team member gets the same version, and updates are explicit commits. A committed `.github/copilot/settings.json` file points Copilot at the agents, skills, and instructions inside the submodule.
 
 ## When to Use This Method
 
-✅ **Use this when:**
+Use this method when:
 
-* Your team needs reproducible setups (same version for everyone)
-* You want to pin HVE Core to a specific version
+* Your team needs reproducible setups pinned to one commit
+* You want to pin HVE Core to a specific commit or tag in Git
 * Updates should be deliberate, reviewed commits
-* HVE Core dependency should be tracked in version control
+* HVE Core should be tracked in version control
 
-❌ **Consider alternatives when:**
+Consider alternatives when:
 
-* Your team doesn't need a pinned version → [Plugin as a Team Default](#plugin-as-a-team-default)
-* You want automatic updates → [Multi-Root Workspace](multi-root.md)
-* You're a solo developer without version pinning needs → [Multi-Root Workspace](multi-root.md)
+* Your team does not need a pinned version: [Plugin as a Team Default](#plugin-as-a-team-default)
+* You want to pull updates on your own schedule from a fork: [Multi-Root Workspace](multi-root)
+* You work solo without version pinning: [Copilot Plugin](cli-plugins)
 
 ## How It Works
 
@@ -43,17 +29,14 @@ your-project/
 ├── .gitmodules            ← Defines submodule URL
 └── lib/
     └── hve-core/          ← Submodule (points to specific commit)
-        └── .github/
-            ├── agents/
-            ├── instructions/
-            └── skills/
+        └── plugins/       ← Focused plugin roots (base, delivery, planning, trust-and-safety, experimentation)
 ```
 
 ## Quick Start
 
-If your team doesn't need a pinned version, use the `hve-core` plugin instead: commit the [plugin defaults](#plugin-as-a-team-default), or have each person install it as described in [Install the Plugin](../install#install-the-plugin).
+If your team does not need a pinned version, use the `hve-core` plugin instead: commit the [plugin defaults](#plugin-as-a-team-default), or have each person install it as described in [Install the Plugin](../install#install-the-plugin).
 
-For guided installation-method selection, MCP configuration, or copying HVE Core into your project, ask an agent to use the included `hve-core-installer` skill. Use the manual steps below to set up the submodule.
+For guided installation-method selection, MCP configuration, or copying HVE Core into your project, invoke `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code). Use the manual steps below to set up the submodule.
 
 ## Manual Setup
 
@@ -76,15 +59,18 @@ This creates a `.gitmodules` file:
 
 ### Step 2: Declare the Submodule Folders
 
-Create `.github/copilot/settings.json` at your project root and list the submodule's agent, skill, and instruction folders:
+Create `.github/copilot/settings.json` at your project root and list the submodule's skill and instruction folders:
 
 ```json
 {
-  "agentDirectories": ["lib/hve-core/.github/agents"],
-  "skillDirectories": ["lib/hve-core/.github/skills"],
-  "instructionDirectories": ["lib/hve-core/.github/instructions"]
+  "skillDirectories": ["lib/hve-core/plugins/base/skills"],
+  "instructionDirectories": ["lib/hve-core/plugins/base/instructions"]
 }
 ```
+
+This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) also include `"agentDirectories": ["lib/hve-core/plugins/<topic>/agents"]`.
+
+For all topics, load the root plugin instead of listing the conventional directories, because those directories alone no longer contain every workflow. A declared instruction folder does not prove that the client automatically applies its scoped rules.
 
 Commit the file so the settings apply to everyone who opens the repository. Your project's own `.github/agents`, `.github/skills`, and `.github/instructions` folders need no entries, because Copilot discovers them without settings.
 
@@ -204,33 +190,32 @@ After setup, verify HVE Core is working:
 1. Check that `lib/hve-core/` contains the HVE Core repository.
 2. Make sure the workspace folder is trusted, then run **Developer: Reload Window** from the Command Palette.
 3. Open Copilot Chat (`Ctrl+Alt+I`) in a session that uses the Copilot harness, which is the default.
-4. Open the agent picker and confirm `RPI Agent` is listed.
-5. Type `/` and confirm HVE Core skills appear, such as `/rpi-research` or `/hve-core:rpi-research`.
+4. Type `/` and confirm HVE Core skills appear, such as `/rpi` or `/hve-core:rpi` and `/code-review`.
 
 ## Troubleshooting
 
 ### Submodule folder is empty
 
-The submodule wasn't initialized:
+The submodule was not initialized:
 
 ```bash
 git submodule update --init --recursive
 ```
 
-### Agents not appearing
+### Skills not appearing
 
 * Verify the paths in `.github/copilot/settings.json` match the submodule location and are literal relative paths inside the checkout
 * Make sure the workspace folder is trusted, because declared folders load only in a trusted workspace folder
 * Reload the window with `Ctrl+Shift+P` → "Developer: Reload Window"
-* Confirm submodule content exists with `ls lib/hve-core/.github/agents/`
+* Confirm submodule content exists with `ls lib/hve-core/plugins/base/skills/`
 
 ### Agents appear more than once
 
-HVE Core is arriving through more than one route, and Copilot doesn't remove copies that arrive by different routes. Keep one route. If the team keeps the folder entries from Step 2, delete any plugin defaults from the same file, and have each person remove the `hve-core` plugin or the VS Code extension if they installed one.
+HVE Core is arriving through more than one route, and Copilot does not remove copies that arrive by different routes. Keep one route. If the team keeps the folder entries from Step 2, delete any plugin defaults from the same file, and have each person remove the `hve-core` plugin or the VS Code extension if they installed one.
 
 ### Path-specific instructions don't apply
 
-Copilot inlines instructions without `applyTo` from declared folders, but loading of path-specific instructions from those folders isn't confirmed. When your team needs them, replace the Step 2 entries with the [plugin as a team default](#plugin-as-a-team-default) or a plugin installed from the `lib/hve-core` folder.
+Copilot inlines instructions without `applyTo` from declared folders, but loading of path-specific instructions from those folders is not confirmed. When your team needs them, replace the Step 2 entries with the [plugin as a team default](#plugin-as-a-team-default) or a plugin installed from the `lib/hve-core` folder.
 
 ### "Detached HEAD" warning in submodule
 
@@ -255,7 +240,7 @@ git commit
 
 ## Plugin as a Team Default
 
-If your team doesn't need a pinned version, skip the submodule. Commit plugin defaults in `.github/copilot/settings.json` instead, and the Copilot harness offers the `hve-core` plugin to everyone who opens the repository:
+If your team does not need a pinned version, skip the submodule. Commit plugin defaults in `.github/copilot/settings.json` instead, and the Copilot harness offers the `hve-core` plugin to everyone who opens the repository:
 
 ```json
 {
@@ -273,11 +258,13 @@ If your team doesn't need a pinned version, skip the submodule. Commit plugin de
 }
 ```
 
-The plugin carries the full set, including path-specific instructions. Its registration tracks `main`, and each person applies updates with **Check for and Apply Updates** on the **Plugins** page, so you give up the shared pinned version a submodule provides. The marketplace key must match the marketplace name, `hve-core`. Each person can turn optional plugins off on the **Plugins** page, and enterprise-managed settings take precedence over these defaults.
+The plugin carries the full set, including path-specific instructions. This configuration defaults to `main`, and each person applies updates with **Check for and Apply Updates** on the **Plugins** page (or `copilot plugin marketplace update hve-core` and `copilot plugin update hve-core@hve-core` in Copilot CLI), trading away the shared commit pin a submodule provides.
 
-Don't combine these keys with the folder entries from Step 2. With both in the file, HVE Core arrives through two routes, and Copilot lists each agent more than once.
+The marketplace key must match the marketplace name, `hve-core`. Each person can turn optional plugins off on the **Plugins** page, and enterprise-managed settings take precedence over these defaults.
 
-To check the plugin, run **Developer: Reload Window**, confirm `RPI Agent` appears in the agent picker, and type `/` to find its skills. Plugin skills carry the plugin name as a prefix, so the Research skill appears as `/hve-core:rpi-research`.
+Do not combine these keys with the folder entries from Step 2. With both in the file, HVE Core arrives through multiple routes, and Copilot lists each skill and subagent more than once.
+
+To check the plugin, run **Developer: Reload Window**, open Copilot Chat, and type `/` to find its skills. Plugin skills carry the plugin name as a prefix, so `/rpi` appears as `/hve-core:rpi` (or `/hve-base:rpi` for focused `hve-base`).
 
 ## Comparison with Other Methods
 
@@ -291,9 +278,9 @@ To check the plugin, run **Developer: Reload Window**, confirm `RPI Agent` appea
 
 ## Next Steps
 
-* [Your First Workflow](../first-workflow.md) - Try HVE Core with a real task
-* [RPI Workflow](../../rpi/) - Research, Plan, Implement, Review methodology
-* [Back to Installation Guide](../install.md) - Compare other methods
+* [Your First Workflow](../first-workflow): Try HVE Core with a real task
+* [RPI Workflow](../../rpi/): Research, Plan, Implement, Review methodology
+* [Back to Installation Guide](../install): Compare other methods
 
 ---
 

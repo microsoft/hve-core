@@ -21,6 +21,15 @@ on:
         description: "Canonical release tag bound to the caller event"
         required: true
         type: string
+      recovery-mode:
+        description: "Authorize an exact post-tag recovery dispatch from main instead of the original tag push"
+        required: false
+        default: false
+        type: boolean
+    secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        description: "Private key for the Release App installation on microsoft/hve-core"
+        required: true
 
 concurrency:
   group: extension-provenance-signer-${{ inputs.release-tag }}
@@ -41,11 +50,14 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: 2646666
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           owner: microsoft
           repositories: hve-core
-          permission-contents: read
+          # GitHub requires push access through contents: write to list draft releases.
+          # This checkout-free job uses only gh api GET calls. The package job retains
+          # contents: read with no App token or publication rights.
+          permission-contents: write
 
       - name: Authenticate release principal and governance
         shell: bash
@@ -57,7 +69,9 @@ jobs:
           EVENT_REF_NAME: ${{ github.ref_name }}
           EVENT_REF_TYPE: ${{ github.ref_type }}
           EVENT_SHA: ${{ github.sha }}
+          CALLER_WORKFLOW_REF: ${{ github.workflow_ref }}
           INPUT_CHANNEL: ${{ inputs.channel }}
+          INPUT_RECOVERY_MODE: ${{ inputs.recovery-mode }}
           INPUT_RELEASE_TAG: ${{ inputs.release-tag }}
           INPUT_SOURCE_REF: ${{ inputs.source-ref }}
           INPUT_VERSION: ${{ inputs.version }}
@@ -74,34 +88,88 @@ jobs:
           readonly CREATION_RULESET='release-tags-creation-by-release-app'
           readonly IMMUTABLE_RULESET='release-tags-immutable'
 
-          if [ "$REPOSITORY" != "$EXPECTED_REPOSITORY" ] || [ "$EVENT_NAME" != 'push' ] \
-            || [ "$EVENT_REF_TYPE" != 'tag' ] || [ "$EVENT_REF" != "refs/tags/$EVENT_REF_NAME" ]; then
-            echo '::error::Signer requires the canonical repository release-tag push context'
+          if [ "$REPOSITORY" != "$EXPECTED_REPOSITORY" ]; then
+            echo '::error::Signer requires the canonical repository'
             exit 1
           fi
-          if [ "$EVENT_ACTOR" != "$EXPECTED_ACTOR" ] || [ "$EVENT_ACTOR_ID" != "$EXPECTED_ACTOR_ID" ]; then
-            echo '::error::Release tag push was not created by the expected Release App principal'
+          if [ "$INPUT_RECOVERY_MODE" != 'true' ] && [ "$INPUT_RECOVERY_MODE" != 'false' ]; then
+            echo '::error::recovery-mode must be true or false'
             exit 1
+          fi
+          if [ "$INPUT_RECOVERY_MODE" = 'false' ]; then
+            if [ "$EVENT_NAME" != 'push' ] || [ "$EVENT_REF_TYPE" != 'tag' ] \
+              || [ "$EVENT_REF" != "refs/tags/$EVENT_REF_NAME" ]; then
+              echo '::error::Signer requires the canonical repository release-tag push context'
+              exit 1
+            fi
+            if [ "$EVENT_ACTOR" != "$EXPECTED_ACTOR" ] || [ "$EVENT_ACTOR_ID" != "$EXPECTED_ACTOR_ID" ]; then
+              echo '::error::Release tag push was not created by the expected Release App principal'
+              exit 1
+            fi
+            SOURCE_TAG="$EVENT_REF_NAME"
+            SOURCE_SHA="$EVENT_SHA"
+            EXPECTED_CALLER_REF="$REPOSITORY/.github/workflows/release-vsix-publish.yml@refs/tags/$SOURCE_TAG"
+          else
+            if [ "$EVENT_NAME" != 'workflow_dispatch' ] || [ "$EVENT_REF_TYPE" != 'branch' ] \
+              || [ "$EVENT_REF" != 'refs/heads/main' ]; then
+              echo '::error::Recovery signer requires workflow_dispatch from refs/heads/main'
+              exit 1
+            fi
+            SOURCE_TAG="$INPUT_RELEASE_TAG"
+            SOURCE_SHA="$INPUT_SOURCE_REF"
+            EXPECTED_CALLER_REF="$REPOSITORY/.github/workflows/release-vsix-publish.yml@refs/heads/main"
+            if ! printf '%s' "$SOURCE_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+              echo '::error::Recovery source-ref must be a full lowercase commit SHA'
+              exit 1
+            fi
           fi
           if [ "$RELEASE_APP_SLUG" != "$EXPECTED_APP_SLUG" ]; then
             echo '::error::Authenticated Release App slug does not match the frozen signer identity'
             exit 1
           fi
-          if [[ "$EVENT_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+          if [ "$CALLER_WORKFLOW_REF" != "$EXPECTED_CALLER_REF" ]; then
+            echo '::error::Signer caller workflow ref does not match the accepted release producer identity'
+            exit 1
+          fi
+          if [[ "$SOURCE_TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             DERIVED_CHANNEL='Stable'
             DERIVED_VERSION=${BASH_REMATCH[1]}
-          elif [[ "$EVENT_REF_NAME" =~ ^prerelease-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+          elif [[ "$SOURCE_TAG" =~ ^prerelease-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             DERIVED_CHANNEL='PreRelease'
             DERIVED_VERSION=${BASH_REMATCH[1]}
           else
             echo '::error::Release tag does not use the canonical channel grammar'
             exit 1
           fi
-          if [[ ! "$EVENT_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$INPUT_SOURCE_REF" != "$EVENT_SHA" ] \
-            || [ "$INPUT_RELEASE_TAG" != "$EVENT_REF_NAME" ] || [ "$INPUT_CHANNEL" != "$DERIVED_CHANNEL" ] \
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$INPUT_SOURCE_REF" != "$SOURCE_SHA" ] \
+            || [ "$INPUT_RELEASE_TAG" != "$SOURCE_TAG" ] || [ "$INPUT_CHANNEL" != "$DERIVED_CHANNEL" ] \
             || [ "$INPUT_VERSION" != "$DERIVED_VERSION" ]; then
             echo '::error::Caller inputs do not match the immutable release event identity'
             exit 1
+          fi
+
+          if [ "$INPUT_RECOVERY_MODE" = 'true' ]; then
+            TAG_OBJECT=$(gh api "/repos/$REPOSITORY/git/ref/tags/$SOURCE_TAG" \
+              --jq '.object.type + " " + .object.sha')
+            OBJECT_TYPE=${TAG_OBJECT%% *}
+            OBJECT_SHA=${TAG_OBJECT##* }
+            for _ in $(seq 1 8); do
+              if [ "$OBJECT_TYPE" = 'commit' ]; then
+                break
+              fi
+              if [ "$OBJECT_TYPE" != 'tag' ] || ! printf '%s' "$OBJECT_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+                echo "::error::Recovery tag $SOURCE_TAG does not resolve to a commit"
+                exit 1
+              fi
+              TAG_OBJECT=$(gh api "/repos/$REPOSITORY/git/tags/$OBJECT_SHA" \
+                --jq '.object.type + " " + .object.sha')
+              OBJECT_TYPE=${TAG_OBJECT%% *}
+              OBJECT_SHA=${TAG_OBJECT##* }
+            done
+            if [ "$OBJECT_TYPE" != 'commit' ] || [ "$OBJECT_SHA" != "$SOURCE_SHA" ]; then
+              echo "::error::Recovery tag $SOURCE_TAG does not resolve to source $SOURCE_SHA"
+              exit 1
+            fi
           fi
 
           APP_FILE="$RUNNER_TEMP/release-app.json"
@@ -125,11 +193,15 @@ jobs:
             exit 1
           fi
           jq '[.[][]]' "$RELEASE_PAGES" > "$RELEASE_LIST"
-          if ! jq -e --arg tag "$EVENT_REF_NAME" --arg sha "$EVENT_SHA" --arg channel "$DERIVED_CHANNEL" '
+          if ! jq -e --arg tag "$SOURCE_TAG" --arg sha "$SOURCE_SHA" --arg channel "$DERIVED_CHANNEL" \
+            --arg actor "$EXPECTED_ACTOR" --argjson actorId "$EXPECTED_ACTOR_ID" '
             [.[] | select(.tag_name == $tag)] as $matches
             | ($matches | length) == 1
             and $matches[0].target_commitish == $sha
             and $matches[0].draft == true
+            and $matches[0].author.login == $actor
+            and $matches[0].author.id == $actorId
+            and $matches[0].author.type == "Bot"
             and (($channel == "Stable" and $matches[0].prerelease == false)
               or ($channel == "PreRelease" and $matches[0].prerelease == true))
           ' "$RELEASE_LIST" >/dev/null; then
@@ -145,7 +217,7 @@ jobs:
           gh api "/repos/$REPOSITORY/git/ref/heads/$CHANNEL_BRANCH" > "$BRANCH_FILE"
           BRANCH_SHA=$(jq -er '.object.sha | select(type == "string" and test("^[0-9a-f]{40}$"))' "$BRANCH_FILE")
           COMPARE_FILE="$RUNNER_TEMP/channel-compare.json"
-          gh api "/repos/$REPOSITORY/compare/$EVENT_SHA...$BRANCH_SHA" > "$COMPARE_FILE"
+          gh api "/repos/$REPOSITORY/compare/$SOURCE_SHA...$BRANCH_SHA" > "$COMPARE_FILE"
           if ! jq -e '.status == "ahead" or .status == "identical"' "$COMPARE_FILE" >/dev/null; then
             echo "::error::Release commit is not contained in the expected $CHANNEL_BRANCH branch"
             exit 1
@@ -219,14 +291,16 @@ jobs:
         shell: bash
         env:
           EVENT_SHA: ${{ github.sha }}
+          INPUT_RECOVERY_MODE: ${{ inputs.recovery-mode }}
           INPUT_SOURCE_REF: ${{ inputs.source-ref }}
         run: |
           set -euo pipefail
+          INPUT_RECOVERY_MODE=${INPUT_RECOVERY_MODE:-false}
           if ! printf '%s' "$INPUT_SOURCE_REF" | grep -Eq '^[0-9a-f]{40}$'; then
             echo "::error::source-ref must be a full 40-character lowercase commit SHA"
             exit 1
           fi
-          if [ "$INPUT_SOURCE_REF" != "$EVENT_SHA" ]; then
+          if [ "$INPUT_RECOVERY_MODE" = 'false' ] && [ "$INPUT_SOURCE_REF" != "$EVENT_SHA" ]; then
             echo "::error::source-ref $INPUT_SOURCE_REF is not the packaging source commit $EVENT_SHA"
             exit 1
           fi
@@ -244,7 +318,62 @@ jobs:
           set -euo pipefail
           CHECKED_OUT_SOURCE=$(git rev-parse HEAD)
           if [ "$CHECKED_OUT_SOURCE" != "$EXPECTED_SOURCE" ]; then
-            echo "::error::Checked-out source $CHECKED_OUT_SOURCE does not match authorized event source $EXPECTED_SOURCE"
+            echo "::error::Checked-out source $CHECKED_OUT_SOURCE does not match trusted event source $EXPECTED_SOURCE"
+            exit 1
+          fi
+
+      # Packaging tools and checks come from the trusted event checkout. A normal tag
+      # push packages that same commit. A recovery dispatch packages an older release
+      # tag that may predate these tools, so they are staged before the source switch.
+      - name: Stage trusted packaging checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          TRUSTED_SCRIPTS="$RUNNER_TEMP/trusted-scripts"
+          rm -rf -- "$TRUSTED_SCRIPTS"
+          cp -R -- scripts "$TRUSTED_SCRIPTS"
+          echo "TRUSTED_SCRIPTS=$TRUSTED_SCRIPTS" >> "$GITHUB_ENV"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      # Packaging needs one npm package, pinned to the same version as the root devDependency.
+      # The publisher toolchain already pins that version, so packaging reuses it. Lifecycle
+      # scripts stay off, and npm reads only the committed lockfile.
+      - name: Install packaging toolchain
+        run: npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts
+
+      - name: Verify packaging toolchain digest
+        shell: bash
+        run: bash scripts/extension/publisher-toolchain-digest.sh scripts/extension/marketplace-publisher --expected scripts/extension/marketplace-publisher/toolchain.sha256
+
+      - name: Setup PowerShell modules
+        uses: $/.github/actions/setup-ps-modules
+        with:
+          enable-cache: 'false'
+
+      - name: Checkout authorized release source
+        shell: bash
+        env:
+          EVENT_SHA: ${{ github.sha }}
+          INPUT_RECOVERY_MODE: ${{ inputs.recovery-mode }}
+          INPUT_SOURCE_REF: ${{ inputs.source-ref }}
+        run: |
+          set -euo pipefail
+          if [ "$INPUT_RECOVERY_MODE" = 'false' ]; then
+            if [ "$INPUT_SOURCE_REF" != "$EVENT_SHA" ]; then
+              echo "::error::Normal package source $INPUT_SOURCE_REF does not match event commit $EVENT_SHA"
+              exit 1
+            fi
+          else
+            git fetch --no-tags --depth 1 origin "$INPUT_SOURCE_REF"
+            git checkout --detach "$INPUT_SOURCE_REF"
+          fi
+          CHECKED_OUT_SOURCE=$(git rev-parse HEAD)
+          if [ "$CHECKED_OUT_SOURCE" != "$INPUT_SOURCE_REF" ]; then
+            echo "::error::Authorized source $CHECKED_OUT_SOURCE does not match $INPUT_SOURCE_REF"
             exit 1
           fi
 
@@ -269,17 +398,6 @@ jobs:
             exit 1
           fi
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts=false
-
-      - name: Setup PowerShell modules
-        uses: $/.github/actions/setup-ps-modules
-
       - name: Prepare extension resources
         shell: pwsh
         run: ./scripts/extension/Prepare-Extension.ps1
@@ -290,8 +408,14 @@ jobs:
           INPUT_CHANNEL: ${{ inputs.channel }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          $Arguments = @{
-            Version = $env:INPUT_VERSION
+          $VscePath = Join-Path $env:GITHUB_WORKSPACE 'scripts/extension/marketplace-publisher/node_modules/.bin/vsce'
+          $Arguments = @{ Version = $env:INPUT_VERSION }
+          # Older release sources resolve vsce from PATH instead of accepting -VscePath.
+          if ((Get-Command ./scripts/extension/Package-Extension.ps1).Parameters.ContainsKey('VscePath')) {
+            $Arguments['VscePath'] = $VscePath
+          }
+          else {
+            $env:PATH = (Split-Path -Parent $VscePath) + [IO.Path]::PathSeparator + $env:PATH
           }
           if ($env:INPUT_CHANNEL -eq 'PreRelease') {
             $Arguments['PreRelease'] = $true
@@ -316,6 +440,22 @@ jobs:
           New-Item -Path './attestation-input' -ItemType Directory -Force | Out-Null
           "file=$VsixPath" >> $env:GITHUB_OUTPUT
           "name=$VsixName" >> $env:GITHUB_OUTPUT
+
+      - name: Verify packaged files match source
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ inputs.source-ref }}
+          VSIX_FILE: ${{ steps.vsix.outputs.file }}
+        run: |
+          $VscePath = Join-Path $env:GITHUB_WORKSPACE 'scripts/extension/marketplace-publisher/node_modules/.bin/vsce'
+          & (Join-Path $env:TRUSTED_SCRIPTS 'extension/Test-ExtensionArchiveMembership.ps1') `
+            -VsixPath $env:VSIX_FILE `
+            -RepoRoot $env:GITHUB_WORKSPACE `
+            -ExpectedCommitSha $env:SOURCE_SHA `
+            -ReleaseMode `
+            -VerifyGenerated `
+            -RequireChangelog `
+            -VscePath $VscePath
 
       - name: Generate per-VSIX SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
@@ -397,36 +537,60 @@ jobs:
           EVENT_REF_NAME: ${{ github.ref_name }}
           EVENT_REF_TYPE: ${{ github.ref_type }}
           EVENT_SHA: ${{ github.sha }}
+          CALLER_WORKFLOW_REF: ${{ github.workflow_ref }}
           INPUT_CHANNEL: ${{ inputs.channel }}
+          INPUT_RECOVERY_MODE: ${{ inputs.recovery-mode }}
           INPUT_RELEASE_TAG: ${{ inputs.release-tag }}
           INPUT_SOURCE_REF: ${{ inputs.source-ref }}
           INPUT_VERSION: ${{ inputs.version }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" != 'push' ] || [ "$EVENT_REF_TYPE" != 'tag' ] \
-            || [ "$EVENT_REF" != "refs/tags/$EVENT_REF_NAME" ]; then
-            echo '::error::Attestation requires a release-tag push context'
+          if [ "$INPUT_RECOVERY_MODE" = 'false' ]; then
+            if [ "$EVENT_NAME" != 'push' ] || [ "$EVENT_REF_TYPE" != 'tag' ] \
+              || [ "$EVENT_REF" != "refs/tags/$EVENT_REF_NAME" ]; then
+              echo '::error::Attestation requires a release-tag push context'
+              exit 1
+            fi
+            SOURCE_TAG="$EVENT_REF_NAME"
+            SOURCE_SHA="$EVENT_SHA"
+            EXPECTED_CALLER_REF="$REPOSITORY/.github/workflows/release-vsix-publish.yml@refs/tags/$SOURCE_TAG"
+          elif [ "$INPUT_RECOVERY_MODE" = 'true' ]; then
+            if [ "$EVENT_NAME" != 'workflow_dispatch' ] || [ "$EVENT_REF_TYPE" != 'branch' ] \
+              || [ "$EVENT_REF" != 'refs/heads/main' ]; then
+              echo '::error::Recovery attestation requires workflow_dispatch from refs/heads/main'
+              exit 1
+            fi
+            SOURCE_TAG="$INPUT_RELEASE_TAG"
+            SOURCE_SHA="$INPUT_SOURCE_REF"
+            EXPECTED_CALLER_REF="$REPOSITORY/.github/workflows/release-vsix-publish.yml@refs/heads/main"
+          else
+            echo '::error::recovery-mode must be true or false'
             exit 1
           fi
-          if [[ "$EVENT_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+          if [[ "$SOURCE_TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             DERIVED_CHANNEL='Stable'
             DERIVED_VERSION=${BASH_REMATCH[1]}
-          elif [[ "$EVENT_REF_NAME" =~ ^prerelease-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+          elif [[ "$SOURCE_TAG" =~ ^prerelease-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             DERIVED_CHANNEL='PreRelease'
             DERIVED_VERSION=${BASH_REMATCH[1]}
           else
             echo '::error::Attestation tag does not use the canonical channel grammar'
             exit 1
           fi
-          if [[ ! "$EVENT_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$INPUT_SOURCE_REF" != "$EVENT_SHA" ] \
-            || [ "$INPUT_RELEASE_TAG" != "$EVENT_REF_NAME" ] || [ "$INPUT_CHANNEL" != "$DERIVED_CHANNEL" ] \
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$INPUT_SOURCE_REF" != "$SOURCE_SHA" ] \
+            || [ "$INPUT_RELEASE_TAG" != "$SOURCE_TAG" ] || [ "$INPUT_CHANNEL" != "$DERIVED_CHANNEL" ] \
             || [ "$INPUT_VERSION" != "$DERIVED_VERSION" ]; then
             echo '::error::Attestation inputs do not match the immutable release event identity'
             exit 1
           fi
+          if [ "$CALLER_WORKFLOW_REF" != "$EXPECTED_CALLER_REF" ]; then
+            echo '::error::Attestation caller workflow ref does not match the accepted release producer identity'
+            exit 1
+          fi
           {
-            echo "source-sha=$EVENT_SHA"
-            echo "release-tag=$EVENT_REF_NAME"
+            echo "source-sha=$SOURCE_SHA"
+            echo "release-tag=$SOURCE_TAG"
             echo "channel=$DERIVED_CHANNEL"
             echo "version=$DERIVED_VERSION"
             echo "vsix-name=hve-core-$DERIVED_VERSION.vsix"
@@ -490,9 +654,100 @@ jobs:
 
       - name: Attest build provenance
         id: attest
+        if: ${{ !inputs.recovery-mode }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: input/${{ steps.policy.outputs.vsix-name }}
+
+      - name: Generate recovery build provenance predicate
+        if: ${{ inputs.recovery-mode }}
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_RUN_ID: ${{ github.run_id }}
+          EVENT_RUN_ATTEMPT: ${{ github.run_attempt }}
+          EVENT_SHA: ${{ github.sha }}
+          RELEASE_TAG: ${{ steps.policy.outputs.release-tag }}
+          REPOSITORY: ${{ github.repository }}
+          REPOSITORY_ID: ${{ github.repository_id }}
+          REPOSITORY_OWNER_ID: ${{ github.repository_owner_id }}
+          SERVER_URL: ${{ github.server_url }}
+          SIGNER_SHA: ${{ job.workflow_sha }}
+          SIGNER_REF: ${{ job.workflow_ref }}
+          SOURCE_SHA: ${{ steps.policy.outputs.source-sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != 'workflow_dispatch' ] || [ "$EVENT_REF" != 'refs/heads/main' ]; then
+            echo '::error::Recovery predicate requires workflow_dispatch from refs/heads/main'
+            exit 1
+          fi
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || [[ ! "$SIGNER_SHA" =~ ^[0-9a-f]{40}$ ]] \
+            || [[ ! "$EVENT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::Recovery predicate requires full source, caller, and signer commit SHAs'
+            exit 1
+          fi
+          if [ "$SIGNER_REF" != "$REPOSITORY/.github/workflows/extension-provenance-signer.yml@$SIGNER_SHA" ]; then
+            echo '::error::Recovery signer ref does not match its immutable job workflow SHA'
+            exit 1
+          fi
+          # GitHub requires the first resolved dependency to match the certificate source
+          # (main at the caller commit); the release tag commit is bound as the second.
+          jq -n \
+            --arg repo "$REPOSITORY" --arg server "$SERVER_URL" \
+            --arg eventName "$EVENT_NAME" --arg eventRef "$EVENT_REF" \
+            --arg eventSha "$EVENT_SHA" --arg sourceSha "$SOURCE_SHA" \
+            --arg releaseTag "$RELEASE_TAG" --arg signerSha "$SIGNER_SHA" \
+            --arg repositoryId "$REPOSITORY_ID" --arg ownerId "$REPOSITORY_OWNER_ID" \
+            --arg runId "$EVENT_RUN_ID" --arg runAttempt "$EVENT_RUN_ATTEMPT" '
+              {
+                buildDefinition: {
+                  buildType: "https://actions.github.io/buildtypes/workflow/v1",
+                  externalParameters: {
+                    workflow: {
+                      ref: $eventRef,
+                      repository: "\($server)/\($repo)",
+                      path: ".github/workflows/release-vsix-publish.yml"
+                    }
+                  },
+                  internalParameters: {
+                    github: {
+                      event_name: $eventName,
+                      repository_id: $repositoryId,
+                      repository_owner_id: $ownerId,
+                      runner_environment: "github-hosted"
+                    }
+                  },
+                  resolvedDependencies: [
+                    {
+                      uri: "git+\($server)/\($repo)@\($eventRef)",
+                      digest: {gitCommit: $eventSha}
+                    },
+                    {
+                      uri: "git+\($server)/\($repo)@refs/tags/\($releaseTag)",
+                      digest: {gitCommit: $sourceSha}
+                    }
+                  ]
+                },
+                runDetails: {
+                  builder: {
+                    id: "\($server)/\($repo)/.github/workflows/extension-provenance-signer.yml@\($signerSha)"
+                  },
+                  metadata: {
+                    invocationId: "\($server)/\($repo)/actions/runs/\($runId)/attempts/\($runAttempt)"
+                  }
+                }
+              }
+            ' > recovery-provenance-predicate.json
+
+      - name: Attest recovery build provenance
+        id: attest-recovery
+        if: ${{ inputs.recovery-mode }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: input/${{ steps.policy.outputs.vsix-name }}
+          predicate-type: https://slsa.dev/provenance/v1
+          predicate-path: recovery-provenance-predicate.json
 
       - name: Attest SBOM
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -506,10 +761,29 @@ jobs:
           subject-path: input/${{ steps.policy.outputs.vsix-name }}
           sbom-path: input/dependencies.spdx.json
 
+      - name: Select provenance bundle
+        id: provenance
+        shell: bash
+        env:
+          NORMAL_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          RECOVERY_BUNDLE: ${{ steps.attest-recovery.outputs.bundle-path }}
+          RECOVERY_MODE: ${{ inputs.recovery-mode }}
+        run: |
+          set -euo pipefail
+          BUNDLE_PATH="$NORMAL_BUNDLE"
+          if [ "$RECOVERY_MODE" = 'true' ]; then
+            BUNDLE_PATH="$RECOVERY_BUNDLE"
+          fi
+          if [ -z "$BUNDLE_PATH" ] || [ ! -f "$BUNDLE_PATH" ]; then
+            echo '::error::Selected provenance bundle is missing'
+            exit 1
+          fi
+          echo "bundle-path=$BUNDLE_PATH" >> "$GITHUB_OUTPUT"
+
       - name: Export fixed provenance sidecars
         shell: bash
         env:
-          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+          BUNDLE_PATH: ${{ steps.provenance.outputs.bundle-path }}
           VSIX_NAME: ${{ steps.policy.outputs.vsix-name }}
         run: |
           set -euo pipefail

@@ -1,0 +1,71 @@
+# Vally 0.23.0 appendable authored-stimulus example for hve-builder (mode=conformance-tests)
+#
+# This example uses the appendable `category: behavior-conformance` route so copying it
+# into a routed spec under evals/specs/ never duplicates a baseline catalog route pair.
+# Always stage every fixture file referenced by the prompt or graders under
+# agent_environment.files using spec-relative paths, and compute prompt_sha256 over the
+# complete synthesized prompt (turns joined by two newlines) after NFC normalization,
+# lowercasing, whitespace collapse, and trimming.
+#
+# Field reference:
+# * name: unique kebab-case identifier per stimulus across the suite.
+# * prompt: block scalar holding the literal user prompt. Keep natural prompts free of
+#   leading slash commands or explicit skill-name hints.
+# * agent_environment.skills: spec-relative directory strings (no {src, dest} objects).
+# * agent_environment.files: { src, dest } mappings resolved relative to the spec directory.
+# * tags: string values only. Appendable cases declare category: behavior-conformance,
+#   kind, target_artifact, owner, advisory: "true", and prompt_sha256.
+# * graders: plural array of Vally 0.23.0 grader blocks with file-unique slug names.
+#   Graders are must-pass by default. Set must_pass: false on advisory checks.
+#   Do not set deprecated scoring.threshold or scoring.weights.
+
+stimuli:
+  - name: example-authored-review-behavior
+    prompt: |
+      Inspect src/cart.mjs for pricing calculation defects and report findings without editing files.
+    agent_environment:
+      skills:
+        - ../../plugins/base/skills/code-review
+        - ../../plugins/base/skills/rpi
+      files:
+        - src: ../fixtures/sample-app/cart.mjs
+          dest: src/cart.mjs
+    tags:
+      category: behavior-conformance
+      kind: skill
+      target_artifact: plugins/base/skills/code-review/SKILL.md
+      owner: hve-base
+      advisory: "true"
+      prompt_sha256: "<sha256-of-nfc-lowercased-collapsed-prompt>"
+    graders:
+      - type: completed
+        name: example-authored-completed
+      - type: skill-invocation
+        name: example-authored-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - code-review
+      - type: skill-invocation
+        name: example-authored-no-competitor
+        config:
+          disallowed:
+            - rpi
+      - type: diff-empty
+        name: example-authored-readonly
+      - type: output-matches
+        name: example-authored-finding
+        config:
+          pattern: "(?i)\\b(?:adds?|added|adding)\\s+(?:the\\s+)?discount\\b"
+      - type: error-count
+        name: example-authored-errors
+        config:
+          max: 0
+      - type: tool-calls
+        name: example-authored-reads-target
+        must_pass: false
+        config:
+          required:
+            - name: "^view$"
+              path: "src/cart\\.mjs$"

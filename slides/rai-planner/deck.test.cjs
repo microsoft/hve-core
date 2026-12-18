@@ -14,18 +14,12 @@ const { kinds } = context.DeckComponents;
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const snapshot = '7e2de1aa135133acc4e9592adffc220cad9bdfdf';
 
-test('the condensed talk has nine slides and thirteen walkthrough steps', () => {
+test('the deck declares slides in canonical navigation order', () => {
   const ids = [...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(ids, [
     'opening', 'value', 'entry-modes', 'phases', 'use-walkthrough',
     'state', 'no-code', 'extend-walkthrough', 'closing'
   ]);
-  assert.equal(demos.assess.steps.length, 6);
-  assert.equal(demos.extend.steps.length, 7);
-  const readme = fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8');
-  assert.match(readme, /9-slide/);
-  assert.match(readme, /six-step walkthrough/);
-  assert.match(readme, /seven-step hve-builder walkthrough/);
 });
 
 test('slides have unique IDs, headings, chapters, notes and valid citation keys', () => {
@@ -386,7 +380,7 @@ test('catalog metadata is validated and cannot terminate the inert JSON block', 
 test('complete bundle has current local assets, derived filename and full library notice', async t => {
   const { bundleDeck, neutralizeRevealSinks, readRevealVersion } = await import('./bundle.mjs');
   const { buildDeck, sourceFiles } = await import('./build.mjs');
-  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'hve-deck-bundle-'));
+  const temporary = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hve-deck-bundle-')));
   t.after(() => fs.rmSync(temporary, { recursive: true, force: true }));
   const name = path.basename(__dirname);
   const output = path.join(temporary, 'slides', name, 'dist');

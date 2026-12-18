@@ -1,15 +1,4 @@
----
-title: 'Contributing Agents to HVE Core'
-description: 'Requirements and standards for contributing GitHub Copilot agent files to hve-core'
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-11-17
-ms.topic: how-to
-keywords:
-  - contributing
-  - custom agents
-  - standards
----
+# Contributing Agents to HVE Core
 
 This guide defines the requirements, standards, and best practices for contributing GitHub Copilot agent files (`.agent.md`) to the hve-core library. HVE Core agents target the Copilot agent harness, the Copilot SDK runtime that VS Code uses by default and that also runs Copilot CLI.
 
@@ -40,7 +29,7 @@ The following agent types will likely be **rejected or closed automatically** be
 Agents that search for, gather, or discover information.
 
 * ❌ Reason: Existing agents already handle research and discovery workflows
-* ✅ Alternative: Use existing research-focused agents in `.github/agents/`
+* ✅ Alternative: Use existing research-focused workflows under `plugins/` (such as `plugins/base/skills/rpi/`)
 
 #### Indexing or Referencing Agents
 
@@ -55,7 +44,7 @@ Agents that catalog, index, or create references to existing projects.
 Agents that plan work, break down tasks, or organize backlog items.
 
 * ❌ Reason: Existing agents already handle work planning and task organization
-* ✅ Alternative: Use existing planning-focused agents in `.github/agents/`
+* ✅ Alternative: Use existing planning-focused workflows under `plugins/planning/` and `plugins/delivery/`
 
 #### Implementation Agents
 
@@ -78,7 +67,7 @@ These agent types are rejected because:
 When planning to submit an agent that falls into these categories:
 
 1. Question necessity: does your use case truly require a new agent, or can existing agents meet your needs?
-2. Review existing agents: examine `.github/agents/` to identify agents that already serve your purpose
+2. Review existing artifacts: examine `plugins/` and `.github/agents/` to identify agents or skills that already serve your purpose
 3. Check tool integration: verify whether the VS Code GitHub Copilot tools or MCP tools you need are already used by existing agents
 4. Consider enhancement over creation: if existing agents don't fully meet your requirements, evaluate whether your changes are generic enough to benefit all users and valuable enough to justify modifying the existing agent
 5. Propose enhancements: submit a PR to enhance an existing agent rather than creating a duplicate
@@ -95,60 +84,33 @@ Focus on agents that:
 | Cannot be merged     | Represent functionality too specialized or divergent to integrate into existing agents          |
 | Use standard tooling | Use widely-supported VS Code GitHub Copilot tools and MCP tools rather than custom integrations |
 
-### Model Version Requirements
-
-All agents **MUST** target models listed in the model catalog (`scripts/linting/model-catalog.json`). The catalog defines which models are available in GitHub Copilot and which providers are accepted via the `providerAllowlist` field. Catalog membership is a validity check; use it alongside the responsibility-based profile selection in [Model Selection for Subagents](#model-selection-for-subagents) rather than as a free choice among catalog entries.
-
-Accepted: A canonical profile scalar (see below) or any other model in the catalog whose provider appears in `providerAllowlist` and whose status is `ga` or `preview`, when a narrow, disclosed override justifies deviating from the canonical scalar
-
-Not Accepted: Models not present in the catalog, models from providers outside the `providerAllowlist`, custom/fine-tuned models, models with `retiring` or `retired` status
-
 ### Model Selection for Subagents
 
-The `model` frontmatter property is **optional** and, per the [official custom agents configuration reference](https://docs.github.com/en/copilot/reference/custom-agents-configuration), must be a single **string** for GitHub.com, the Copilot CLI, and supported IDEs. When omitted, a subagent inherits the invoking parent's model, and a directly invoked agent uses the current session or model-picker selection.
+Reusable `.agent.md` subagents omit static `model:` frontmatter so callers can select from live subagent tool options at dispatch time (following one precedence: host and explicit user restrictions first, live tool options next, task complexity last).
 
-When a stable model is needed, select a responsibility profile first (High, Medium, or Low; see the "Choose the model profile" section of the `hve-builder` skill's `artifact-types.md` reference), then declare that profile's canonical scalar:
+The `model` frontmatter property is **optional** and, per the [official custom agents configuration reference](https://docs.github.com/en/copilot/reference/custom-agents-configuration), must be a single **string** when specified. When omitted, a subagent inherits the invoking parent's model unless the caller passes an explicit `model` argument, and a directly invoked agent uses the current session or model-picker selection.
 
-```yaml
-# Low profile: bounded, literal, mechanical execution
-model: GPT-6 Luna (copilot)
-```
-
-```yaml
-# Medium profile: semantic discovery, authoring, or calibrated review
-model: GPT-6 Sol (copilot)
-```
-
-```yaml
-# Subagent that writes code — omit model to inherit session model
-# (no model property)
-```
-
-Do not use a YAML array for `model` (for example, a list of fallback models). Copilot CLI versions before the fix for [github/copilot-cli#2133](https://github.com/github/copilot-cli/issues/2133) rejected an array with `model: Expected string, received array` and dropped the agent, and the HVE Core model linter still reports an array as an error.
-
-Run `npm run lint:models` to validate model references against the catalog. It also reports an array-form `model` on an agent as an error.
+Do not use a YAML array for `model` (for example, a list of fallback models). Copilot CLI versions before the fix for [github/copilot-cli#2133](https://github.com/github/copilot-cli/issues/2133) rejected an array with `model: Expected string, received array` and dropped the agent.
 
 ## File Structure Requirements
 
 ### Location
 
-Agent files are typically organized in a package subdirectory by convention:
+Distributable guard-isolated subagents live directly under `plugins/<pkg>/agents/` using a flat layout with no category or `subagents/` subdirectory. Repository-maintainer-only agents live directly under `.github/agents/`:
 
 ```text
-.github/agents/{package-id}/
-├── your-agent-name.agent.md
-└── subagents/
-    └── your-subagent-name.agent.md
+plugins/<pkg>/agents/
+└── your-subagent-name.agent.md
 ```
 
 > [!NOTE]
-> Tracked agents beneath a `.github/agents/<package>/` subdirectory are included automatically when `npm run plugin:sync` derives root `plugin.json`.
+> Tracked agents under `plugins/<pkg>/agents/` are included automatically when `npm run plugin:sync` derives focused `plugins/<pkg>/plugin.json` manifests and root `plugin.json` (excluding opt-in `plugins/experimentation/`).
 
 ### Naming Convention
 
-* Use lowercase kebab-case: `security-reviewer.agent.md`
-* Be descriptive and action-oriented: `security-reviewer.agent.md`, `code-review.agent.md`, `rpi-agent.agent.md`
-* Avoid generic names: `helper.agent.md` ❌ → `ado-work-item-processor.agent.md` ✅
+* Use lowercase kebab-case: `security-assessor.agent.md`
+* Be descriptive and action-oriented: `security-assessor.agent.md`, `evidence-collector.agent.md`, `outlook-drafter.agent.md`
+* Avoid generic names: `helper.agent.md` ❌ → `cve-reachability-assessor.agent.md` ✅
 
 ### File Format
 
@@ -191,17 +153,17 @@ Agent files MUST:
 
 Copilot recognizes these aliases:
 
-| Alias      | Grants                                                       |
-|------------|--------------------------------------------------------------|
-| `read`     | Reading files                                                |
-| `edit`     | Creating and changing files                                  |
-| `search`   | Searching file names and file contents                       |
-| `execute`  | Running shell commands                                       |
-| `web`      | Web access                                                   |
-| `agent`    | Starting subagents with the `task` tool                      |
-| `skill`    | Activating skills by name                                    |
-| `ask_user` | Asking the user questions; subagents never receive this tool |
-| `todo`     | Tracking a task list                                         |
+| Alias      | Grants                                                        |
+|------------|---------------------------------------------------------------|
+| `read`     | Reading files                                                 |
+| `edit`     | Creating and changing files                                   |
+| `search`   | Searching file names and file contents                        |
+| `execute`  | Running shell commands                                        |
+| `web`      | Web access                                                    |
+| `agent`    | Starting subagents with the `task` tool                       |
+| `skill`    | Activating skills by name                                     |
+| `ask_user` | Asking the user questions (subagents never receive this tool) |
+| `todo`     | Tracking a task list                                          |
 
 Name MCP tools in `server/tool` or `server/*` form, such as `microsoft-docs/*`. Copilot ignores names it does not recognize, so use these aliases in place of VS Code tool names. An empty list grants every tool.
 
@@ -224,14 +186,14 @@ Keep every tool the body relies on in the `tools:` list. A body that tells the a
 |-----------|------------------------------------------------------------------------------------------------|
 | Purpose   | Skills to preload into the agent's context when it starts                                      |
 | Format    | Array of skill names, each matching a skill folder name in lowercase kebab-case                |
-| Behavior  | Copilot injects each `SKILL.md` body at session start; files the skill links to are not loaded |
+| Behavior  | Copilot injects each `SKILL.md` body at session start without loading files the skill links to |
 
 **`model`** (string)
 
 | Attribute | Details                                                                                               |
 |-----------|-------------------------------------------------------------------------------------------------------|
 | Purpose   | Specifies the AI model for this agent                                                                 |
-| Format    | Single scalar model name; an array breaks the Copilot CLI, and `npm run lint:models` rejects it       |
+| Format    | Single scalar model name (an array breaks older Copilot CLI builds)                                   |
 | Default   | Currently selected model in model picker when omitted (or the invoking parent's model for a subagent) |
 
 **`reasoning-effort`** (string enum)
@@ -267,10 +229,10 @@ Keep every tool the body relies on in the `tools:` list. A body that tells the a
 
 **`mcp-servers`** (array of objects)
 
-| Attribute | Details                                                                                                        |
-|-----------|----------------------------------------------------------------------------------------------------------------|
-| Purpose   | MCP server configuration for GitHub Copilot agents                                                             |
-| Usage     | Only applicable when `target: github-copilot`; VS Code does not forward these declarations to Copilot sessions |
+| Attribute | Details                                                                                                         |
+|-----------|-----------------------------------------------------------------------------------------------------------------|
+| Purpose   | MCP server configuration for GitHub Copilot agents                                                              |
+| Usage     | Only applicable when `target: github-copilot` (VS Code does not forward these declarations to Copilot sessions) |
 
 **`hooks`**
 
@@ -281,7 +243,7 @@ Keep every tool the body relies on in the `tools:` list. A body that tells the a
 
 ### Unsupported Fields
 
-The Copilot harness does not support `handoffs`, `agents`, or `argument-hint` on agents, and `npm run lint:frontmatter` rejects them. Agents written for VS Code's earlier Local harness used them for handoff buttons, subagent allowlists, and chat input hints. Describe the next agent to switch to, or the subagents to delegate to, in the agent body instead. Skills still support `argument-hint`; see [Contributing Skills](skills).
+The Copilot harness does not support `handoffs`, `agents`, or `argument-hint` on agents, and `npm run lint:frontmatter` rejects them. Agents written for VS Code's earlier Local harness used them for handoff buttons, subagent allowlists, and chat input hints. Describe the next skill or agent to invoke, or the subagents to delegate to, in the agent body instead. Skills still support `argument-hint` (see [Contributing Skills](skills)).
 
 ### Deprecated Fields
 
@@ -296,22 +258,22 @@ The Copilot harness does not support `handoffs`, `agents`, or `argument-hint` on
 
 ```yaml
 ---
-name: Content Validator
-description: 'Validates contributed agents, instructions, and skills for quality and compliance'
-tools: [read, search, agent, skill, ask_user]
+name: Contoso Security Assessor
+description: 'Assesses code changes against Contoso defensive security checklists using read-only tools'
+tools: [read, search, skill]
 skills:
-  - untrusted-content-boundary
-disable-model-invocation: true
+  - contoso-security-rules
+user-invocable: false
 ---
 ```
 
-This agent preloads `untrusted-content-boundary` because it reads contributed content. It lists `skill` so it can activate other skills by name and `agent` so it can dispatch subagents, and `disable-model-invocation: true` keeps other agents from starting it as a subagent.
+This subagent preloads `contoso-security-rules` so its core rules load at startup without repository instructions, lists `skill` for optional domain references, and omits `edit`, `execute`, and `agent` to stay strictly read-only.
 
 Name the subagents an agent dispatches in its body, as [Subagents](#subagents) describes. Use a generic dispatch prompt when a lifecycle stage needs isolated work and no stable specialized worker is required.
 
 ## Plugin Manifest Registration
 
-Distributable agents must use the canonical path `.github/agents/<package>/<subpath>/<name>.agent.md`. `npm run plugin:sync` adds that repository-relative path to the `agents` array in root `plugin.json`.
+Distributable agents must use the canonical path `plugins/<pkg>/agents/<name>.agent.md`. `npm run plugin:sync` adds that repository-relative path to the `agents` array in root `plugin.json` and adds `agents/<name>.agent.md` to `plugins/<pkg>/plugin.json`.
 
 Ensure every subagent the agent dispatches is also eligible for manifest inclusion. Update `docs/plugins/hve-core.md` when the user-visible agent surface changes, then run `npm run plugin:sync`, `npm run plugin:validate`, and `npm run docs:generate:check`.
 
@@ -337,18 +299,18 @@ Agents reach skills and instructions by name. Choose the mechanism by when the a
 | A skill later in the workflow       | List `skill` in `tools` and name the skill in the body, so the agent activates it by name.                                                                                              |
 | A path-specific instruction file    | Name the file in the body and have the agent read it with its read tool. Copilot applies an instruction that has `applyTo` only after a matching file is read or edited in the session. |
 
-Instructions without `applyTo` are inlined in every session, so keep them rare. Preloaded skills also count toward an agent's cold-start budget when `scripts/linting/agent-cold-start-budgets.json` lists the agent, and `npm run lint:cold-start` enforces that budget.
+Instructions without `applyTo` are inlined in every session, so keep them rare. Preloaded skills also add directly to cold-start context, so prefer on-demand skill activation unless a skill is needed on the first turn.
 
-The Security Planner loads its identity rules this way:
+For example, an agent that depends on an instruction file before touching matching source files names both the skill and instruction explicitly:
 
 ```markdown
-At session start, before phase work, activate the `planner-identity` skill and read
-`identity.instructions.md`, this planner's identity instructions, by name.
+At session start, activate the `contoso-security` skill and read
+`contoso-policy.instructions.md` by name before starting assessment steps.
 ```
 
 ## Subagents
 
-Subagents take isolated work from a parent agent. Place them under `.github/agents/{package-id}/subagents/` and set `user-invocable: false` so they stay out of the agent picker.
+Subagents take isolated work from a parent agent or skill. Place distributable subagents directly under `plugins/<pkg>/agents/` and set `user-invocable: false` so they stay out of the agent picker.
 
 * A parent starts a subagent with the `task` tool, which the `agent` alias grants. VS Code's Local harness called this tool `runSubagent`.
 * The parent names each subagent in its body by the subagent's `name` value. The tool dispatches by name, so nesting depth does not matter.
@@ -379,7 +341,7 @@ user-invocable: false
 
 ## Moving Between Agents and Phases
 
-The Copilot harness has no handoff buttons. When work continues in another agent, say so in the body and name the agent to switch to. The DT Learning Tutor, for example, tells a learner who is ready for a real project to switch to the DT Coach agent. For RPI work, users move between phases by invoking the next skill, such as `/rpi-plan`, or by working with the RPI Agent.
+The Copilot harness has no handoff buttons. When work continues in another workflow, name the next skill or agent explicitly in the body. For example, `/design-thinking` points to `/rpi phase=research` with `handoff_target: "rpi:research"` when moving from Design Thinking into RPI, and `/rpi` moves between phases via `/rpi phase=plan` or `/rpi phase=review`.
 
 ## Agent Content Structure Standards
 
@@ -552,7 +514,7 @@ Before submitting your agent, verify:
 * [ ] All file references point to existing files
 * [ ] External links are valid and accessible
 * [ ] Tool names in frontmatter are correct
-* [ ] `npm run lint:artifact-portability` reports no `#file:` directives; skills load through `skills:` or activation by name
+* [ ] `npm run lint:artifact-portability` reports no `#file:` directives, and skills load through `skills:` or activation by name
 * [ ] No conflicts with existing agents
 
 ### Integration
@@ -593,24 +555,23 @@ Run these commands before submission (see [Common Standards - Common Validation]
 * `npm run lint:md`
 * `npm run spell-check`
 * `npm run lint:md-links`
-* `npm run lint:models` (when the agent sets `model`)
 * `npm run lint:artifact-portability` (flags workspace-root `.github` paths and `#file:` directives)
-* `npm run docs:generate` (required when adding a new agent; scaffolds the reference page under `docs/reference/agents/`)
+* `npm run docs:generate` (required when adding a new agent to scaffold the reference page under `docs/reference/agents/`)
 * `npm run lint:asset-docs`
 
 All checks **MUST** pass before merge.
 
 ## Related Documentation
 
-* [AI Artifacts Common Standards](ai-artifacts-common) - Shared standards for all contributions
-* [Contributing Skills](skills) - Skill packages that agents preload or activate
-* [Contributing Slash Commands](prompts) - Reusable slash commands, contributed as skills
-* [Contributing Instructions](instructions) - Technology-specific standards
-* [Pull Request Template](https://github.com/microsoft/hve-core/blob/main/.github/PULL_REQUEST_TEMPLATE.md) - Submission requirements
+* [AI Artifacts Common Standards](ai-artifacts-common): Shared standards for all contributions
+* [Contributing Skills](skills): Skill packages and reusable slash commands
+* [Reusable Slash Commands](skills#reusable-slash-commands): Why reusable slash commands are contributed as skills
+* [Contributing Instructions](instructions): Technology-specific standards
+* [Pull Request Template](https://github.com/microsoft/hve-core/blob/main/.github/PULL_REQUEST_TEMPLATE.md): Submission requirements
 
 ## Getting Help
 
-See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common#getting-help) for support resources. For agent-specific assistance, review existing examples in `.github/agents/{package-id}/` (the conventional location for agent files).
+See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common#getting-help) for support resources. For agent-specific assistance, review existing examples in `plugins/<pkg>/agents/` (such as `plugins/trust-and-safety/agents/` and `plugins/delivery/agents/`).
 
 ---
 
