@@ -24,9 +24,12 @@ These defaults apply when creating new diagrams. Updates change only what the re
 
 Read the selected renderer reference in full before generating or modifying diagrams. Apply every relevant rule.
 
-| Renderer  | Reference                                  | Status  |
-|-----------|--------------------------------------------|---------|
-| `mermaid` | [renderer-mermaid.md](renderer-mermaid.md) | Default |
+| Renderer        | Reference                                              | Status  |
+|-----------------|--------------------------------------------------------|---------|
+| `mermaid`       | [renderer-mermaid.md](renderer-mermaid.md)             | Default |
+| `html-explorer` | [renderer-html-explorer.md](renderer-html-explorer.md) | Opt-in  |
+
+Use `mermaid` unless the user asks for another renderer. `html-explorer` emits one interactive HTML file from [c4-explorer.html](../../assets/c4/c4-explorer.html) in which readers click through the levels; use it when the user asks for an interactive or click-through architecture view.
 
 ## Process
 
@@ -69,5 +72,7 @@ Derived and original material share files here, so the boundary is marked inline
 | Path                                         | License           | Origin                                                                                         |
 |----------------------------------------------|-------------------|------------------------------------------------------------------------------------------------|
 | `references/c4/renderer-mermaid.md`          | CC-BY-4.0 AND MIT | Repository renderer rules, paraphrased C4 concepts, and MIT-derived Mermaid syntax conventions |
+| `references/c4/renderer-html-explorer.md`    | CC-BY-4.0         | Repository renderer rules with paraphrased C4 concepts                                         |
+| `assets/c4/c4-explorer.html`                 | MIT               | Repository-original explorer runtime and illustrative sample model                             |
 | `references/c4/c4-modelling-instructions.md` | CC-BY-4.0         | Repository modelling rules with paraphrased C4 concepts                                        |
 | `SKILL.md` and remaining package content     | CC-BY-4.0         | Repository-original with paraphrased C4 concepts                                               |
