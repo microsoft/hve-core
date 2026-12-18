@@ -5,7 +5,7 @@
 
 * Assessment: {{plain_language_assessed_acceptance_result_and_assessed_scope}}
 * Why this matters: {{practical_effect_on_the_users_goal}}
-* Review execution: {{Complete_Partial_or_Blocked}}
+* Review execution: {{Complete_Partial_Blocked_or_Not_produced}}
 * Assessed outcome: {{Conformant_Conformant_with_justified_divergence_Defects_found_Residual_work_or_Not_accepted}}
 * Review depth: {{surface_standard_or_deep}}
 * Validation coverage: {{validation_summary}}
@@ -43,7 +43,7 @@ Order findings by severity and impact. If none are supported, state that no subs
 ### Current Disposition
 
 * Based on events: {{latest_RD_event_ids_or_pending_initialization}}
-* Review execution: {{Complete_Partial_Blocked_or_pending}}
+* Review execution: {{Complete_Partial_Blocked_Not_produced_or_pending}}
 * Final outcome: {{canonical_outcome_or_pending_parent_decision_with_plain_language_reason}}
 * Finding decisions and next actions: {{RV_ids_dispositions_destinations_owners_and_next_actions_or_none}}
 * Decisions still needed: {{undecided_RV_ids_and_outcome_effect_or_none}}
@@ -90,10 +90,10 @@ Append events in order. Never rewrite or delete an earlier row. The latest event
 * Review date: {{YYYY-MM-DD}}
 * Review scope: {{full_task_or_bounded_pxx_or_pxx_txx_scope}}
 * Assessed boundary: {{requirements_scope_architecture_acceptance_dependencies_and_evidence_boundary_summary}}
-* Review depth and provenance: {{surface_standard_or_deep}}; {{default_significant_change_repeat_loop_or_explicit_user_request}}
-* Candidate identity: {{task_id_scope_and_artifact_revision}}
-* Review execution: {{started_Complete_Partial_or_Blocked}}
-* Helper use: {{none_or_fresh_context_isolation_mode_and_each_helper_lane_with_model_routing_and_verified_evidence}}
+* Review depth and provenance: {{surface_standard_or_deep}}, {{default_significant_change_repeat_loop_or_explicit_user_request}}
+* Candidate identity: {{task_id_scope_delivered_revision_range_and_local_staged_unstaged_untracked_state}}
+* Review execution: {{started_Complete_Partial_Blocked_or_Not_produced}}
+* Helper use: {{none_or_isolation_mode_each_lane_model_routing_limitations_and_verified_evidence}}
 * Plan: .copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md
 * Plan critique: {{latest_plan_critique_path_or_skipped}}
 * Changes: .copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md
@@ -107,7 +107,7 @@ Append events in order. Never rewrite or delete an earlier row. The latest event
 * Acceptance basis: {{requirements_acceptance_criteria_critique_or_other_basis}}
 * First comparison boundary: {{initial_evidence_comparison_and_limit}}
 * Active read-only boundaries: {{review_record_and_evidence_only_authority}}
-* Authority: runs in fresh isolated context by default (an isolated subagent or fresh session reading canonical artifacts, git diff, and git status / untracked new files), falling back to inline execution when subagents=none or dispatch is unavailable; the review parent verifies any helper candidates and writes findings, while final outcome, route dispositions, and continuation are recorded in Parent Decision Record
+* Authority: runs in fresh isolated context by default (self-contained read-only subagent(s) or a fresh session reading canonical artifacts and the exact delivered revision range plus local staged, unstaged, and untracked changes), or intentionally inline when subagents=none or dispatch is unavailable (recording isolation as inline). Dispatched worker failures fail closed rather than silently falling back to self-review. The review parent verifies any helper candidates and writes findings, while final outcome, route dispositions, and continuation are recorded in Parent Decision Record
 * Initial blockers: {{none_or_active_blocker_with_next_action}}
 
 ### Acceptance and Change Coverage
