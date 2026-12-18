@@ -586,54 +586,95 @@ def render_method(brief: bool = False) -> str:
         )
     return "\n".join(
         [
-            f"- The rules approximate the conventions in {CONVENTIONS}. The sources "
-            "are the copilot-tracking instructions and the templates and references of "
-            "the `rpi` skill. Apart from the RPI Workflow canvas's warnings in an open "
-            "session, no hve-core script or lint checks tracking files against each "
-            "other; the RPI phases reconcile them at each handoff.",
-            "- Artifacts written by the retired Task Researcher, Task Planner, Task "
-            "Implementor, "
-            "and Task Reviewer agents are listed as legacy with checklist progress and "
-            "are not "
-            "audited.",
-            "- Severity is a heuristic for ordering work: high means a downstream RPI "
-            "phase cannot "
-            "navigate the artifact or a secret is exposed; medium means artifacts "
-            "disagree in a "
-            "way that misleads a resume or bypasses a gate; low is convention; info is "
-            "a fact for "
-            "the board.",
-            "- The newest dated file of each kind is treated as the task's current "
-            "artifact. Earlier plans, changes records, and research files are listed "
-            "under TK5, and findings on a superseded critique, review, or refinement "
-            "record are downgraded to info, except HY1.",
-            "- Values matching a credential pattern are replaced with `[redacted ...]` "
-            "before any "
-            "field is parsed, so neither this report nor the JSON carries them; HY1 "
-            "gives the "
-            "file and line.",
-            "- A task is `accepted` only when its plan and changes record exist, every "
-            "plan task is checked, and its latest review covers the full task and "
-            "records, in the Parent Decision Record, a final outcome of Conformant or "
-            "Conformant with justified divergence; the Executive Summary's assessed "
-            "outcome is the reviewer's proposal.",
-            "- A session state file is joined to the task of the newest kind of "
-            "artifact its artifact_paths name, because later work in a session names "
-            "its documents for the work, and otherwise to the task whose task_slug it "
-            "records. It also reaches the tasks whose plans, critiques, changes "
-            "records, reviews, or refinement records its documents list; reused "
-            "research joins nothing.",
-            "- Next actions are derived from the artifacts' own status fields and "
-            "markers and from the joined session state: `/rpi task=<slug>` leads where "
-            "the rpi skill owns the next step. They are suggestions for the user to "
-            "confirm, not commands the audit ran.",
-            "- Staleness uses file modification time against the reference date; "
-            "copying a folder "
-            "resets it.",
-            "- Not visible: human approval, what happened in chat, which host or model "
-            "ran a "
-            "phase, whether validation commands ran, and anything outside the tracking "
-            "folder.",
+            (
+                f"- The rules approximate the conventions in {CONVENTIONS}. The "
+                "sources "
+                "are the copilot-tracking instructions and the templates and "
+                "references of "
+                "the `rpi` skill. Apart from the RPI Workflow canvas's warnings in an "
+                "open "
+                "session, no hve-core script or lint checks tracking files against "
+                "each "
+                "other; the RPI phases reconcile them at each handoff."
+            ),
+            (
+                "- Artifacts written by the retired Task Researcher, Task Planner, "
+                "Task "
+                "Implementor, "
+                "and Task Reviewer agents are listed as legacy with checklist progress "
+                "and "
+                "are not "
+                "audited."
+            ),
+            (
+                "- Severity is a heuristic for ordering work: high means a downstream "
+                "RPI "
+                "phase cannot "
+                "navigate the artifact or a secret is exposed; medium means artifacts "
+                "disagree in a "
+                "way that misleads a resume or bypasses a gate; low is convention; "
+                "info is "
+                "a fact for "
+                "the board."
+            ),
+            (
+                "- The newest dated file of each kind is treated as the task's current "
+                "artifact. Earlier plans, changes records, and research files are "
+                "listed "
+                "under TK5, and findings on a superseded critique, review, or "
+                "refinement "
+                "record are downgraded to info, except HY1."
+            ),
+            (
+                "- Values matching a credential pattern are replaced with `[redacted "
+                "...]` "
+                "before any "
+                "field is parsed, so neither this report nor the JSON carries them; "
+                "HY1 "
+                "gives the "
+                "file and line."
+            ),
+            (
+                "- A task is `accepted` only when its plan and changes record exist, "
+                "every "
+                "plan task is checked, and its latest review covers the full task and "
+                "records, in the Parent Decision Record, a final outcome of Conformant "
+                "or "
+                "Conformant with justified divergence; the Executive Summary's "
+                "assessed "
+                "outcome is the reviewer's proposal."
+            ),
+            (
+                "- A session state file is joined to the task of the newest kind of "
+                "artifact its artifact_paths name, because later work in a session "
+                "names "
+                "its documents for the work, and otherwise to the task whose task_slug "
+                "it "
+                "records. It also reaches the tasks whose plans, critiques, changes "
+                "records, reviews, or refinement records its documents list; reused "
+                "research joins nothing."
+            ),
+            (
+                "- Next actions are derived from the artifacts' own status fields and "
+                "markers and from the joined session state: `/rpi task=<slug>` leads "
+                "where "
+                "the rpi skill owns the next step. They are suggestions for the user "
+                "to "
+                "confirm, not commands the audit ran."
+            ),
+            (
+                "- Staleness uses file modification time against the reference date; "
+                "copying a folder "
+                "resets it."
+            ),
+            (
+                "- Not visible: human approval, what happened in chat, which host or "
+                "model "
+                "ran a "
+                "phase, whether validation commands ran, and anything outside the "
+                "tracking "
+                "folder."
+            ),
         ]
     )
 

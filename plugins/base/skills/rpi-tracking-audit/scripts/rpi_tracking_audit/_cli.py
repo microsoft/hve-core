@@ -183,7 +183,8 @@ def _write_reports(reports: list[tuple[Path, bytes]]) -> None:
 
     Nothing is written through an existing file, so a hard link or a link planted after
     the check is not followed, and a failure while writing leaves every existing file
-    untouched. A report that replaces a file keeps that file's permissions.
+    untouched. A report that replaces a file keeps that file's permissions; a new
+    report is readable and writable by its owner only.
     """
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
     flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
@@ -192,7 +193,7 @@ def _write_reports(reports: list[tuple[Path, bytes]]) -> None:
         for path, data in reports:
             target = _absolute(path)
             temporary = target.with_name(f".{target.name}.{os.getpid()}.tmp")
-            descriptor = os.open(temporary, flags, 0o666)
+            descriptor = os.open(temporary, flags, 0o600)
             # only a file this run created is ever removed
             staged.append((temporary, target))
             with os.fdopen(descriptor, "wb") as handle:
@@ -200,7 +201,7 @@ def _write_reports(reports: list[tuple[Path, bytes]]) -> None:
             try:
                 os.chmod(temporary, stat.S_IMODE(os.stat(target).st_mode))
             except OSError:
-                pass  # a new report takes the default permissions
+                pass  # a new report keeps the owner-only permissions
         for temporary, target in staged:
             os.replace(temporary, target)
     finally:
@@ -215,7 +216,7 @@ def _write_reports(reports: list[tuple[Path, bytes]]) -> None:
                     os.chmod(temporary, stat.S_IREAD | stat.S_IWRITE)
                     temporary.unlink()
                 except OSError:
-                    pass
+                    pass  # the temporary file stays; nothing more can be done
 
 
 def run(args: argparse.Namespace) -> int:
@@ -338,9 +339,10 @@ def main(argv: list[str] | None = None) -> int:
         # interpreter's
         # exit-time flush cannot raise a second time
         try:
-            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+            with open(os.devnull, "wb") as sink:
+                os.dup2(sink.fileno(), sys.stdout.fileno())
         except (OSError, ValueError):
-            pass
+            pass  # stdout is already unusable
         return EXIT_FAILURE
     except OSError as exc:
         _report_error(str(exc))

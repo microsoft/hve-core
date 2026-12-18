@@ -205,6 +205,7 @@ flowchart TD
 
 * Reads are limited to the root `.copilot-tracking/` folder, the root `.gitignore`, and, in a single-file run, the one file `--file` names, which must carry an RPI artifact suffix; nested tracking folders are listed by path and not read. Existence checks on artifact-named paths never leave the workspace.
 * The report includes the absolute workspace path and workspace-relative artifact paths, which the operator shares by choice.
+* A new report file is created readable and writable by its owner only; a report that replaces a file keeps that file's permissions.
 
 ### Denial of Service
 

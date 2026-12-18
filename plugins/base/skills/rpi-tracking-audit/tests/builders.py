@@ -125,9 +125,13 @@ def plan_text(
         f"* Critique status: {critique_status}",
         f"* Latest critique and verdict: {critique_latest}",
         "",
-        "| Critique run and finding | Disposition | Action owner | Evidence | Route | "
-        "Response |",
-        "|--------------------------|-------------|--------------|----------|-------|----------|",
+        (
+            "| Critique run and finding | Disposition | Action owner | Evidence | "
+            "Route | "
+            "Response |"
+        ),
+        "|--------------------------|-------------|--------------|----------|-------|"
+        "----------|",
     ]
     lines += [
         f"| {pc} | resolved | planner | P01-T01 | none | fixed |" for pc in disposed
@@ -332,10 +336,16 @@ def review_text(
         "",
         "### Decision History",
         "",
-        "| Event | Subject | Decision source | Status or value | Proposed destination "
-        "| Final destination |",
-        "|-------|---------|-----------------|-----------------|----------------------"
-        "|-------------------|",
+        (
+            "| Event | Subject | Decision source | Status or value | Proposed "
+            "destination "
+            "| Final destination |"
+        ),
+        (
+            "|-------|---------|-----------------|-----------------|"
+            "----------------------"
+            "|-------------------|"
+        ),
     ]
     lines += [
         f"| {e} | {s} | user | {st} | implement | {fd} |" for e, s, st, fd in decisions
@@ -396,10 +406,16 @@ def refinement_text(
         "",
         "### Decision History",
         "",
-        "| Event | Subject | Decision source | Status or value | Proposed destination "
-        "| Final destination |",
-        "|-------|---------|-----------------|-----------------|----------------------"
-        "|-------------------|",
+        (
+            "| Event | Subject | Decision source | Status or value | Proposed "
+            "destination "
+            "| Final destination |"
+        ),
+        (
+            "|-------|---------|-----------------|-----------------|"
+            "----------------------"
+            "|-------------------|"
+        ),
     ]
     lines += [
         f"| {e} | {s} | user | {st} | implement | {fd} |" for e, s, st, fd in decisions

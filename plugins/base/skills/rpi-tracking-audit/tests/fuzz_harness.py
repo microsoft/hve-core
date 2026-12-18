@@ -141,8 +141,11 @@ class TestRpiTrackingAuditFuzzHarness:
             "#",
             "<!-- rpi:task id=P01-T01 -->",
             "## Phase Checklist\n#### [x] P01-T01\n| a |\n|---|\n",
-            "## Parent Decision Record\n| RD-001 | RV-001 |\n|-|-|\n| RD-001 | RV-001 "
-            "| x |",
+            (
+                "## Parent Decision Record\n| RD-001 | RV-001 |\n|-|-|\n| RD-001 | "
+                "RV-001 "
+                "| x |"
+            ),
             "```\n## Findings\n",
             "<!--\n## Findings\n",
             "````md\n```\n## Findings\n",

@@ -227,8 +227,10 @@ def test_given_misnamed_file_in_reviews_logs_when_audited_then_ly4_names_both_su
 
     # Assert
     assert details(audit, "LY4") == [
-        "expected `{slug}-review.md` or `{slug}-refinement.md` in reviews/logs; "
-        "the file is listed but not modeled"
+        (
+            "expected `{slug}-review.md` or `{slug}-refinement.md` in reviews/logs; "
+            "the file is listed but not modeled"
+        )
     ]
 
 

@@ -73,7 +73,7 @@ When the skill is invoked as `/rpi-tracking-audit`, its arguments map to the scr
 Paths given to `root`, `--file`, `--md`, and `--json` are relative to the current folder.
 
 * When `--md` or `--json` is given, stdout carries a one-line summary instead of the report, so `--json` alone produces no Markdown. Piped or redirected output is UTF-8.
-* Write a report file only when the user asks for one, at a path the user names; an existing file at that path is replaced. Reports are written through a temporary file, so a failed run leaves no partly written file.
+* Write a report file only when the user asks for one, at a path the user names; an existing file at that path is replaced. Reports are written through a temporary file, so a failed run leaves no partly written file. A new report file is readable and writable by its owner only; a replaced file keeps its permissions.
 * `--file` audits one file, so it cannot be combined with `root`, `--task`, or `--stale-days`.
 * A report path is refused when it lies inside any `.copilot-tracking/` folder (in any letter case and after links are resolved, so a linked parent folder does not get around it), is a symbolic link, has other hard links, or is a file the audit reads, so a run never changes a tracking file.
 

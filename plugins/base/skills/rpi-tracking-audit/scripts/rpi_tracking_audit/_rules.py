@@ -36,6 +36,13 @@ SKIP_DIRS = {
     "out",
     "target",
 }
+
+
+def _code_points(first: int, last: int) -> str:
+    """Return the character-class range from one code point to another."""
+    return f"{chr(first)}-{chr(last)}"
+
+
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 DATE_DIR = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # the RPI Workflow canvas reads a marker only when it fills its line and is written
@@ -51,15 +58,18 @@ FENCE = re.compile(r"^(`{3,}|~{3,})(.*)$")
 # C0 and C1 controls, the Unicode line separators, and the Unicode spaces (no-break,
 # thin, ideographic, and the rest), which all become an ordinary space
 CONTROL_CHARS = re.compile(
-    "[\x00-\x08\x0b-\x1f\x7f-\x9f\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f"
-    "\u3000]"
+    "[\x00-\x08"
+    + _code_points(0x0B, 0x1F)
+    + "\x7f-\x9f\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]"
 )
 # a terminal control sequence, as in pasted coloured output: ESC [ parameters and a
 # final letter. It is reduced to its ESC, which is then handled like any other control
 ANSI_ESCAPE = re.compile("(?:\x1b\\[|\x9b)[0-?]{0,64}[ -/]{0,8}[A-HJKSTfhlmsu]")
 # controls that are not white space of any kind. One inside a credential would leave
 # two halves once it became a space, so the text is also scanned with them removed
-HARD_CONTROLS = re.compile("[\x00-\x08\x0e-\x1b\x7f-\x84\x86-\x9f]")
+HARD_CONTROLS = re.compile(
+    "[\x00-\x08" + _code_points(0x0E, 0x1B) + "\x7f-\x84\x86-\x9f]"
+)
 # characters that take no space: the soft hyphen, zero-width space, joiners, word
 # joiner, invisible operators, variation selectors, blank fillers, byte order mark, tag
 # characters, and the bidirectional marks, overrides, and isolates that can reorder a
@@ -68,8 +78,12 @@ HARD_CONTROLS = re.compile("[\x00-\x08\x0e-\x1b\x7f-\x84\x86-\x9f]")
 INVISIBLE_CHARS = re.compile(
     "[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f"
     "\u202a-\u202e\u2060-\u2064\u2066-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff"
-    "\uffa0\ufff9-\ufffb\U0001bca0-\U0001bca3\U0001d173-\U0001d17a"
-    "\U000e0000-\U000e007f\U000e0100-\U000e01ef]"
+    "\uffa0\ufff9-\ufffb"
+    + _code_points(0x1BCA0, 0x1BCA3)
+    + _code_points(0x1D173, 0x1D17A)
+    + _code_points(0xE0000, 0xE007F)
+    + _code_points(0xE0100, 0xE01EF)
+    + "]"
 )
 # CommonMark pairs backtick runs by length; the report only ever pairs single ones
 BACKTICK_RUN = re.compile(r"`{2,}")
@@ -150,7 +164,7 @@ EXTERNAL_REQ_CITE = re.compile(
     re.I,
 )
 PHASE_DIAGRAM = re.compile(
-    r"^(?:`{3,}|~{3,})\s*mermaid\b|^\W{0,3}highlighted work\W", re.I
+    r"^(?:(?:`{3,}|~{3,})\s*mermaid\b|\W{0,3}highlighted work\W)", re.I
 )
 # Planning Decisions and Feedback statuses; the earliest one that is not negated counts
 PLAN_DECISION_WORDS = re.compile(

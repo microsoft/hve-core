@@ -199,6 +199,24 @@ def test_given_private_report_file_when_replaced_then_permissions_are_kept(
     assert out.read_text(encoding="utf-8").startswith("# HVE Core RPI tracking audit")
 
 
+@POSIX
+def test_given_new_report_file_when_written_then_only_its_owner_can_read_it(
+    ws: Workspace, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    # Arrange
+    ws.write(PLAN, plan_text("alpha"))
+    folder = tmp_path_factory.mktemp("out")
+    md, js = folder / "report.md", folder / "report.json"
+
+    # Act
+    code = main([str(ws.root), "--md", str(md), "--json", str(js)])
+
+    # Assert
+    assert code == EXIT_SUCCESS
+    assert stat.S_IMODE(md.stat().st_mode) == 0o600
+    assert stat.S_IMODE(js.stat().st_mode) == 0o600
+
+
 def test_given_closed_stdout_when_run_then_no_traceback(
     ws: Workspace, monkeypatch: pytest.MonkeyPatch
 ) -> None:

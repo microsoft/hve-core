@@ -85,8 +85,10 @@ def test_given_path_missing_from_documents_when_audited_then_tk13(
 
     # Assert
     assert details(audit, "TK13") == [
-        f"artifact_paths.review = `{T}/reviews/logs/{DAY}/alpha-review.md` "
-        "is not in documents.review"
+        (
+            f"artifact_paths.review = `{T}/reviews/logs/{DAY}/alpha-review.md` "
+            "is not in documents.review"
+        )
     ]
 
 
