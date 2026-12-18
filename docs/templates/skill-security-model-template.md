@@ -1,8 +1,10 @@
 <!-- markdownlint-disable-file -->
 <!--
-USAGE: Copy this file to `.github/skills/<package>/<skill>/SECURITY.md` and replace every
-{{PLACEHOLDER}} and guidance comment. Every diagram, asset, adversary, mitigation, and risk
-rating MUST be derived from the skill's actual runtime. Never invent threats or ratings.
+USAGE: Copy this file to `plugins/<pkg>/skills/<skill>/SECURITY.md` for distributed skills
+(or `.github/skills/<skill>/SECURITY.md` strictly for repository-maintainer-only skills) and
+replace every {{PLACEHOLDER}} and guidance comment. Every diagram, asset, adversary,
+mitigation, and risk rating MUST be derived from the skill's actual runtime. Never invent
+threats or ratings.
 Keep every STRIDE heading per bucket and write "Not applicable. <reason>." when a category genuinely does not apply.
 This template mirrors `docs/security/security-model.md` so per-skill models reach full parity.
 
@@ -18,7 +20,7 @@ Skill Security Models table in `docs/security/security-model.md`, and remove any
 {{One-paragraph intro: name the runtime files, the trust-bucket decomposition, and state
 "Each bucket covers every STRIDE category with the in-code mitigations that address them."}}
 
-> **See also: repo-wide STRIDE model.** This skill participates in the repository-wide threat model recorded in `docs/security/security-model.md` and is registered in its Skill Security Models section. In the copied `SECURITY.md`, link to the repo model with a relative path such as `../../../../docs/security/security-model.md`.
+> **See also: repo-wide STRIDE model.** This skill participates in the repository-wide threat model recorded in `docs/security/security-model.md` and is registered in its Skill Security Models section. In the copied `SECURITY.md`, link to the repo model with a relative path (`../../../../docs/security/security-model.md` from `plugins/<pkg>/skills/<skill>/SECURITY.md`, or `../../../docs/security/security-model.md` from `.github/skills/<skill>/SECURITY.md`).
 
 ## Executive Summary
 
@@ -48,8 +50,8 @@ Skill Security Models table in `docs/security/security-model.md`, and remove any
 
 ### Components
 
-1. {{runtime file}} — {{role}}
-2. {{runtime file}} — {{role}}
+1. {{runtime file}}: {{role}}
+2. {{runtime file}}: {{role}}
 
 ### Data Flow
 
@@ -159,9 +161,9 @@ The following are known limitations recorded so operators can make informed depl
 
 <!-- Gap IDs are per-file-scoped: G-{STRIDE-token}-{N}. Tokens: SPF, TAM, REP, INF, DOS, EOP,
 plus SUP (supply chain) and TLS (transport) specials. Severity is a bare {Category}-{Level}
-token; qualifiers go in the Gap or Status prose. A gap that traces to a cross-skill audit
-finding keeps an `(audit: <old-id>)` parenthetical in its Gap prose. Cite public links only;
-never reference internal `.copilot-tracking/` paths in this shipped artifact. -->
+token, and qualifiers go in the Gap or Status prose. A gap that traces to a cross-skill audit
+finding keeps an `(audit: <old-id>)` parenthetical in its Gap prose. Cite public links only,
+and never reference internal `.copilot-tracking/` paths in this shipped artifact. -->
 
 For an active issue tracker entry covering these gaps, see the [hve-core issues list](https://github.com/microsoft/hve-core/issues).
 
@@ -170,6 +172,6 @@ For an active issue tracker entry covering these gaps, see the [hve-core issues 
 * [STRIDE Threat Model](https://learn.microsoft.com/azure/security/develop/threat-modeling-tool-threats)
 * {{relevant OWASP list, e.g., OWASP Top 10 / LLM Top 10}}
 * {{the skill's external API/tool security docs}}
-* Repository security model — `docs/security/security-model.md`
+* Repository security model: `docs/security/security-model.md`
 
 🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.

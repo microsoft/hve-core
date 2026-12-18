@@ -1,30 +1,30 @@
 # Triage Workflow
 
-The Triage workflow classifies existing items and recommends field, label, priority, and status changes. It is read-only: triage produces recommendations, and applying them is `backlog-execute`'s job.
+The Triage workflow classifies existing items and recommends field, label, priority, and status changes. Triage is read-only: it writes recommendations for review, and `/backlog mode=execute` applies approved updates in a separate pass.
 
-Run it with `/backlog-plan triage`.
+Invoke it with `/backlog mode=plan triage` (or `/hve-core:backlog mode=plan triage` in VS Code). For GitHub issue staleness and backlog health reviews with bounded writeback, invoke `/backlog mode=groom`. See the [Backlog skill reference](../../reference/skills/backlog) for details.
 
 ## When to Use
 
-* 📥 A backlog has accumulated unclassified items
-* 🔁 Duplicate reports are suspected
-* 📊 Field consistency matters for reporting or filtering
-* 🧹 Preparing a backlog before sprint planning
+* A backlog has accumulated unclassified items
+* Duplicate reports are suspected
+* Field consistency matters for reporting or filtering
+* Preparing a backlog before sprint planning
 
 ## What It Does
 
 1. Resolves the backing tracker and identifies triage candidates
 2. Classifies each item across the platform's categorization dimensions
-3. Compares items across several similarity dimensions to flag duplicates
+3. Evaluates potential duplicates qualitatively across similarity dimensions
 4. Records recommendations with reasoning in a planning file
-5. Produces a handoff file for review before anything is applied
+5. Produces a reviewable triage plan before any external write occurs
 
 > [!NOTE]
-> Triage recommends rather than applies. A classification you disagree with costs a line edit in the handoff file, not a tracker correction.
+> Edit classifications in `triage-plan.md` before applying them.
 
 ## Classification Dimensions
 
-Every platform classifies along the same conceptual axes. The field names differ.
+Every platform classifies along the same conceptual axes while using its own native fields.
 
 | Axis            | Azure DevOps         | GitHub                      | Jira                     |
 |-----------------|----------------------|-----------------------------|--------------------------|
@@ -39,29 +39,29 @@ Every platform classifies along the same conceptual axes. The field names differ
 
 ## Duplicate Detection
 
-Duplicate candidates are assessed across multiple similarity dimensions rather than a title match alone: title overlap, description overlap, component or area agreement, and reporter and timeframe proximity. An item is flagged when enough dimensions agree, and the reasoning is recorded so you can judge the call.
+Duplicate candidates are evaluated using the Similarity Assessment Framework across summary overlap, item-type compatibility, status, label or field overlap, acceptance-criteria coverage, and hierarchy fit. Each comparison maps to `Match`, `Similar`, `Distinct`, or `Uncertain`, with reasoning recorded so you can verify the call.
 
-Ambiguous duplicates are always gated for human decision regardless of autonomy tier. Closing a real report as a duplicate is expensive to reverse.
+Duplicates are never closed automatically. Any `Uncertain` result or one-to-many `Similar` fan-out raises a Human Review Trigger regardless of autonomy tier.
 
 ## Trigger Criteria
 
-Triage candidates are identified from classification state rather than requiring a manual list: items missing categorization, items in an initial state past a staleness threshold, and items whose type and content disagree.
+Triage candidates are identified from classification state rather than requiring a manual list: items missing categorization, items in an initial state past a staleness threshold, items labeled `needs-triage`, and items whose type and content disagree.
 
 ## Output Artifacts
 
 ```text
 <tracking-root>/triage/<YYYY-MM-DD>/
 ├── planning-log.md      # Candidates, classification reasoning, phase tracking, and the plan path
-└── triage-plan.md       # Reviewed recommendations, including duplicate candidates and their similarity classification
+└── triage-plan.md       # Reviewed recommendations, including duplicate candidates and similarity verdicts
 ```
 
-Duplicate evidence lives in `triage-plan.md` rather than a separate file, and that same plan is the execution input: `backlog-execute run <triage-plan.md>` applies the recommendations in a separate pass. Triage itself issues no mutating call.
+Duplicate evidence lives in `triage-plan.md` alongside classification updates. After you review `triage-plan.md`, invoke `/backlog mode=execute run` against it to preview and apply changes. Triage itself issues no mutating calls.
 
 ## Next Steps
 
-* [Sprint Planning](sprint-planning.md): Organize triaged work into an iteration
-* [Execution](execution.md): Apply the reviewed triage handoff
-* [Using Workflows Together](using-together.md): End-to-end pipeline walkthrough
+* [Sprint Planning](sprint-planning): Organize triaged work into an iteration.
+* [Execution](execution): Apply the reviewed triage handoff.
+* [Using Workflows Together](using-together): End-to-end pipeline walkthrough.
 
 ---
 

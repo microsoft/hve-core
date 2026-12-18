@@ -1,84 +1,71 @@
 # Why Backlog Management Works
 
-Backlog management looks simple from the outside: read items, assign fields, close duplicates. In practice, teams struggle with it because the work combines several cognitively different tasks into one undifferentiated session. Backlog management addresses this by separating those tasks into focused workflows, each designed for one type of thinking.
+Discovery finds items. Triage checks for duplicates. Sprint planning accounts for capacity and dependencies. Review the handoff before execution updates your tracker.
 
-## The Core Insight
+## Separating Cognitive Modes
 
-Discovering work, classifying it, planning its iteration assignment, and applying changes require different mental models. Discovery is exploratory and divergent. Triage is analytical and convergent. Sprint planning is strategic and forward-looking. Execution is mechanical and precise.
+Combining discovery, triage, sprint planning, and execution in one chat session leads to inconsistent field assignments, missed duplicates, and sprints that drift from team priorities. Running one focused `/backlog` workflow per session keeps decisions visible in Markdown handoff files rather than hidden in chat history.
 
-Combining these in a single pass forces constant context-switching between exploration, analysis, strategy, and action. The result is inconsistent classification, missed duplicates, and iterations that do not reflect actual priorities.
+## Read-Only Planning Versus Mutating Execution
 
-Each cognitive mode gets its own workflow, its own session, and its own output artifacts. You focus on one type of thinking at a time, and structured handoff files carry context forward without requiring you to hold it in memory.
+The `/backlog` skill divides modes along one boundary: whether they change your tracker.
 
-## Why the Split Is Read-Only Versus Mutating
+Planning reads the tracker. `mode=plan` and `mode=decompose` never mutate external items, so you can explore, re-query, and revise plans without confirmation prompts on every read. Risk and approval gates concentrate in `mode=execute` (and confirmed writeback paths for `mode=groom` and `mode=jira`), where destination binding, dry-run previews, human-review checks, and content sanitization run before any external API call.
 
-The workflows divide by command on one boundary: whether they change the tracker.
+Concentrating approvals at the mutation boundary keeps review focused on actual writes.
 
-That boundary is the reason exploration is cheap. `backlog-plan` can run repeatedly, on any scope, without a confirmation prompt on every step, because it cannot damage anything. All the risk concentrates in `backlog-execute`, where the safety protocols apply.
+## One Skill Across Supported Trackers
 
-A tool that gates every read the same way it gates a write trains you to approve without reading. Concentrating the gates where they matter keeps them meaningful.
+`/backlog` loads field names and operations for your platform from platform reference files while keeping one shared workflow across Azure DevOps, GitHub, and Jira. Genuine capability differences, such as GitHub's missing native effort field or milestone start date, are surfaced explicitly rather than hidden behind silent approximations.
 
-## Why One Command Serves All Supported Trackers
+## How Each Workflow Contributes
 
-The per-platform workflows were near-identical. A discovery workflow for Azure DevOps and a discovery workflow for GitHub differed in field names and API calls, not in what the user was doing or deciding.
-
-Those differences belong in a reference file, not in a separate command. Splitting by platform meant fixing triage logic separately for each tracker, and implementations drifted whenever one was missed. It also meant a team moving from one tracker to another relearned a workflow they already knew.
-
-Runtime tracker resolution keeps one workflow definition and pushes the differences into per-platform bindings. What differs genuinely, such as GitHub's missing effort field, is documented as a capability gap rather than hidden behind an approximation.
-
-## How Each Workflow Helps
-
-**Discovery narrows the aperture.** Instead of staring at a full backlog, you define what you are looking for and get back a structured inventory. The analysis file captures what was found and why, so triage starts with organized input rather than raw data.
-
-**Triage applies consistent classification.** Working from discovery output rather than live queries means every item is evaluated against the same model in the same pass. Duplicate detection works better in batches than item-by-item, because patterns only emerge when you see the full set.
-
-**Sprint planning builds on classified data.** With fields and duplicates resolved, iteration assignment becomes a mapping exercise rather than a judgment call. The workflow can reason about capacity and hierarchy coverage because triage already did the classification.
-
-**Task planning preserves context.** Hydrating comment history rather than summarizing it away keeps the reason an item is shaped the way it is, which is frequently a decision recorded weeks earlier.
-
-**Execution applies changes mechanically.** By the time you reach execution, every change has been reviewed in a handoff file. The workflow processes checkboxes, not decisions. That separation is what makes bulk changes safe: the decisions happened earlier, with full context.
+| Workflow        | What it contributes                                                                                               |
+|-----------------|-------------------------------------------------------------------------------------------------------------------|
+| Discovery       | Narrows the backlog into a structured inventory so triage starts from organized records rather than raw queries   |
+| Triage          | Applies one classification model in a single pass, making batch duplicate detection consistent across items       |
+| Sprint Planning | Maps already-classified work into an iteration with capacity checks and hierarchy coverage analysis               |
+| Task Planning   | Hydrates full comment history and parent-child context so historical decisions stay visible during implementation |
+| Execution       | Processes reviewed checkboxes in dependency order inside an isolated single-tracker subagent with resumable logs  |
 
 ## Quality Comparison
 
-| Aspect               | Manual Process                              | Managed Pipeline                                   |
-|----------------------|---------------------------------------------|----------------------------------------------------|
-| Field consistency    | Varies by who triages and when              | Same classification model applied in every pass    |
-| Duplicate detection  | Relies on memory and search skills          | Systematic comparison across multiple dimensions   |
-| Iteration assignment | Often deferred or forgotten                 | Structured recommendations with capacity checks    |
-| Hierarchy coverage   | Orphaned items go unnoticed                 | Coverage matrix flags gaps at every level          |
-| Audit trail          | Item history only                           | Planning files, handoff logs, execution logs       |
-| Recovery from errors | Undo individual changes manually            | Re-run execution; completed operations are tracked |
-| Time per item        | Decreases with fatigue during long sessions | Consistent because each workflow is short          |
-| Cross-tracker moves  | Relearn the process per platform            | Same workflow, different bindings                  |
+| Aspect               | Manual Process                              | Managed Pipeline                                    |
+|----------------------|---------------------------------------------|-----------------------------------------------------|
+| Field consistency    | Varies by who triages and when              | Same classification model applied in every pass     |
+| Duplicate detection  | Relies on memory and search skills          | Systematic comparison across similarity dimensions  |
+| Iteration assignment | Often deferred or forgotten                 | Structured recommendations with capacity checks     |
+| Hierarchy coverage   | Orphaned items go unnoticed                 | Coverage matrix flags gaps at every level           |
+| Audit trail          | Item history only                           | Planning files, handoff logs, and dry-run previews  |
+| Recovery from errors | Undo individual changes manually            | Re-run execution because live checkpoints are saved |
+| Time per item        | Decreases with fatigue during long sessions | Consistent because each workflow stays bounded      |
+| Cross-tracker moves  | Relearn the process per platform            | Same `/backlog` workflow with platform bindings     |
 
-## What Each Platform Brings
+## Platform Capabilities
 
-Platform capability is not uniform, and the workflows use what is actually available rather than assuming a common denominator.
+`/backlog` loads field names and operations for your platform rather than flattening trackers to a lowest common denominator.
 
 | Capability      | Azure DevOps                          | GitHub                      | Jira                              |
 |-----------------|---------------------------------------|-----------------------------|-----------------------------------|
 | Hierarchy depth | Multi-level hierarchy with type rules | Issues plus sub-issues      | Epic, story, sub-task             |
 | Categorization  | Hierarchical Area Paths               | Flat label namespace        | Components plus labels            |
-| Effort tracking | Story Points and Effort per type      | **None native**             | Story Points (instance-specific)  |
+| Effort tracking | Story Points and Effort per type      | None native                 | Story Points (instance-specific)  |
 | Query language  | WIQL                                  | Search qualifiers           | JQL                               |
 | Content format  | Markdown or HTML, host-dependent      | Markdown                    | Markdown or ADF                   |
 | Workflow states | Process-template states               | Open and closed plus reason | Configurable workflow transitions |
 
-## Learning Curve
+## Progressive Adoption
 
-Designed for progressive adoption:
-
-1. Start with discovery alone to survey your backlog without changing anything
-2. Add triage when you want consistent classification
-3. Introduce sprint planning when iteration assignment and capacity matter
-4. Adopt execution once you trust the handoff files the earlier workflows produce
-
-Each step is useful on its own. Nothing requires the full pipeline.
+1. Start with `/backlog mode=plan discover` to survey your backlog read-only.
+2. Add `/backlog mode=plan triage` when you want consistent field classification and duplicate checks.
+3. Introduce `/backlog mode=plan sprint` when iteration capacity and hierarchy coverage matter.
+4. Adopt `/backlog mode=execute` once your team trusts the handoff files produced by earlier stages.
 
 ## Next Steps
 
-* [Discovery](discovery.md): Start with a read-only survey
-* [Using Workflows Together](using-together.md): End-to-end pipeline walkthrough
+* [Discovery](discovery): Start with a read-only survey.
+* [Using Workflows Together](using-together): End-to-end pipeline walkthrough.
+* [Backlog skill reference](../../reference/skills/backlog): Complete skill reference and guardrails.
 
 ---
 

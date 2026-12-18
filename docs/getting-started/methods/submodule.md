@@ -4,18 +4,18 @@ A git submodule pins HVE Core to one commit for your whole team. Every team memb
 
 ## When to Use This Method
 
-✅ **Use this when:**
+Use this method when:
 
-* Your team needs reproducible setups (same version for everyone)
-* You want to pin HVE Core to a specific version
+* Your team needs reproducible setups pinned to one commit
+* You want to pin HVE Core to a specific commit or tag in Git
 * Updates should be deliberate, reviewed commits
-* HVE Core dependency should be tracked in version control
+* HVE Core should be tracked in version control
 
-❌ **Consider alternatives when:**
+Consider alternatives when:
 
-* Your team does not need a pinned version → [Plugin as a Team Default](#plugin-as-a-team-default)
-* You want automatic updates → [Multi-Root Workspace](multi-root)
-* You are a solo developer without version pinning needs → [Multi-Root Workspace](multi-root)
+* Your team does not need a pinned version: [Plugin as a Team Default](#plugin-as-a-team-default)
+* You want to pull updates on your own schedule from a fork: [Multi-Root Workspace](multi-root)
+* You work solo without version pinning: [Copilot Plugin](cli-plugins)
 
 ## How It Works
 
@@ -258,7 +258,9 @@ If your team does not need a pinned version, skip the submodule. Commit plugin d
 }
 ```
 
-The plugin carries the full set, including path-specific instructions. Its registration tracks `main`, and each person applies updates with **Check for and Apply Updates** on the **Plugins** page, so you give up the shared pinned version a submodule provides. The marketplace key must match the marketplace name, `hve-core`. Each person can turn optional plugins off on the **Plugins** page, and enterprise-managed settings take precedence over these defaults.
+The plugin carries the full set, including path-specific instructions. This configuration defaults to `main`, and each person applies updates with **Check for and Apply Updates** on the **Plugins** page (or `copilot plugin marketplace update hve-core` and `copilot plugin update hve-core@hve-core` in Copilot CLI), trading away the shared commit pin a submodule provides.
+
+The marketplace key must match the marketplace name, `hve-core`. Each person can turn optional plugins off on the **Plugins** page, and enterprise-managed settings take precedence over these defaults.
 
 Do not combine these keys with the folder entries from Step 2. With both in the file, HVE Core arrives through multiple routes, and Copilot lists each skill and subagent more than once.
 

@@ -1,126 +1,85 @@
 # Customizing HVE Core
 
+Share plugin defaults through repository settings. Create a skill for a custom workflow, copy HVE Core into your repository, or maintain a fork to change HVE Core itself.
+
 ## Before You Customize
 
-Your installation method determines which customization options are available.
+Your adoption route determines which files you control and how updates arrive.
 
-| Customization Level     |     Plugin      | Repository Copy | Clone or Fork |
-|-------------------------|:---------------:|:---------------:|:-------------:|
-| VS Code Settings        |       Yes       |       Yes       |      Yes      |
-| copilot-instructions.md |       Yes       |       Yes       |      Yes      |
-| .instructions.md files  | Yes (your repo) |       Yes       |      Yes      |
-| Modify HVE Core agents  |       No        |       Yes       |      Yes      |
-| Modify HVE Core skills  |       No        |       Yes       |      Yes      |
-| Build system changes    |       No        |       No        |      Yes      |
-| Fork and extend         |       No        |       No        |      Yes      |
+| Customization Level     | Plugin or Team Default | Owned Repository Copy | Fork or Clone |
+|-------------------------|:----------------------:|:---------------------:|:-------------:|
+| VS Code Settings        |          Yes           |          Yes          |      Yes      |
+| copilot-instructions.md |          Yes           |          Yes          |      Yes      |
+| .instructions.md files  |    Yes (your repo)     |          Yes          |      Yes      |
+| Custom repo skills      |    Yes (your repo)     |          Yes          |      Yes      |
+| Modify HVE Core skills  |           No           |          Yes          |      Yes      |
+| Modify HVE Core agents  |           No           |          Yes          |      Yes      |
+| Build system changes    |           No           |          No           |      Yes      |
 
-The Plugin column also applies to a repository default and to the VS Code extension.
+Start with the [plugin](../getting-started/install#install-the-plugin), choosing either All (`hve-core`) or a set of focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), with opt-in `hve-experimentation` added when needed. Commit `.github/copilot/settings.json` as a [team default](../getting-started/install#offer-the-plugin-to-your-team) so everyone who opens the repository gets the same plugin selection automatically.
 
-Start with the [plugin](../getting-started/install#install-the-plugin), which installs every agent, skill, and instruction. A [repository default](../getting-started/install#offer-the-plugin-to-your-team) in `.github/copilot/settings.json` offers the plugin to everyone who opens your repository.
+When your repository should own and modify its HVE Core files directly, run `/hve-setup` to [copy HVE Core into your repository](../getting-started/install#copy-hve-core-into-your-repository). The setup skill copies agents, instructions, and complete skill directories into `.github/` with repository-relative paths, omits hooks, and can also recommend an install route or configure MCP servers.
 
-When your repository should own and customize its HVE Core files, ask an agent to use the included `hve-core-installer` skill. It [copies every component](../getting-started/install#copy-hve-core-into-your-repository) (agents, instructions, and complete skill directories) into your `.github` folders with their repository-relative paths and does not copy hooks. The skill can also recommend an install route and set up MCP servers.
+The [VS Code extension](../getting-started/install#use-the-vs-code-extension) installs the core bundle from the Marketplace, though it omits canvases and `hve-experimentation` and its instructions may not reach Copilot sessions. To change HVE Core itself or run a custom distribution channel, [work from a clone](../getting-started/install#work-from-a-clone) or [fork the repository](forking).
 
-The [VS Code extension](../getting-started/install#use-the-vs-code-extension) is another option, but its instructions may not reach Copilot sessions. For full artifact modification, [work from a clone](../getting-started/install#work-from-a-clone) or fork the repository.
+## Adoption and Customization Spectrum
 
-## Customization Spectrum
-
-HVE Core supports a range of customization depths. Start with the lightest option that meets your needs, then move deeper when the situation demands it.
+Start with the lightest layer that solves your problem, then move deeper only when your team needs direct ownership.
 
 ```mermaid
 graph LR
-  accTitle: HVE Core Customization Depth Spectrum
-  accDescr: Customization progresses from VS Code settings through instructions, agents, skills, the plugin manifest, build-system changes, and a full fork as complexity increases.
-    A["VS Code Settings"] --> B["Instructions"]
-    B --> C["Agents"]
-    C --> D["Skills"]
-    D --> E["Plugin Manifest"]
-    E --> F["Build System"]
-    F --> G["Fork & Extend"]
-
-    style A fill:#e8f5e9
-    style B fill:#c8e6c9
-    style C fill:#a5d6a7
-    style D fill:#81c784
-    style E fill:#66bb6a
-    style F fill:#4caf50
-    style G fill:#388e3c
+  accTitle: HVE Core Adoption and Customization Spectrum
+  accDescr: Adoption moves from team defaults in repository settings, to repository instructions and custom skills authored with HVE Builder, to owned repository copies, and finally to an independent fork.
+    A["Team Defaults<br/>.github/copilot/settings.json"] --> B["Repo Instructions<br/>& Custom Skills"]
+    B --> C["Owned Repo Copy<br/>via /hve-setup"]
+    C --> D["Independent Fork<br/>& Custom Distribution"]
 ```
 
-| Approach         | Description                                                                                                                                                                                             |
-|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| VS Code Settings | Individual preferences like font size, theme, and editor behavior. No files to create or share.                                                                                                         |
-| Instructions     | Configure Copilot behavior through `.github/copilot-instructions.md` and `.instructions.md` files. Lowest effort with highest return for shaping AI output.                                             |
-| Agents           | Specialized multi-turn workflows. An agent sets its own tools list, can preload skills, and can delegate work to subagents.                                                                             |
-| Skills           | Domain knowledge in self-contained bundles with optional scripts. Use when instruction files alone cannot capture the depth of a domain. A user-invocable skill also works as a reusable slash command. |
-| Plugin Manifest  | Synchronize the complete plugin and VSIX component set from tracked source.                                                                                                                             |
-| Build System     | Validation scripts, schema checks, and extension packaging.                                                                                                                                             |
-| Fork and Extend  | Full control over every artifact. Fork the repository when your changes diverge significantly from upstream.                                                                                            |
+| Layer               | What You Control                                                                                                                               | Best For                                                                             |
+|---------------------|------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| Team defaults       | `.github/copilot/settings.json` naming the marketplace and enabled plugins                                                                     | Standardizing plugin selection across a repository while taking upstream updates     |
+| Repo instructions   | `.github/copilot-instructions.md` and scoped `.instructions.md` files                                                                          | Encoding coding standards, review rules, and workspace layout with minimal overhead  |
+| Custom repo skills  | `.github/skills/<name>/SKILL.md`, authored and validated with `/hve-builder`                                                                   | Reusable slash commands, domain protocols, and team scripts alongside upstream HVE   |
+| Custom repo agents  | `.github/agents/<name>.agent.md`                                                                                                               | Guard-isolated subagents or custom personas requiring explicit tool restrictions     |
+| Owned repo copy     | Full local copies of HVE Core components under `.github/` tracked by `.hve-tracking.json`                                                      | Teams that modify HVE Core assets in place without maintaining a full fork           |
+| Fork and adaptation | Full repository copy including `plugins/<pkg>/`, root `plugin.json`, `.github/plugin/marketplace.json`, validation scripts, and release config | Organizations running a private marketplace, custom validation, or divergent catalog |
 
-## Choose Your Approach
+## Authoring and Validating with HVE Builder
 
-| Goal                                   | Approach        | Files Involved                                        | Difficulty |
-|----------------------------------------|-----------------|-------------------------------------------------------|------------|
-| Set coding standards for Copilot       | Instructions    | `.github/copilot-instructions.md`, `.instructions.md` | Low        |
-| Create a reusable slash command        | Skill           | `.github/skills/{package-id}/{skill}/SKILL.md`        | Low        |
-| Build a specialized Copilot assistant  | Agent           | `.github/agents/{package-id}/name.agent.md`           | Medium     |
-| Package domain expertise               | Skill           | `.github/skills/{package-id}/{skill}/SKILL.md`        | Medium     |
-| Change managed distribution membership | Plugin Manifest | `plugin.json`, `docs/plugins/hve-core.md`             | Medium     |
-| Add custom validation or packaging     | Build System    | `scripts/`, `package.json`                            | High       |
-| Diverge from upstream entirely         | Fork and Extend | Full repository                                       | High       |
+Use `/hve-builder` to create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills. HVE Builder confirms the write boundary, applies edits, runs local validation, and dispatches a fresh-context review subagent against its requirements catalog and rubric before reporting a verdict.
 
-## Authoring with HVE Builder
+```text
+/hve-builder mode=create targets=.github/skills/api-review/SKILL.md requirements="Create an API design review skill with OpenAPI schema validation"
+```
 
-Use the `hve-builder` skill to create, improve, refactor, replace, review, or
-validate instructions, agents, subagents, and skills. It resolves the
-write boundary, completes known edits and local validation, then runs a review
-pass against its requirements catalog and rubric. By default, the main agent
-dispatches a standard read-only fresh-context subagent for review, verifies
-each finding, batches the required fixes, reruns affected checks, and records
-the review against the reviewed revision.
-It uses as few cycles as needed, stopping rather than repeating unchanged
-failures or chasing advisory polish. Known target files and caller-supplied
-canonical references remain bounded lifecycle reads; open-ended exploration and
-decision-critical research activate `rpi-research`.
+Use `mode=review` or `mode=validate` for read-only assessments without modifying files. Each artifact guide in this section includes type-specific `/hve-builder` examples.
 
-Each artifact guide below includes an "Authoring with HVE Builder" section
-with type-specific examples.
+## Guides in This Section
 
-## Role-Based Entry Points
+### Core Adoption and Authoring
 
-Each HVE role benefits from different customization techniques. The table below maps each role to the guides most relevant to their workflow.
+* [Team Adoption and Governance](team-adoption): Roll out `.github/copilot/settings.json` defaults, owned repository copies, naming conventions, and review workflows
+* [Customizing with Instructions](instructions): Configure `copilot-instructions.md` and path-scoped `.instructions.md` files
+* [Authoring Custom Skills](skills): Build domain knowledge bundles, progressive disclosure references, and reusable slash commands
+* [Creating Custom Agents](custom-agents): Define guard-isolated subagents and custom agents with tool restrictions and preloaded skills
+* [Forking and Extending](forking): Fork HVE Core, distribute a private marketplace, and sync with upstream
 
-| Role                     | Recommended Guides                                                               | Rationale                                                                               |
-|--------------------------|----------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
-| Engineer                 | [Instructions](instructions.md), [Agents](custom-agents.md)                      | Coding standards and specialized review agents accelerate daily development             |
-| TPM                      | [Slash Commands](prompts.md), [Plugin Manifest](packages.md)                     | Reusable planning slash commands and managed distribution standardize project workflows |
-| Tech Lead / Architect    | [Instructions](instructions.md), [Agents](custom-agents.md), [Skills](skills.md) | Standards enforcement, architecture review agents, and deep domain knowledge            |
-| Security Architect       | [Skills](skills.md), [Instructions](instructions.md)                             | Compliance knowledge packages and security-focused coding conventions                   |
-| Data Scientist           | [Skills](skills.md), [Slash Commands](prompts.md)                                | Analytical domain bundles and repeatable notebook workflows                             |
-| SRE / Operations         | [Instructions](instructions.md), [Environment](environment.md)                   | Infrastructure conventions and DevContainer tuning                                      |
-| Platform / Observability | [Copilot OTel Metrics](copilot-otel-metrics.md)                                  | Agent usage, token cost, and latency measurement through OpenTelemetry                  |
-| Business Program Manager | [Slash Commands](prompts.md), [Team Adoption](team-adoption.md)                  | Sprint-planning slash commands and governance patterns for stakeholder alignment        |
-| New Contributor          | [Instructions](instructions.md), [Environment](environment.md)                   | Quick onboarding through conventions and a ready-to-use development environment         |
-| Utility                  | [Plugin Manifest](packages.md), [Build System](build-system.md)                  | Cross-cutting tooling assembly and validation pipeline customization                    |
+### Distribution, Environment, and Internals
 
-## File Index
+* [Managing the HVE Core Plugin Manifest](packages): Understand `plugins/<pkg>/plugin.json`, root `plugin.json`, `.github/plugin/marketplace.json`, and repository adoption
+* [Environment Customization](environment): Customize DevContainers, VS Code settings, MCP servers, and the coding agent environment
+* [Build System and Validation](build-system): Overview of manifest sync, frontmatter schemas, and local validation, linked to full contributor references
 
-1. [Customizing with Instructions](instructions.md): Configure Copilot with `copilot-instructions.md` and instruction files
-2. [Creating Custom Agents](custom-agents.md): Build specialized agents with tool lists, preloaded skills, and subagent delegation
-3. [Reusable Slash Commands](prompts.md): Build reusable slash commands as skills, since the Copilot harness does not load prompt files
-4. [Authoring Custom Skills](skills.md): Create domain knowledge packages
-5. [Managing the HVE Core Plugin Manifest](packages.md): Synchronize one plugin and VSIX membership
-6. [Build System and Validation](build-system.md): Manifest sync, schema validation, npm scripts
-7. [Forking and Extending](forking.md): Full fork-and-extend customization
-8. [Environment Customization](environment.md): DevContainers, VS Code settings, MCP servers
-9. [Team Adoption and Governance](team-adoption.md): Governance, naming, onboarding, change management
-10. [Enterprise Artifact Hub](enterprise-artifact-hub.md): Distribute and govern artifacts across an organization
-11. [Copilot OpenTelemetry Metrics](copilot-otel-metrics.md): Export Copilot OTel signals to a local Grafana stack, or to a fleet-wide Azure pipeline, and query agent, token, and latency data
+### Optional Setups
+
+* [Enterprise Artifact Hub](enterprise-artifact-hub): Optional setup for redirecting package registries, GitHub releases, PowerShell galleries, and base images behind corporate firewalls or air-gapped networks
+* [Copilot OpenTelemetry Metrics](copilot-otel-metrics): Optional setup from the opt-in `hve-experimentation` plugin (`copilot-otel-metrics`) for exporting Copilot metrics, traces, and events to a local Grafana stack or Azure Monitor
 
 ## Related Resources
 
-* [Contributing Guides](../contributing/): Detailed syntax references and contribution standards for each artifact type
-* [Getting Started](../getting-started/): Installation and first workflow guides
-* [Architecture](../architecture/): Technical architecture overview and design decisions
+* [Getting Started](../getting-started/): Installation routes, client setup, and your first workflow
+* [Contributing Guides](../contributing/): Repository contributor rules, validation lanes, and artifact syntax schemas
+* [Architecture](../architecture/): Distribution pipeline, plugin manifest architecture, and CI workflows
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

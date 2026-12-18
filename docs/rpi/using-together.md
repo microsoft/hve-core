@@ -1,8 +1,8 @@
 # Using RPI Together
 
-Walk through an evidence-led RPI lifecycle for a complex task using the consolidated `/rpi` skill. Invoke `/rpi phase=<phase>` for individual phases, or `/rpi phase=full` to coordinate phases across one session, isolated subagents, or dedicated sessions under one task identity.
+Walk through a Plan-first RPI lifecycle for a multi-file task using `/rpi`. Invoke `/rpi phase=<phase>` for individual phases, or `/rpi phase=full` to coordinate phases across one session, isolated subagents, or dedicated sessions under one task identity.
 
-## The Complete Workflow
+## The Core Workflow
 
 ```text
   [Optional: phase=challenge]
@@ -16,24 +16,18 @@ Walk through an evidence-led RPI lifecycle for a complex task using the consolid
 └──────────┬──────────┘
            ▼
 ┌─────────────────────┐     ┌──────────────────────┐     ┌──────────────────────┐
-│ 2. Implement        │ ──→ │ 3. Review            │ ──→ │ 4. Follow-up         │
+│ 2. Implement        │ --> │ 3. Review            │ --> │ 4. Follow-up         │
 │    phase=implement  │     │    phase=review      │     │    New Pxx phases,   │
-│    Changes & checks │     │    (fresh context)   │     │    new session, or   │
+│    Approved scope   │     │    (fresh context)   │     │    new session, or   │
 └─────────────────────┘     │    + opt. refine     │     │    clean closeout    │
                             └──────────────────────┘     └──────────────────────┘
 ```
 
-## Critical Rule: Manage Context Deliberately
+## Manage Context Deliberately
 
-Use `/clear` or start a new chat when a long lifecycle has accumulated context, when switching tasks, or when a fresh context will improve the next responsible action. A reset does not require new research or a full lifecycle restart.
+Use `/clear` or start a new chat when a long lifecycle has accumulated context, when switching tasks, or when a fresh context will improve the next responsible action. A reset does not require repeating completed phases because canonical state lives under `.copilot-tracking/`.
 
-Why this matters:
-
-* Accumulated context can obscure evidence, decisions, and the next owner.
-* Durable task artifacts carry context through a reset or a later session.
-* Stable IDs and markers locate the relevant scope when surrounding prose changes.
-
-For the deeper explanation of how LLM context affects agent behavior, see [Context Engineering](context-engineering).
+See [Context Engineering](context-engineering) for reset guidance and artifact resumption paths.
 
 ## Walkthrough: Adding Azure Blob Storage
 
@@ -42,79 +36,41 @@ Follow the steps below to add Azure Blob Storage to a Python data pipeline.
 > [!NOTE]
 > The examples below use Copilot CLI syntax (`/rpi phase=...`). With a plugin installed in VS Code, include the plugin prefix: `/hve-core:rpi phase=...` for All (`hve-core`) or `/hve-base:rpi phase=...` for the focused `hve-base` plugin.
 
-### Research Readiness
+### Plan (Pulling in Optional Research for Unknowns)
 
-1. Assess the available task context, acceptance criteria, decisions, dependencies, and completed research. For this Azure Blob Storage example, external SDK choices, authentication, and large-file streaming demonstrate a research gap.
+1. Start in Plan by describing the goal and constraints:
 
-2. Invoke `/rpi phase=research` for that bounded gap:
+   ```text
+   /rpi phase=plan Add Azure Blob Storage output to our Python data pipeline in src/pipeline/writers/
+   ```
+
+2. Planning inspects local files first (finding `WriterBase` in `src/pipeline/writers/base.py` and existing async queue patterns). Because Azure SDK streaming APIs, managed identity authentication, and retry handling for files over 1 GB are genuine unknowns, planning pulls in optional Research (`/rpi phase=research`), or you can invoke it directly up front:
 
    ```text
    /rpi phase=research Azure Blob Storage integration for Python data pipeline
-   ```
 
-3. Provide additional context in your message:
-
-   ```text
-   I need to add Azure Blob Storage integration to our Python data pipeline.
    The pipeline currently writes to local disk in src/pipeline/writers/.
-
    Research:
    - Azure SDK for Python blob storage options
    - Authentication approaches (managed identity vs connection string)
    - Streaming uploads for files > 1GB
    - Error handling and retry patterns
-
-   Focus on approaches that match our existing patterns in the codebase.
    ```
 
-4. `/rpi phase=research` executes read-only discovery:
-
-   * Searches your codebase for existing patterns
-   * Researches Azure SDK documentation
-   * Evaluates authentication options
-   * Creates a research document with recommendations
-
-5. Review the output:
+3. `/rpi phase=research` stays read-only, gathers codebase (`C#`) and external (`W#`) evidence, and writes:
 
    ```text
-   ## 🔬 Research: Azure Blob Storage Integration
-
-   ✅ Research document created at:
    .copilot-tracking/research/2025-01-28/blob-storage-research.md
-
-   Key findings:
-   - Recommended: azure-storage-blob SDK with async streaming
-   - Authentication: Managed identity for production, connection string for dev
-   - Existing pattern: WriterBase class in src/pipeline/writers/base.py
    ```
 
-### Plan
-
-1. Open or reference the research artifact. If the conversation has accumulated unrelated detail, begin a fresh context.
-2. Invoke `/rpi phase=plan` with the available evidence:
-
-   ```text
-   /rpi phase=plan
-   ```
-
-3. Provide additional planning guidance:
-
-   ```text
-   /rpi phase=plan
-   Focus on:
-   - The streaming upload approach recommended in the research
-   - Phased rollout: storage client first, then writer class, then integration
-   - Include error handling and retry logic
-   ```
-
-4. Review the output. `/rpi phase=plan` creates one task-centered plan and an independent critique (or run `/rpi phase=critique` directly):
+4. With the unknowns resolved, `/rpi phase=plan` produces one task-centered plan (and for complex or multi-phase work, runs optional fresh-context `/rpi phase=critique` to produce `PC-xxx` findings):
 
    ```text
    .copilot-tracking/plans/2025-01-28/blob-storage-plan.md
    .copilot-tracking/reviews/plans/2025-01-28/blob-storage-plan-critique.md
    ```
 
-5. Verify the plan structure. The plan opens with an executive summary and a `## Phase Checklist` that starts with the change map: an After diagram of the result, grouped by where changes land, with each change tagged by its phases, and a Before only when the plan changes how parts connect. Supporting sections such as decisions, readiness, requirements, and sources follow it:
+5. Review the plan structure. It opens with an executive summary and a `## Phase Checklist` starting with the change map: an After diagram grouped by where changes land, with each change tagged by its phases, and a Before view only when the plan rewires existing connections. Supporting sections (decisions, readiness, requirements, and sources) follow:
 
 ````markdown
 ## Phase Checklist
@@ -198,22 +154,18 @@ Dependencies:
 ### [ ] P03: Integration
 ````
 
-Use `Pxx` and `Pxx-Txx` IDs, headings, and markers to navigate the plan. They remain stable when surrounding text changes. Code, commands, and symbols use backticks, and existing files are Markdown links relative to the plan so you can open them from the editor.
+Use `Pxx` and `Pxx-Txx` IDs, headings, and `<!-- rpi:... -->` markers to navigate the plan. RPI can delegate work when the host permits it. Use `subagents=none` to work inline. Optional Critique runs in fresh context for complex or multi-phase plans and is skipped by default for small straightforward plans unless overridden via chat or canvas (`critique=standard|deep|skip`).
 
-`/rpi phase=plan` owns the complete plan and drafts every phase itself, inspecting local context first and pulling in Research (`phase=research`) on demand only when unknowns appear.
-Every RPI phase uses subagents when a dispatch tool is available and your direction allows them, specifying explicit `model`, `reasoning_effort`, and `context_tier` matched to each subtask's complexity and context size (defaulting to the latest models in the calling model's family). Pass `subagents=none` to work inline.
-Optional Critique (`phase=critique`) runs in fresh context for complex or multi-phase plans and is skipped for small straightforward plans unless you request or disable it via chat or the canvas (`critique=standard|deep|skip`).
+### Implement Approved Scope
 
-### Implement
-
-1. Open or reference the plan and critique artifacts. Use a fresh context only when accumulated conversation detail would impede the approved work.
-2. Invoke `/rpi phase=implement` to execute directly within the approved scope:
+1. Open or reference the plan and critique artifacts. Only your own words typed in the session chat or confirmed canvas items approve a plan to start Implementation.
+2. Invoke `/rpi phase=implement` for the approved scope (`full plan`, `Pxx`, or `Pxx-Txx`):
 
    ```text
    /rpi phase=implement plan=.copilot-tracking/plans/2025-01-28/blob-storage-plan.md task=P01-T01
    ```
 
-3. Review change evidence as each approved task completes. The changes record uses descriptive headings tied to plan markers rather than per-entry IDs. After `P01` completes:
+3. Review change evidence in `.copilot-tracking/changes/2025-01-28/blob-storage-changes.md` as each approved task finishes:
 
    ```text
    ### Add BlobStorageClient behind the writer contract
@@ -225,51 +177,28 @@ Optional Critique (`phase=critique`) runs in fresh context for complex or multi-
    P01-T01 and P01-T02 have completion evidence. P01 is checked.
    ```
 
-   Check the code and validation evidence, then continue to the next approved `Pxx` or `Pxx-Txx` item.
+   If implementation hits a significant departure from the approved plan, record the discovery in the changes record, settle any required decision, and update the affected plan tasks before dependent work resumes. When a completed task creates a new contract or helper that a later task needs, implementation adds a `Guidance:` block to that later task.
 
-   If implementation requires a significant departure from the approved plan, record the discovery in the changes record, obtain any required decision, and update the affected plan tasks before dependent work resumes. Preserve the existing critique as historical evidence. A follow-up critique runs only when you ask for one. Ordinary local judgment and non-material updates remain in Implement.
+4. Keep out-of-scope discoveries separate from approved work. If you notice unrelated cleanup or future enhancements while implementing `P01` through `P03`, `/rpi phase=implement` logs them under `## Follow-Up Items` rather than expanding the active task scope.
 
-   When a completed task creates something a later task needs, such as a new class or contract path the plan did not name, implementation adds a `Guidance:` block to that later task so the next agent does not have to rediscover it.
+### Review in Fresh Context
 
-4. When the in-scope implementation is ready for review, hand off the plan, critique disposition, and changes record:
-
-   ```text
-   Implementation complete!
-
-   Changes record: .copilot-tracking/changes/2025-01-28/blob-storage-changes.md
-
-   Files created (3):
-   - src/storage/blob_client.py
-   - src/pipeline/writers/blob_writer.py
-   - tests/integration/test_blob_writer.py
-
-   Files modified (2):
-   - src/config/schema.py
-   - src/pipeline/factory.py
-
-   Ready for review.
-   ```
-
-### Review
-
-1. Run Review in a fresh isolated context (isolated subagent or dedicated session) by default using `.copilot-tracking/` artifacts, `git diff`, and `git status` as the handoff so an agent does not review its own work.
-2. Invoke `/rpi phase=review` and optional `/rpi phase=refine` to evaluate acceptance conformance and subtractive simplification:
+1. Invoke `/rpi phase=review`. Ask for Refine (`/rpi phase=refine`) if the change could be simpler:
 
    ```text
    /rpi phase=review task=blob-storage
    /rpi phase=refine task=blob-storage
    ```
 
-3. `/rpi phase=review` creates the acceptance record (`-review.md`), while optional `/rpi phase=refine` creates the subtractive refinement record (`-refinement.md`):
+2. Both run in a fresh isolated subagent or separate session by default, reading `.copilot-tracking/` artifacts, `git diff`, and `git status` without inheriting implementation reasoning:
 
-   * `/rpi phase=review` compares each `Pxx` and `Pxx-Txx` item against completion, business alignment, and validation evidence in fresh isolated context by default, recording severity-graded `RV-xxx` findings and `RD-xxx` parent decisions
-   * Optional `/rpi phase=refine` runs in a fresh isolated subagent or fresh session by default during Review (falling back to inline when dispatch is unavailable or `subagents=none`), inspecting touched code, tests, docs, domain language, SDKs, assumptions, error boundaries, performance, language versions, and configuration across its subtractive lenses (with optional targeted lookup helpers) to identify what can be removed, consolidated, or redesigned (`RF-xxx` findings and `FD-xxx` parent decisions)
-   * Both records appear together in the RPI Workflow canvas Review view and route accepted work into planning (as new `Pxx` follow-up phases or a separate RPI session), implementation, research, or follow-up
+   * `/rpi phase=review` creates `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md`, comparing each `Pxx` and `Pxx-Txx` item against completion, business alignment, and validation evidence. It records severity-graded `RV-xxx` findings and `RD-xxx` parent decisions while keeping execution status (`Complete`, `Partial`, `Blocked`) separate from outcome (`Conformant`, `Defects found`).
+   * Optional `/rpi phase=refine` creates `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-refinement.md`, evaluating touched code, tests, docs, error boundaries, and abstractions across subtractive lenses to surface `RF-xxx` simplification findings and `FD-xxx` parent decisions.
 
-4. Review the findings:
+3. Review the findings and their recorded destinations:
 
    ```text
-   ## ✅ Review: Blob Storage Integration
+   ## Review: Blob Storage Integration
 
    | Summary           |                                                                  |
    |-------------------|------------------------------------------------------------------|
@@ -289,178 +218,81 @@ Optional Critique (`phase=critique`) runs in fresh context for complex or multi-
 
    Follow-up item:
    - Add performance benchmarks for large file uploads (deferred from research)
-
-   Return RV-001 to a later /rpi phase=implement invocation.
    ```
 
-5. Address findings through their recorded next owner:
+### Keep `/rpi phase=review` Distinct From `/code-review`
 
-   * Address each `RV-xxx` finding through its recorded next owner
-   * Return the implementation defect in `RV-001` to a later `/rpi phase=implement` invocation
-   * Resolve or explicitly accept material findings before committing
-   * Track residual work as a distinct follow-up item
+`/rpi phase=review` and `/code-review` serve different review boundaries:
 
-For standalone code reviews of a pull request, branch diff, commit, or local changes outside an RPI plan, use `/code-review` (`/hve-core:code-review` or `/hve-base:code-review` in VS Code), which supports the Code Review canvas (`hve-core-code-review`).
+| Aspect | `/rpi phase=review`                                                      | `/code-review`                                                                |
+|--------|--------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| Scope  | Acceptance reconciliation against an approved RPI plan and changes log   | Standalone review of any PR, branch diff, commit, or local changes            |
+| Inputs | `.copilot-tracking/` plan, critique, changes, alignment, and `git diff`  | Immutable diff snapshot outside any RPI plan                                  |
+| Focus  | Plan conformance (`RV-xxx`) plus optional `/rpi phase=refine` (`RF-xxx`) | Functional behavior first, with strictly opt-in non-functional review vectors |
+| Canvas | Review view inside `hve-core-rpi-workflow`                               | Dedicated Code Review canvas (`hve-core-code-review`)                         |
 
-### Follow-up
+Use `/code-review` (`/hve-core:code-review` or `/hve-base:code-review` in VS Code) whenever you want an independent code review of a pull request or local diff without an RPI plan.
 
-Review routes work rather than silently looping it through a generic chain:
+### Approved Planned Work vs. Follow-up Items
 
-* Defects return to `/rpi phase=implement`.
-* Decision gaps return to `/rpi phase=plan`.
-* Evidence gaps return to `/rpi phase=research`.
-* Residual work becomes a distinct next item.
+RPI keeps approved scope strictly separate from follow-up work so tasks do not drift silently:
+
+| Category              | Where it lives                                     | How RPI handles it                                                                  |
+|-----------------------|----------------------------------------------------|-------------------------------------------------------------------------------------|
+| Approved planned work | `Pxx` / `Pxx-Txx` tasks in the active plan         | Executed directly by `/rpi phase=implement` and reconciled by `/rpi phase=review`   |
+| Implementation fixes  | `RV-xxx` / `RF-xxx` findings routed to Implement   | Addressed as localized fixes or appended as new `Pxx` phases on the active plan     |
+| Evidence or plan gaps | Findings routed to Research or Plan                | Sent back to `/rpi phase=research` or `/rpi phase=plan` before resuming downstream  |
+| Follow-up items       | `## Follow-Up Items` in changes or residual review | Kept out of the active task and tracked as distinct follow-up work or a new session |
+
+A small follow-up fix may not need another full review. After the first Review in a session, localized fixes skip another review, architectural or cross-cutting changes run a bounded `surface`-depth check, and a full review runs when you request one.
 
 ## Artifact Summary
 
-After completing RPI, you have:
+| Artifact                  | Location                                                                                  | Purpose                                                             |
+|---------------------------|-------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
+| Session state             | `.copilot-tracking/rpi-sessions/{{YYYY-MM-DD}}/{{session_slug}}/{{task_slug}}-state.json` | Resumable phase state, `optional_skills`, and `execution_plan`      |
+| Challenge, when it runs   | `.copilot-tracking/challenges/{{YYYY-MM-DD}}/{{task_slug}}-challenge.md`                  | Assumptions to check                                                |
+| Research, when it runs    | `.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md`                     | Evidence and recommendations for unknowns                           |
+| Plan                      | `.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md`                            | Goals, task context, requirements, decisions, and status            |
+| Critique, when it runs    | `.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md`           | Independent review of the plan                                      |
+| Changes                   | `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md`                       | Implementation, validation, follow-up items, and handoff evidence   |
+| Acceptance review         | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md`                   | Requirement reconciliation, `RV-xxx` findings, outcome, and routing |
+| Refinement review         | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-refinement.md`               | Subtractive simplification, `RF-xxx` findings, outcome, and routing |
+| Walkthrough, when created | `.copilot-tracking/walkthroughs/{{YYYY-MM-DD}}/{{task_slug}}-decisions.md`                | Optional standalone walkthrough decisions and change-request ledger |
 
-| Artifact                  | Location                                                                        | Purpose                                                             |
-|---------------------------|---------------------------------------------------------------------------------|---------------------------------------------------------------------|
-| Challenge, when it runs   | `.copilot-tracking/challenges/{{YYYY-MM-DD}}/{{task_slug}}-challenge.md`        | Assumption interrogation and scope framing before planning          |
-| Research, when it runs    | `.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md`           | Evidence and recommendations for unknowns                           |
-| Plan                      | `.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md`                  | Goals, task context, requirements, decisions, and status            |
-| Critique, when it runs    | `.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md` | Independent fresh-context planning credibility assessment           |
-| Changes                   | `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md`             | Implementation, validation, and handoff evidence                    |
-| Acceptance review         | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md`         | Requirement reconciliation, `RV-xxx` findings, outcome, and routing |
-| Refinement review         | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-refinement.md`     | Subtractive simplification, `RF-xxx` findings, outcome, and routing |
-| Walkthrough, when created | `.copilot-tracking/walkthroughs/{{YYYY-MM-DD}}/{{task_slug}}-decisions.md`      | Optional standalone walkthrough decisions and change-request ledger |
-| Code                      | Your source directories                                                         | Working implementation                                              |
-
-## Common Patterns
-
-### Returning to Research
-
-If implementation or review reveals a demonstrated evidence gap:
-
-1. Record the gap and its affected task scope.
-2. Return to `/rpi phase=research` for the bounded investigation.
-3. Update planning only when the evidence changes the approved scope, decision, or acceptance criteria.
-4. Resume the earliest affected lifecycle phase from the durable artifacts.
-
-### Handling Complex Tasks
-
-For very large tasks:
-
-1. Break work into distinct task identities where the outcomes are independently reviewable.
-2. Reuse adequate research from prior work rather than repeat it.
-3. Keep each plan, critique, changes, and review artifact set dated and task-specific.
-4. Build incrementally.
-
-### Team Handoffs
-
-RPI artifacts support handoffs:
-
-* Research doc explains decisions
-* The task-centered plan shows remaining `Pxx` and `Pxx-Txx` work and the context needed to implement it
-* Changes record shows completed work, validation, and implementation-time plan updates with their rationale
-* Review record shows separate execution status, outcome, findings, and routing
-
-## Review Routing
-
-Review routes findings to the earliest responsible lifecycle phase or a distinct Follow-up item.
-
-### Iteration Paths
-
-| Review result        | Action                             | Target phase or owner |
-|----------------------|------------------------------------|-----------------------|
-| Conformant           | Commit changes                     | Done                  |
-| Defects found        | Fix implementation issues          | Implement             |
-| Research-gap finding | Investigate missing context        | Research              |
-| Decision-gap finding | Revise supported scope or decision | Plan                  |
-| Residual work        | Create distinct follow-up work     | Follow-up owner       |
-
-### Defect Flow
-
-When `/rpi phase=review` or `/rpi phase=refine` identifies implementation findings:
-
-1. Open the review or refinement log in your editor.
-2. Feed accepted findings into `/rpi phase=plan` (as a new `Pxx` follow-up phase) or `/rpi phase=implement` for localized fixes.
-3. Preserve the implementation and validation evidence. Localized fixes do not start another review unless you request one or introduce significant cross-cutting changes (`surface` depth).
-
-### Research and Planning Flow
-
-When `/rpi phase=review` or `/rpi phase=refine` identifies research or planning gaps:
-
-1. Open the review log and the referenced task artifacts.
-2. Choose the appropriate phase command:
-   * `/rpi phase=research` for a demonstrated missing-evidence gap.
-   * `/rpi phase=plan` for a decision gap or unsupported plan assumption.
-3. Resume from the earliest affected lifecycle phase.
-
-## Quick Reference
-
-| Lifecycle phase       | Command                                       | Output                                                                |
-|-----------------------|-----------------------------------------------|-----------------------------------------------------------------------|
-| Research, when needed | `/rpi phase=research`                         | `.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md` |
-| Plan                  | `/rpi phase=plan` (optional `phase=critique`) | Task-centered plan and critique                                       |
-| Implement             | `/rpi phase=implement`                        | Source changes and changes evidence                                   |
-| Review                | `/rpi phase=review` and `/rpi phase=refine`   | Acceptance (`RV-xxx`) and refinement (`RF-xxx`) records and routing   |
-| Follow-up             | Routed from review                            | New `Pxx` plan phases, a separate RPI session, or a distinct item     |
-
-> [!TIP]
-> `/rpi phase=full` coordinates the full lifecycle from one session state record. It starts in Plan by default, pulls in optional Research on demand for unknowns, and runs only the optional phases the task needs.
-
-For a long lifecycle, resume with the stable task ID, `Pxx`, `Pxx-Txx`, headings, and `<!-- rpi:... -->` markers in the durable artifacts.
-
-## RPI Modes
-
-Choose the mode that best fits the task.
-
-| Mode                 | Use it when                                          | Contract                                                                                                                |
-|----------------------|------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
-| `/rpi phase=full`    | You want multi-phase RPI session coordination        | User-invocable and model-discoverable skill managing session state, phase progression, and the canvas                   |
-| `/rpi phase=<phase>` | The next responsible action is already known         | Bounded single-phase work (`research`, `plan`, `critique`, `implement`, `review`, `refine`, `challenge`, `walkthrough`) |
-| `/code-review`       | You want standalone PR, branch, or local diff review | Functional-first review with opt-in non-functional vectors and optional Code Review canvas                              |
-
-### Manual and Automatic Mode in `/rpi phase=full`
+## Manual and Automatic Mode in `/rpi phase=full`
 
 When neither your request nor a resumed session sets how to proceed, `/rpi phase=full` asks "How would you like us to work on this?" and offers these choices:
 
 | Choice                          | How the skill proceeds                                                                                                |
 |---------------------------------|-----------------------------------------------------------------------------------------------------------------------|
-| Handle it end to end            | Makes the decisions and works through Plan, Implement, fresh-context Review, optional phases as needed, and follow-up |
+| Handle it end to end            | Makes the decisions and works through Plan, Implement, fresh-context Review, optional phases as needed, and Follow-up |
 | Keep going, but check with me   | Works through the lifecycle automatically, pausing when material decisions or direction are unclear                   |
 | Plan with me                    | Plans the work (pulling in research if needed), walks you through the plan, and stops before Implementation           |
 | Work through each phase with me | Manual mode: walks through each phase's artifacts and waits for you to choose when to advance                         |
 
-You can also type your own answer, for example to keep only the Plan decisions or to choose follow-up work yourself. A clear request such as "use automatic mode" or `mode=automatic` selects automatic mode without the question.
+You can also specify your own boundary (such as keeping only Plan decisions or choosing follow-up items yourself), or pass `mode=automatic` or `mode=manual` explicitly.
 
-In manual mode, the session stays in the active phase until you ask for the next phase or run its command, such as `/rpi phase=plan`. When a phase finishes, the skill walks you through its artifacts and asks whether to refine the work or move on, and an answer that names the next phase is enough to advance.
+* In manual mode, the session stays in the active phase until you ask to advance or invoke the next phase command.
+* In automatic mode, the session progresses through phases without routine approval prompts up to your chosen boundary, while still pausing for blockers, required human review, and destructive or externally visible actions.
+* You can toggle optional phases (Challenge, Research, Critique, Refine) and adjust per-phase session or subagent preferences (`execution_plan`) via chat or the [RPI Workflow canvas](rpi-workflow-canvas), and optionally save recurring preferences to `AGENTS.md` or a repository RPI skill.
+* Coordinated child sessions notify their coordinator with their `*-state.json` details as soon as state is written, and opening `hve-core-rpi-workflow` before `.copilot-tracking/` exists enters a waiting state that connects automatically once state appears.
 
-In automatic mode, the session moves through the phases without routine approval prompts, up to the boundary you chose. It still stops for blockers and required human review, and it asks before destructive, hard-to-reverse, shared-system, or externally visible actions.
+## Resuming and Team Handoffs
 
-On the session's initial pass, Planning optionally runs fresh-context Critique (`phase=critique`) for complex plans, and Review runs fresh-context Review (`phase=review`) plus optional Refine (`phase=refine`) when work scope warrants it.
-You can enable, disable, or skip optional phases (Challenge, Research, Critique, Refine) and adjust per-phase session or subagent preferences (`execution_plan`) for the active session via chat or the RPI Workflow canvas, and optionally save recurring preferences to `AGENTS.md` or a repository RPI skill.
-Any phase can run in the current session, via subagents, or in a dedicated child session managed by a Project coordinator handing off through `.copilot-tracking/`.
-Coordinated child sessions notify their coordinator with their `*-state.json` canvas details as soon as task state is written, and opening `hve-core-rpi-workflow` before `.copilot-tracking/` exists enters a waiting state that connects automatically once state appears.
+Because durable artifacts carry state independently of chat history, you can pause, reset context, or hand work off to a teammate:
 
-After Review, an automatic session reconciles `RV-xxx` and `RF-xxx` findings. Accepted work that continues in the same session feeds into planning as new `Pxx` phases on the active plan and runs implementation. Broader redesigns can start a separate RPI session with standard RPI rules. When you retain follow-up selection, the session shows the ranked choices alongside **Stop automatic session** and **Switch to manual mode**.
+1. To resume, open the saved session record, or reference the saved plan and change log (include the critique if one ran).
+2. Locate remaining scope using stable `Pxx`, `Pxx-Txx`, headings, and `<!-- rpi:... -->` markers.
+3. Break very large efforts into separate task identities so each outcome stays independently reviewable.
+4. Reuse adequate research instead of repeating discovery.
 
-To prevent back-and-forth looping between Review and Implement in the same session, follow-up loops after the session's first Review skip another review when fixes stay localized to accepted finding targets, run a bounded `surface`-depth check when the loop introduced significant architectural, contract, domain, or cross-cutting changes, and run another full review only when you ask for one.
-
-Both modes persist one JSON state record with the task identity, mode, active phase, artifact pointers, decisions, blockers, and ranked follow-ups, so a later conversation can resume from the recorded phase.
-
-When your host shows canvases, `/rpi phase=full` also opens the [RPI Workflow canvas](rpi-workflow-canvas) (`hve-core-rpi-workflow`) on the session. In either mode, you can read each phase there as it is written, answer the decisions left to you, and queue input for the next checkpoint.
-
-## Resuming a Long Lifecycle
-
-A long lifecycle can accumulate context. Resume from the durable RPI artifact set rather than relying on a conversation transcript:
-
-1. Open or reference the dated artifact that establishes the next action.
-2. Use the stable task ID, `Pxx`, `Pxx-Txx`, headings, and `<!-- rpi:... -->` markers to find the affected scope.
-3. Start a fresh chat or use `/compact` only when it will improve the next responsible action.
-4. Treat the durable artifact set, rather than the conversation transcript, as the source of truth.
-
-> [!TIP]
-> For the full explanation of how context affects the lifecycle, see [Context Engineering](context-engineering).
-
-See the [rpi skill reference](../reference/skills/rpi) for the session state contract, phases, and modes.
+See the [rpi skill reference](../reference/skills/rpi) for the full session state contract, flags, and phase options.
 
 ## Related Guides
 
-* [RPI Overview](./): Understand the workflow
-* [Why the RPI Workflow Works](why-rpi): Understand the rationale for phase separation
+* [RPI Overview](./): Core phases, optional levers, and entry modes
+* [Why the RPI Workflow Works](why-rpi): Rationale for phase separation
 * [Context Engineering](context-engineering): Why context management matters
 * [RPI Workflow Canvas](rpi-workflow-canvas): Follow and steer a session phase by phase beside the chat
 

@@ -26,5 +26,10 @@ addition to this baseline rather than substituting a generic Markdown style.
 
 ## Example usage
 
-<!-- asset-docs:stub -->
-Provide a concrete example that shows the asset in action, including representative input and the resulting output.
+When adding or updating a guide under `docs/`:
+
+```text
+Update docs/rpi/README.md with a table comparing single-phase and full-lifecycle commands.
+```
+
+With `markdown.instructions.md` applied automatically to `**/*.md`, Copilot uses asterisk bullets, aligned Markdown tables, explicit code fence languages, and no YAML frontmatter on ordinary documentation pages.

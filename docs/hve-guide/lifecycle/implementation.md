@@ -2,7 +2,7 @@
 
 ## Overview
 
-Implementation has the broadest tooling surface in the project lifecycle. This stage covers coding, content creation, AI customization authoring, data analysis, and infrastructure work. The `/rpi` skill keeps Research, Plan, Implement, Review, and Follow-up distinct while providing structured execution guidance for complex tasks.
+Plan the change, research questions the local files cannot answer, implement the approved tasks, and review the diff against the plan with `/rpi`. Use `/code-review` for a standalone review.
 
 ## When You Enter This Stage
 
@@ -15,28 +15,28 @@ You enter Implementation after completing [Stage 5: Sprint Planning](sprint-plan
 
 ### Auto-Activated Instructions
 
-HVE Core ships distributable workflow, documentation, and governance instructions that activate automatically based on file path. Add project-specific language instructions under your own repository's `.github/instructions/` folder when your team needs repo-specific rules:
+HVE Core includes workflow and governance instructions that activate automatically based on file path. Add your team's language rules in the repository under `.github/instructions/` with `/hve-builder`:
 
-| Instruction                 | Activates On                             | Purpose                                            |
-|-----------------------------|------------------------------------------|----------------------------------------------------|
-| `markdown`                  | `**/*.md`                                | Markdown formatting rules                          |
-| `writing-style`             | `**/*.md`                                | Voice and tone conventions                         |
-| `hve-builder`               | AI artifacts (`SKILL.md`, `*.agent.md`)  | Customization authoring conventions                |
-| `copilot-tracking`          | `.copilot-tracking/**`                   | Tracking workspace file organization               |
-| `copilot-tracking-location` | Tracking discovery paths                 | Tracking workspace discovery and location rules    |
-| `backlog-guardrails`        | Backlog workflow files                   | Guarded mutation and sanitization rules            |
-| `telemetry-overlay`         | Observable service and telemetry changes | OpenTelemetry semantic conventions and foundations |
-| `vex-standards`             | OpenVEX documents                        | OpenVEX v0.2.0 mutation and status logic           |
+| Instruction                 | Plugin                 | Activates On                                                             | Purpose                                            |
+|-----------------------------|------------------------|--------------------------------------------------------------------------|----------------------------------------------------|
+| `copilot-tracking`          | `hve-base`             | `.copilot-tracking/{research,plans,changes,reviews,...}/**`              | Tracking workspace file organization               |
+| `copilot-tracking-location` | `hve-base`             | `**/.copilot-tracking/**`                                                | Tracking workspace discovery and location rules    |
+| `hve-builder`               | `hve-base`             | `**/*.prompt.md`, `**/*.agent.md`, `**/*.instructions.md`, `**/SKILL.md` | Customization authoring conventions                |
+| `backlog-guardrails`        | `hve-delivery`         | `**/.copilot-tracking/{workitems,github-issues,jira-issues}/**`          | Guarded mutation and sanitization rules            |
+| `markdown`                  | `hve-delivery`         | `**/*.md`                                                                | Markdown formatting rules                          |
+| `writing-style`             | `hve-delivery`         | `**/*.md`                                                                | Voice and tone conventions                         |
+| `telemetry-overlay`         | `hve-planning`         | Planning, ADR, PRD, DT, review, and changes tracking paths               | OpenTelemetry semantic conventions and foundations |
+| `vex-standards`             | `hve-trust-and-safety` | `**/security/vex/**`, `**/.copilot-tracking/security/vex/**`             | OpenVEX v0.2.0 mutation and status logic           |
 
 ### Skills
 
 | Skill                           | How to Invoke                                 | Purpose                                                                 |
 |---------------------------------|-----------------------------------------------|-------------------------------------------------------------------------|
 | `rpi`                           | `/rpi phase=full`                             | Coordinate the complete resumable RPI lifecycle with optional canvas    |
-| `rpi`                           | `/rpi phase=research`                         | Close a demonstrated evidence gap                                       |
-| `rpi`                           | `/rpi phase=plan` (optional `phase=critique`) | Create a task-centered plan and independent critique                    |
-| `rpi`                           | `/rpi phase=implement`                        | Execute approved work and record change evidence                        |
-| `rpi`                           | `/rpi phase=review` (optional `phase=refine`) | Reconcile implementation evidence and route follow-up                   |
+| `rpi`                           | `/rpi phase=plan` (optional `phase=critique`) | Plan the change and optionally critique the plan                        |
+| `rpi`                           | `/rpi phase=research`                         | Research questions the local files cannot answer                        |
+| `rpi`                           | `/rpi phase=implement`                        | Implement the approved tasks and record change evidence                 |
+| `rpi`                           | `/rpi phase=review` (optional `phase=refine`) | Review the diff against the plan, with optional refinement              |
 | `data-science`                  | `/data-science mode=analysis` (or `mode=ml`)  | Produce EDA notebooks, dashboards, and ML experiments                   |
 | `data-engineering`              | `/data-engineering mode=dataops`              | Implement Bronze/Silver/Gold pipeline code and DataOps invariants       |
 | `hve-builder`                   | `/hve-builder mode=create` (or `improve`)     | Author or refine instructions, subagents, skills, and conformance tests |
@@ -45,12 +45,12 @@ HVE Core ships distributable workflow, documentation, and governance instruction
 
 ## Role-Specific Guidance
 
-Engineers are the primary users of Implementation, spending the majority of their engagement time here. Tech Leads contribute architecture-sensitive implementations. Data Scientists use notebook and dashboard workflows. SREs handle infrastructure code. New Contributors start with guided tasks.
+Engineers write code, tech leads handle architecture, data scientists build notebooks, SREs manage infrastructure, and new contributors start with guided tasks.
 
 * [Engineer Guide](../roles/engineer)
 * [Tech Lead Guide](../roles/tech-lead)
 * [Data Scientist Guide](../roles/data-scientist)
-* [SRE/Operations Guide](../roles/sre-operations)
+* [SRE / Operations Guide](../roles/sre-operations)
 * [New Contributor Guide](../roles/new-contributor)
 
 ## Starter Prompts
@@ -66,26 +66,24 @@ results per request. Follow the existing pagination pattern in
 src/api/handlers/list-resources.py.
 ```
 
-### Step-by-Step RPI Phases
+### Single-Phase RPI Runs
 
-Use single-phase invocations when you want explicit boundaries between phases:
-
-```text
-/rpi phase=research Investigate how the existing list-resources handler in
-src/api/handlers/list-resources.py implements pagination. Identify the
-cursor encoding strategy, default and maximum page sizes, and response
-envelope structure.
-```
-
-After research completes, plan the implementation:
+Use single-phase runs when you want Copilot to stop after that step. Plan the change first, and run Research for questions the local files cannot answer:
 
 ```text
 /rpi phase=plan Create an implementation plan for adding cursor-based
-pagination to the /api/v2/search endpoint following the patterns documented in
-the research output.
+pagination to the /api/v2/search endpoint following the existing pattern in
+src/api/handlers/list-resources.py.
 ```
 
-Execute the plan:
+If an external library or unfamiliar subsystem needs deeper investigation first, invoke optional Research:
+
+```text
+/rpi phase=research Investigate cursor encoding options and pagination envelope
+constraints across src/api/handlers/.
+```
+
+Execute an approved plan:
 
 ```text
 /rpi phase=implement Build the webhook delivery system following the task goals,
@@ -102,7 +100,7 @@ assessment, revenue trend analysis by product category and region, and customer
 cohort segmentation using RFM scoring.
 ```
 
-After implementation, validate the changes:
+After implementation, validate the changes in fresh context:
 
 ```text
 /rpi phase=review Validate the pagination implementation against the plan.
@@ -112,7 +110,7 @@ and error handling for invalid cursor values.
 
 ## Stage Outputs and Next Stage
 
-Implementation produces source code, documentation, notebooks, dashboards, customization artifacts, and infrastructure definitions. Transition to [Stage 7: Review](review) when implementation is complete. Use `/clear` to reset context before starting the review cycle if accumulated history no longer serves the review.
+Implementation produces source code, documentation, notebooks, dashboards, customization artifacts, and infrastructure definitions. Move to [Stage 7: Review](review) when implementation is complete, or run `/code-review` for a standalone review. Use `/clear` before review when earlier chat history no longer helps.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

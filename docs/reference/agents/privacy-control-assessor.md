@@ -21,7 +21,7 @@ You do not invoke this subagent directly. The [`privacy`](../skills/privacy) ski
 
 ## Example usage
 
-Invoke `/privacy` in review mode on a service or pull request diff; the skill dispatches `Privacy Control Assessor` automatically:
+Invoke `/privacy` in review mode on a service or pull request diff, and the skill dispatches `Privacy Control Assessor` automatically:
 
 ```text
 /privacy mode=review scope=src/telemetry evaluate PII collection and retention controls

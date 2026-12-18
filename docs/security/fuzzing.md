@@ -61,7 +61,7 @@ Atheris provides pre-built wheels for Linux x86_64 only. The `fuzz` dependency g
 
 ## Related Documentation
 
-* [Skills Contributing Guide](../contributing/skills.md): fuzz harness requirements
+* [Skills Contributing Guide](../contributing/skills): fuzz harness requirements
 * [OSSF Scorecard](https://securityscorecards.dev/): security scoring methodology
 * [Atheris](https://github.com/google/atheris): Python coverage-guided fuzzer
 

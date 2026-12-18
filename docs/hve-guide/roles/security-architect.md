@@ -12,7 +12,7 @@ This guide is for you if you perform security model analysis, build security pla
 ## Recommended Installation
 
 > [!TIP]
-> Install the [HVE Core plugin](../../getting-started/methods/cli-plugins) (`hve-core` for All, or focused `hve-trust-and-safety`, `hve-base`, and `hve-delivery`) in VS Code or Copilot CLI.
+> Install the [HVE Core plugin](../../getting-started/methods/cli-plugins) (`hve-core` for All, or focused `hve-trust-and-safety`, `hve-planning`, `hve-base`, and `hve-delivery`) in VS Code or Copilot CLI. Focused installs need `hve-trust-and-safety` for `/security`, `/supply-chain`, `/responsible-ai`, and `/privacy`, `hve-planning` for `/requirements mode=risk-register` and `telemetry-overlay`, `hve-delivery` for `/investigation`, and `hve-base` for `/rpi` and `/code-review`.
 >
 > To copy HVE Core into your repository, invoke `/hve-setup`. It copies the full non-experimental set declared by root `plugin.json`. See the [Installation Guide](../../getting-started/install).
 

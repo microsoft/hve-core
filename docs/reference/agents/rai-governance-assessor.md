@@ -21,7 +21,7 @@ You do not invoke this subagent directly. The [`responsible-ai`](../skills/respo
 
 ## Example usage
 
-Invoke `/responsible-ai` in review mode on an AI component; the skill dispatches `RAI Governance Assessor` to evaluate technical governance controls:
+Invoke `/responsible-ai` in review mode on an AI component, and the skill dispatches `RAI Governance Assessor` to evaluate technical governance controls:
 
 ```text
 /responsible-ai mode=review scope=src/agents/classifier assess NIST AI RMF governance and EU AI Act screening

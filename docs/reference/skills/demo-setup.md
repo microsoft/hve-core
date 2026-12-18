@@ -17,7 +17,7 @@ Repeatable HVE Core demo setup that simulates DT Coach sessions with a customer 
 
 ## When to use it
 
-Use `/demo-setup` (from the opt-in `hve-experimentation` plugin) when preparing a repeatable Design Thinking showcase or synthetic workshop demonstration with simulated persona sessions and a scaffolded hi-fi prototype. Do not use it for real customer Design Thinking facilitation; use Design Thinking coaching workflows instead.
+Use `/demo-setup` (from the opt-in `hve-experimentation` plugin) when preparing a repeatable Design Thinking showcase or synthetic workshop demonstration with simulated persona sessions and a scaffolded hi-fi prototype. Do not use it for real customer Design Thinking facilitation. Use [`design-thinking`](design-thinking) (`mode=coach`) instead.
 
 ## Example usage
 

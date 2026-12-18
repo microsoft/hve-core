@@ -1,32 +1,30 @@
-# Why Design Thinking?
+# Why Design Thinking
 
-Teams build features that users never asked for. Requirements documents capture what stakeholders say they want, not what they actually need. The gap between stated requirements and real needs is where projects fail, not in the code, but in the understanding.
-
-Design Thinking closes that gap by placing human needs at the center of every decision.
+A feature request can miss the problem people face. Observe their work before choosing a solution so product and engineering decisions reflect real needs and constraints.
 
 ## When to Use Design Thinking
 
-Not every task needs Design Thinking. Use it when:
+Use `/design-thinking mode=coach` when:
 
-* Requirements are unclear, where stakeholders describe solutions ("build me a dashboard") rather than problems ("I can't tell which machines need maintenance").
-* Multiple stakeholders disagree, and different groups have conflicting needs that require synthesis.
-* The problem is complex, with solutions that span organizational boundaries, user roles, or technical systems.
-* User adoption matters, since the deliverable only succeeds if people actually use it.
+* Requirements are unclear and stakeholders ask for a feature ("build me a dashboard") before validating the underlying problem ("operators miss equipment warnings between shifts").
+* Stakeholders disagree on priorities or definitions of success.
+* The problem crosses teams, user roles, or physical environments.
+* Adoption depends on how people actually work in context.
 
-For well-understood tasks with clear specifications, jump straight to [RPI](../rpi/README.md).
+For well-understood engineering tasks with clear specifications, start directly in [RPI](../rpi/) with `/rpi phase=plan` or `/rpi phase=full`.
 
 ## The Space Model
 
-Design Thinking organizes work into Problem, Solution, and Implementation spaces, each with distinct goals and quality expectations.
+Design Thinking organizes work into Problem, Solution, and Implementation spaces.
 
-Problem Space (Methods 1-3) focuses on understanding who you are solving for and what they need. Explore broadly. Outputs are rough, not polished.
+Problem Space (Methods 1-3) observes how people work and defines the problem before choosing a solution. Keep outputs rough.
 
-Solution Space (Methods 4-6) generates and tests ideas at low fidelity. The goal is learning, not building. Scrappy prototypes beat polished mockups because they invite honest feedback.
+Solution Space (Methods 4-6) tests ideas with simple prototypes before engineering begins. Rough prototypes invite candid feedback that polished mockups suppress.
 
-Implementation Space (Methods 7-9) builds functional prototypes, tests with real users, and refines based on evidence. Quality becomes functionally rigorous, though visual polish remains secondary to correctness.
+Implementation Space (Methods 7-9) tests a working version with real data, validates it with users, and tracks adoption in production. Focus on working behavior rather than visual polish.
 
 > [!IMPORTANT]
-> Each space has a deliberate quality standard. Producing polished output in the Problem Space or Solution Space wastes effort and discourages honest criticism. Rough artifacts invite better feedback.
+> Keep early outputs rough. Polished mockups in the Problem or Solution Space waste effort and discourage candid feedback.
 
 ## DT vs Traditional Requirements Gathering
 
@@ -42,37 +40,33 @@ Implementation Space (Methods 7-9) builds functional prototypes, tests with real
 
 ## Relationship with RPI
 
-Design Thinking and RPI are complementary, not competing.
+Design Thinking clarifies what to build and why. Use the findings to plan, implement, and review the change in RPI.
 
-Design Thinking answers **what to build and why**. RPI answers **how to build it correctly**.
+At a space boundary, run `/design-thinking mode=rpi-handoff` to prepare findings, confidence markers, and stakeholder maps for `/rpi phase=research` (`handoff_target: "rpi:research"`):
 
-When a Design Thinking session reaches a natural exit point, the DT Coach prepares a structured handoff artifact containing validated findings, confidence markers, and stakeholder maps. That artifact enters the RPI pipeline through `rpi-research` before the downstream Plan and Implement phases begin:
+* Problem Statement Complete (after Methods 1-3): `/rpi phase=research` starts with the validated problem statement.
+* Concept Validated (after Methods 4-6): `/rpi phase=research` adds the tested concept and discovered constraints.
+* Implementation Spec Ready (after Method 7, plus user testing and rollout evidence if you completed Methods 8 and 9): `/rpi phase=research` focuses on production readiness and open technical gaps.
 
-* Problem Statement Complete (after Methods 1-3): `rpi-research` uses validated problem framing to scope technical research.
-* Concept Validated (after Methods 4-6): `rpi-research` uses stakeholder-validated concepts to scope implementation research.
-* Implementation Spec Ready (after Methods 7-9): `rpi-research` uses functionally rigorous specifications for focused technical investigation.
-
-See [DT to RPI Integration](dt-rpi-integration.md) for the full handoff protocol.
+See [DT to RPI Integration](dt-rpi-integration) for the handoff contract and exit paths.
 
 ## Industry Applicability
 
-Design Thinking applies across domains. The DT Coach supports industry-specific context templates that adjust vocabulary, constraints, and stakeholder archetypes:
+`/design-thinking mode=coach` includes industry templates that adjust vocabulary, constraints, and stakeholder roles while keeping the same method structure:
 
-* energy
-* financial services
-* healthcare
-* manufacturing
-* nonprofit and social impact
-* pharmaceuticals and life sciences
-* professional services
-* public sector
-* retail and CPG
-
-Industry context shapes the coaching conversation without changing the underlying method structure.
+* Energy
+* Financial services
+* Healthcare
+* Manufacturing
+* Nonprofit and social impact
+* Pharmaceuticals and life sciences
+* Professional services
+* Public sector
+* Retail and CPG
 
 ## Getting Started
 
-Start with the [DT Coach](dt-coach.md) to run your first guided session. The coach adapts to your experience level and guides you through each method at a pace that works for your team.
+Run `/design-thinking mode=coach` for project coaching (see [Design Thinking Coaching](dt-coach)), or run `/design-thinking mode=learn` to practice the curriculum first (see [Design Thinking Learning Curriculum](dt-learning-tutor)).
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

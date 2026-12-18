@@ -44,11 +44,11 @@ flowchart LR
 | Dependency pinning         | Unpinned dependencies, one rule per dependency type                                                                      | Pull requests and the weekly security maintenance run                                   |
 | Action version consistency | SHA-pinned GitHub Actions with mismatched or missing version comments                                                    | Pull requests and the weekly security maintenance run                                   |
 | Gitleaks                   | Hard-coded secrets across commit history (respecting `.gitleaks.toml` allowlists for test fixtures)                      | Pull requests, merge-queue groups, and the weekly security maintenance run              |
-| Poutine                    | Supply-chain risks in GitHub Actions workflows; advisory, not gated                                                      | Pull requests and the weekly security maintenance run                                   |
+| Poutine                    | Supply-chain risks in GitHub Actions workflows (advisory, not gated)                                                     | Pull requests and the weekly security maintenance run                                   |
 
 The scanners that run only from pull requests have no analysis on `main`, so their alerts appear on pull-request branches, and the weekly exception status reports their tracked exceptions as not observed rather than closed.
 
-CodeQL runs the `security-extended` and `security-and-quality` suites. Generated slide decks have their own category because they inline third-party Reveal.js; fix their findings in the deck source or the slide bundler, never in the generated HTML.
+CodeQL runs the `security-extended` and `security-and-quality` suites. Generated slide decks have their own category because they inline third-party Reveal.js. Fix their findings in the deck source or the slide bundler, never in the generated HTML.
 
 ## Blocking New Findings
 
@@ -65,7 +65,7 @@ Note-level quality results pass the gate but still appear as alerts, and you sti
 
 The gate accepts SARIF from any code-scanning tool and attributes each result to its tool name. Scanners gated at zero findings run it with `-Threshold All`, which fails every result regardless of level or severity: zizmor, the workflow validator, the tool version and action pin provenance checks, and dependency pinning. Each scanner writes its SARIF first, so a tracked exception applies to its results the same way.
 
-A newly adopted scanner's gate becomes blocking only once each of its findings is fixed or registered as a tracked exception with its upstream report. Until then its findings still upload and appear as alerts; nothing is suppressed while the gate waits.
+A newly adopted scanner's gate becomes blocking only once each of its findings is fixed or registered as a tracked exception with its upstream report. Until then its findings still upload and appear as alerts, and nothing is suppressed while the gate waits.
 
 The gate runs inside the CodeQL job, which feeds `PR Validation Success`. That matters for the merge queue: GitHub's ruleset code-scanning protection does not evaluate merge-queue groups, but the gate does, because the queue runs the same validation. The gate counts every finding at the threshold, not only new ones, so a red gate on `main` means the baseline is no longer clean.
 
@@ -77,19 +77,19 @@ npm run security:codeql-gate -- -SarifPath ./python.sarif
 
 ### Ruleset code-scanning rule
 
-Administrators configure a CodeQL code-scanning rule on the `main` ruleset that blocks a pull request introducing an alert at the same threshold; [Branch Protection](branch-protection.md) records the current ruleset settings.
+Administrators configure a CodeQL code-scanning rule on the `main` ruleset that blocks a pull request introducing an alert at the same threshold (see [Branch Protection](branch-protection) for the current ruleset settings).
 The rule has no exception concept. If a [tracked exception](#tracked-exceptions) covers a finding on lines a pull request changes, that pull request needs an administrator to merge past the rule. The ruleset audit trail records the bypass, and the exception entry and its issue are the justification for it.
 
 ## Tracking
 
 The [Weekly GitHub Code Scanning](https://github.com/microsoft/hve-core/blob/main/.github/workflows/weekly-gh-code-scanning.yml) workflow runs Mondays at 3 AM UTC and files or updates one issue per tool and rule. Every issue it files is labeled `security`, `automated`, and `code-scanning`, so no automated issue waits on a triage pass. A hidden body marker identifies the kind of issue and keeps reruns updating the same issue instead of filing duplicates.
 
-| Issue kind                   | Marker                                                    | What it asks for                                                                                          |
-|------------------------------|-----------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
-| Open alert                   | `automation:security-scan:<tool>:<rule>`                  | Find the root cause and resolve it in code or configuration                                               |
-| Dismissed but still detected | `automation:security-scan-dismissed:<tool>:<rule>`        | Reopen the alert, then resolve it; the earlier dismissal does not count as a resolution                   |
-| Tracked exception follow-up  | `automation:code-scanning-exception:<tool>:<rule>:<path>` | The exception's issue was closed while the finding persists; fix it or renew the exception through review |
-| Upstream watch triggered     | `automation:upstream-watch:<id>`                          | An upstream condition a workaround waits on is met; retire the workaround and remove the watch            |
+| Issue kind                   | Marker                                                    | What it asks for                                                                                             |
+|------------------------------|-----------------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
+| Open alert                   | `automation:security-scan:<tool>:<rule>`                  | Find the root cause and resolve it in code or configuration                                                  |
+| Dismissed but still detected | `automation:security-scan-dismissed:<tool>:<rule>`        | Reopen the alert, then resolve it (an earlier dismissal does not count as a resolution)                      |
+| Tracked exception follow-up  | `automation:code-scanning-exception:<tool>:<rule>:<path>` | The exception's issue was closed while the finding persists, so fix it or renew the exception through review |
+| Upstream watch triggered     | `automation:upstream-watch:<id>`                          | An upstream condition a workaround waits on is met, so retire the workaround and remove the watch            |
 
 For each tracked exception, the same run also keeps one status comment current on the exception's issue, showing the tool, rule, path, kind, pinned count, upstream report and whether it is still open, expiry, days left, and the alert state.
 The alert state is open (with the open count), closed when the tool analyzed `main` and the alert is gone, or not observed when the tool has no analysis on `main`. Only a closed alert prompts removing the exception. A closed upstream report is the cue to check whether the fix has shipped and retire the exception.
@@ -98,8 +98,8 @@ The alert state is open (with the open count), closed when the tool analyzed `ma
 
 [`security/upstream-watches.yml`](https://github.com/microsoft/hve-core/blob/main/security/upstream-watches.yml) lists the upstream conditions that let a workaround or tracked exception retire: an upstream issue closing, a newer upstream release, a runner label reaching a minimum runner version, or a capability probe changing outcome.
 Add a watch in the same change that adds the workaround. The weekly run evaluates every watch and opens one issue per triggered watch. Issue and release watches query GitHub.
-Probe-outcome watches read the capability probes that `gh-code-scanning.yml` runs against the newest `@actions/workflow-parser` release; when the probe job fails, those watches report unknown.
-A `runner-version` watch needs a matching static `Runner probe (<label>)` job in `gh-code-scanning.yml`; none is configured today. A watch it cannot evaluate is reported as a warning, never as triggered.
+Probe-outcome watches read the capability probes that `gh-code-scanning.yml` runs against the newest `@actions/workflow-parser` release, reporting unknown when the probe job fails.
+A `runner-version` watch needs a matching static `Runner probe (<label>)` job in `gh-code-scanning.yml` (none is configured today). A watch it cannot evaluate is reported as a warning, never as triggered.
 
 ## Agentic Workflows
 
@@ -113,7 +113,7 @@ The repository's agentic workflows follow the same policy:
 ## Resolving a Finding
 
 1. Open the alert and read the rule's documentation to understand what the query detects.
-2. Find the root cause. A finding in a test, a generated file, or vendored code is still a finding; change the test, the generator, or the bundler rather than the alert.
+2. Find the root cause. A finding in a test, a generated file, or vendored code is still a finding, so change the test, the generator, or the bundler rather than the alert.
 3. Fix it in code or configuration, with a test that would fail if the problem came back.
 4. Open a pull request. Its CodeQL run must report no result for the rule, and the threshold gate must pass.
 5. After the change merges, confirm the alert shows **Fixed** on `main`, then close the tracking issue.
@@ -135,34 +135,34 @@ An exception is the only way to let the gate pass while a finding remains. It ap
 
 While the exception is active:
 
-* the alert stays open on GitHub;
-* the gate lists each result as excepted, with its kind, issue, upstream report, and expiry;
-* the weekly workflow keeps a status comment current on the issue, and files a new issue if the linked one is closed while the finding persists.
+* The alert stays open on GitHub.
+* The gate lists each result as excepted, with its kind, issue, upstream report, and expiry.
+* The weekly workflow keeps a status comment current on the issue and files a new issue if the linked one is closed while the finding persists.
 
-The gate fails when an entry has expired, expires more than 90 days out, is missing a field, has an unknown field or kind, matches a different number of results than its `count` in either direction, or no longer matches a result. Pinning the count means a new finding cannot hide under an existing entry. Renewing an exception is a new review, not an edit to the date alone; restate why the fix is still blocked.
+The gate fails when an entry has expired, expires more than 90 days out, is missing a field, has an unknown field or kind, matches a different number of results than its `count` in either direction, or no longer matches a result. Pinning the count means a new finding cannot hide under an existing entry. Renewing an exception is a new review rather than an edit to the date alone, so restate why the fix is still blocked.
 
 ## Unpatched Dependency Advisories
 
 A dependency advisory with no patched release cannot be fixed by an upgrade. It is handled through VEX triage and an upstream-bump issue:
 
-* A VEX statement in [`security/vex/hve-core.openvex.json`](https://github.com/microsoft/hve-core/blob/main/security/vex/hve-core.openvex.json) records whether this repository is affected, with code evidence for the status. See [VEX Verification](vex-verification.md) for how the document is published.
+* A VEX statement in [`security/vex/hve-core.openvex.json`](https://github.com/microsoft/hve-core/blob/main/security/vex/hve-core.openvex.json) records whether this repository is affected, with code evidence for the status. See [VEX Verification](vex-verification) for how the document is published.
 * An assigned upstream-bump issue tracks the upgrade once a patched release ships. The related Scorecard alert stays open until then.
 
 Neither step adds an `audit-ci.json` allowlist entry or an allowed-advisory entry in the dependency-review workflow. If an advisory starts failing pull requests before a fix exists, raise it with the maintainers instead of adding an allowlist entry.
 
 ## Roles
 
-| Role                   | Responsibilities                                                                                                                                  |
-|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
-| Contributors           | Fix findings your change introduces; resolve auto-filed issues you pick up; propose an exception only with an issue and upstream report           |
-| Reviewers              | Confirm a fix removes the root cause; reject dismissals, ignore-list additions, and suppressions; review exception entries and their expiry dates |
-| Maintainers and admins | Keep the ruleset's code-scanning rule in place; perform and justify any bypass merge for an excepted finding; reopen any alert found dismissed    |
+| Role                   | Responsibilities                                                                                                                                   |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| Contributors           | Fix findings your change introduces, resolve auto-filed issues you pick up, and propose an exception only with an issue and upstream report        |
+| Reviewers              | Confirm a fix removes the root cause, reject dismissals, ignore-list additions, and suppressions, and review exception entries and expiry dates    |
+| Maintainers and admins | Keep the ruleset's code-scanning rule in place, perform and justify any bypass merge for an excepted finding, and reopen any alert found dismissed |
 
 ## Related Resources
 
-* [Branch Protection](branch-protection.md): ruleset configuration for `main`
-* [Security Model](security-model.md): threats and the controls that address them
-* [VEX Verification](vex-verification.md): the published OpenVEX document
+* [Branch Protection](branch-protection): ruleset configuration for `main`
+* [Security Model](security-model): threats and the controls that address them
+* [VEX Verification](vex-verification): the published OpenVEX document
 * [Security Scripts](https://github.com/microsoft/hve-core/blob/main/scripts/security/README.md): the threshold gate script and its parameters
 
 ---

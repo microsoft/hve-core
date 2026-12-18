@@ -4,18 +4,18 @@ GitHub Codespaces runs your repository in a cloud container with no access to yo
 
 ## When to Use This Method
 
-✅ **Use this when:**
+Use this method when:
 
 * Your project runs in GitHub Codespaces
 * You want the repository to offer HVE Core to every contributor
 * You want onboarding without a clone or per-user settings
 * You need a pinned or customized copy inside the codespace (clone option)
 
-❌ **Consider alternatives when:**
+Consider alternatives when:
 
-* You also need local devcontainer support → [Multi-Root Workspace](multi-root)
-* Your team needs version control → [Submodule](submodule)
-* You are using local VS Code only → [Peer Clone](peer-clone)
+* You also want an organization fork open beside your project: [Multi-Root Workspace](multi-root)
+* Your team needs commit-pinned version control: [Git Submodule](submodule)
+* You work in local VS Code only: [Peer Clone](peer-clone)
 
 ## Why Other Methods Don't Work in Codespaces
 
@@ -223,7 +223,8 @@ To always get the latest version on rebuild:
 }
 ```
 
-**Warning:** This removes any local changes on every rebuild.
+> [!WARNING]
+> This removes any local edits inside `.hve-core` on every rebuild.
 
 ## Troubleshooting
 
@@ -250,9 +251,7 @@ Look at the codespace creation log for clone output or errors.
 
 ### Clone Failed During Creation
 
-**Network issues:** Try rebuilding the codespace.
-
-**GitHub rate limiting:** Ensure you are authenticated:
+For transient network issues, rebuild the codespace. For GitHub rate limiting, verify authentication:
 
 ```bash
 gh auth status

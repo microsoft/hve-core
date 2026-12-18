@@ -42,8 +42,8 @@ and GitHub lists it as public preview and subject to change. Re-check this descr
 feature leaves preview.
 
 Pairing automatic stale-review dismissal (`dismiss_stale_reviews_on_push`) with last-push approval (`require_last_push_approval`)
-ensures new commits clear prior approvals while preventing the person who pushed the final commit from supplying its required approval;
-queue validation re-runs `PR Validation Success` against `main` without pushing to the pull request branch, retiring the earlier accepted
+ensures new commits clear prior approvals while preventing the person who pushed the final commit from supplying its required approval.
+Queue validation re-runs `PR Validation Success` against `main` without pushing to the pull request branch, retiring the earlier accepted
 gap in [issue #2461](https://github.com/microsoft/hve-core/issues/2461). For the exact status-check contexts, per-parameter values, API
 verification commands, and OpenSSF Scorecard status, see [Branch Protection Configuration](../contributing/branch-protection).
 

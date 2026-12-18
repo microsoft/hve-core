@@ -1,120 +1,79 @@
 # HVE Core Documentation
 
-HVE Core gives your team agents, coding instructions, and skills for GitHub Copilot. You get structured Research → Plan → Implement workflows, schema-checked quality gates, and role-specific tooling across engineering disciplines.
+Use HVE Core to plan a change in GitHub Copilot and check the result against your team's standards.
 
-## Choose Your Installation
+## Install and Choose a Source
 
-Most people should start with the plugin (All `hve-core` or one or more [focused plugins](plugins/hve-core#choose-a-plugin)). [Installing HVE Core](getting-started/install.md) compares every route.
+Start with the plugin (`hve-core` for All on `main`, or [focused plugins](plugins/hve-core#choose-a-plugin)) in Copilot CLI, GitHub Copilot App, or VS Code. Check `.github/plugin/marketplace.json` before targeting a release branch or tag, or install the VS Code extension when you need a published VSIX with release attestations.
 
-| Route                                                                            | What you get                                        | Choose it when                                    |
-|----------------------------------------------------------------------------------|-----------------------------------------------------|---------------------------------------------------|
-| [Plugin](getting-started/install.md#install-the-plugin) ⭐                       | All or focused plugins, following `main`            | You want the full or focused set in VS Code/CLI   |
-| [VS Code extension](getting-started/install.md#use-the-vs-code-extension)        | Agents and skills from the VS Code Marketplace      | You manage editor tools through the Marketplace   |
-| [Repository copy](getting-started/install.md#copy-hve-core-into-your-repository) | Copies of every component, owned by your repository | Your repository should own and customize HVE Core |
+| Goal                             | Where to start                                                                 | What it covers                                                                                               |
+|----------------------------------|--------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
+| Pick an install route            | [Installing HVE Core](getting-started/install)                                 | Plugin setup for Copilot CLI, Copilot App, and VS Code, extension, repository defaults, and copies           |
+| Compare setup methods            | [Compare Setup Methods](getting-started/methods/#compare-setup-methods)        | Side-by-side matrix for plugins, extensions, repository copies, clones, and live local marketplaces          |
+| Understand branches and channels | [HVE Core Identity and Channels](getting-started/packages)                     | CLI `#ref` sources, Stable and PreRelease VSIX channels, and release attestation boundaries                  |
+| Choose focused plugins           | [Plugin Selection](plugins/hve-core#choose-a-plugin)                           | Combine `hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, and opt-in `hve-experimentation` |
+| Replace retired names            | [Package Migration](getting-started/package-migration#retired-prompt-commands) | Map retired prompt commands, agents, extensions, and plugin names to consolidated skills                     |
 
-> Not sure which to choose? See the [installation methods comparison](getting-started/methods/comparison.md) for a detailed breakdown.
+## Plan and Take a Change Through Review
 
-HVE Core no longer ships prompt files. If you used a former prompt command such as `/rpi` or `/security-review`, [Retired Prompt Commands](getting-started/package-migration.md#retired-prompt-commands) maps each one to its replacement.
+Use `/rpi phase=full` to take a change through review, or ask for the phase you need.
 
-## Find Your Path
+| Task                             | Guide                                                      | What you get                                                                              |
+|----------------------------------|------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| Verify your client setup         | [Getting Started](getting-started/#first-interaction)      | Confirm `/rpi` responds and understand `.copilot-tracking/` artifacts                     |
+| Walk through a planning decision | [Your First Full Workflow](getting-started/first-workflow) | Run the README policy decision through Plan, Implement, Review, and Follow-up             |
+| Investigate an unknown first     | [Optional Research](getting-started/first-research)        | Gather codebase evidence with `/rpi phase=research` before planning                       |
+| Learn the methodology            | [RPI Workflow](rpi/)                                       | Phase responsibilities, context management, and durable handoffs                          |
+| Steer decisions visually         | [RPI Workflow Canvas](rpi/rpi-workflow-canvas)             | Review findings, answer open questions, and approve scope beside chat                     |
+| Review an existing diff or PR    | [Code Review Skill](reference/skills/code-review)          | Independent functional review with optional specialist vectors and the Code Review canvas |
 
-### New to HVE Core?
+## Run Domain Workflows
 
-Get up and running with installation, configuration, and your first AI-assisted workflow.
+Choose a skill in Copilot App or enter its slash command in chat. Domain skills apply standards across delivery, planning, architecture, data, design, and trust and safety.
 
-* [Install HVE Core](getting-started/install.md) compares the plugin, extension, repository copy, and clone routes
-* [Run your first workflow](getting-started/first-workflow.md) walks through an end-to-end RPI example
-* [Understand the HVE Core identity](getting-started/packages.md) to compare channels and release assurance
+| Area                             | Guide                                                                  | Skills included                                                                                            |
+|----------------------------------|------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| Workflows overview               | [Workflows](agents/)                                                   | Delivery, planning, security, supply chain, privacy, Responsible AI, accessibility, and code review guides |
+| Role guides and lifecycle        | [HVE Guide](hve-guide/)                                                | Role-based onboarding milestones and project lifecycle routes                                              |
+| Design Thinking                  | [Design Thinking](design-thinking/)                                    | Coaching, curriculum modules, Figma export, customer cards, and RPI handoffs through `/design-thinking`    |
+| Accessibility and trust handoffs | [Cross-Planner Integration](getting-started/cross-planner-integration) | Share evidence across `/security`, `/responsible-ai`, `/accessibility`, and `/supply-chain`                |
+| Optional MCP servers             | [MCP Configuration](getting-started/mcp-configuration)                 | Connect Azure DevOps, Microsoft Learn, Context7, Figma, and WorkIQ via `.mcp.json`                         |
 
-### Leading a Team?
+## Customize and Adopt for a Team
 
-Set up HVE Core for your team with governance, repository adoption, and customization options.
+Adopt HVE Core across a team through shared repository defaults, repository-owned copies, or custom skills built to match local conventions.
 
-* [Team adoption guide](customization/team-adoption.md) covers governance, naming conventions, and onboarding
-* [HVE Core identity and channels](getting-started/packages.md) explains how artifacts are bundled and distributed
-* [Customization guide](customization/README.md) covers the full spectrum from lightweight instructions to fork-and-extend
+| Task                        | Guide                                             | Purpose                                                                                     |
+|-----------------------------|---------------------------------------------------|---------------------------------------------------------------------------------------------|
+| Roll out to a team          | [Team Adoption](customization/team-adoption)      | Commit `.github/copilot/settings.json` defaults, align governance, and onboard contributors |
+| Adapt or fork HVE Core      | [Customization Guide](customization/)             | Progress from path-scoped instructions to owned copies and organization forks               |
+| Validate or copy an install | [HVE Setup Skill](reference/skills/hve-setup)     | Inspect an installation, write `.mcp.json`, or copy components into `.github/`              |
+| Author or review skills     | [HVE Builder Skill](reference/skills/hve-builder) | Create, refactor, review, and validate skills, instructions, and guard-isolated subagents   |
 
-### Contributing to HVE Core?
+## Reference Skills, Instructions, and Subagents
 
-Create and maintain agents, instructions, and skills for the framework.
+Use the generated reference catalog to look up exact parameters, activation rules, and package membership.
 
-* [Contributing guide](contributing/) explains artifact authoring standards
-* [Live local plugin testing](getting-started/methods/cli-plugins#live-directory-marketplace) walks through `/setup-local-dev` and `npm run plugin:local:*` for live cross-host plugin development
-* [Templates](templates/) provide starting points for ADRs, BRDs, and security plans
-* [Architecture overview](architecture/) documents system design, components, and build pipelines
+| Catalog                  | Entry point                                       | Contents                                                                                  |
+|--------------------------|---------------------------------------------------|-------------------------------------------------------------------------------------------|
+| Skills                   | [Skills Reference](reference/skills/)             | User-invocable slash commands, modes, parameters, and workflow capabilities               |
+| Instructions             | [Instructions Reference](reference/instructions/) | Path-scoped coding, documentation, tracking, and governance rules                         |
+| Guard-isolated subagents | [Subagents Reference](reference/agents/)          | Delegated specialists invoked by owning skills when tool or context isolation is required |
+| Plugin packages          | [Plugins](plugins/hve-core)                       | Exact install names, canvases, and composition guidance for All and focused plugins       |
 
-### Going Deeper?
+## Architecture and contributions
 
-Explore advanced capabilities including Design Thinking coaching, security planning, and methodology reference.
+Maintain repository artifacts, test local plugin changes live across hosts, and inspect build and verification pipelines.
 
-* [Design Thinking](design-thinking/README.md) guides teams through Design Thinking methods across problem, solution, and implementation spaces
-* [Project Planning](agents/project-planning/) covers ADR creation, BRD/PRD building, architecture diagrams, and security plan generation
-* [Security documentation](security/README.md) covers threat modeling and security planning
-* [RPI methodology](rpi/) explains the Research, Plan, Implement, Review, and Follow-up workflow
+| Topic                        | Guide                                                                                        | Scope                                                                            |
+|------------------------------|----------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| Contribute artifacts         | [Contributing Guide](contributing/)                                                          | Authoring rules, validation gates, and pull request requirements                 |
+| Test local plugin edits live | [Live Directory Marketplace](getting-started/methods/cli-plugins#live-directory-marketplace) | Run `/setup-local-dev` or `npm run plugin:local:*` without copying files         |
+| System architecture          | [Architecture](architecture/)                                                                | Plugin manifests, artifact types, extension packaging, and CI workflows          |
+| Security and verification    | [Security Documentation](security/)                                                          | SBOM and provenance verification, threat modeling, pinning, and release evidence |
+| Document templates           | [Templates](templates/)                                                                      | Starting structures for ADRs, BRDs, PRDs, code reviews, and security models      |
 
-## Roles
-
-HVE Core provides dedicated tooling by engineering role, each with curated agents, skills, and starter workflows. Find your role guide on the [Role Guides](hve-guide/roles/) page.
-
-## AI-Assisted Project Lifecycle
-
-HVE Core supports an end-to-end project lifecycle from initial setup through ongoing operations. Each stage maps to specific agents, skills, and role-specific guidance.
-
-* [Stage overview](hve-guide/lifecycle/) provides a full lifecycle map
-* [Implementation (Stage 6)](hve-guide/lifecycle/implementation.md) covers planning, coding, testing, and RPI execution
-* [Discovery (Stage 2)](hve-guide/lifecycle/discovery.md) covers research, requirements, and BRD creation
-
-**[Explore the full lifecycle →](hve-guide/lifecycle/)**
-
-## Agent Systems
-
-Specialized agents are organized into functional groups that combine agents, skills, and instruction files into cohesive workflows.
-
-* [RPI Orchestration](rpi/) separates complex tasks into research, planning, implementation, and review phases
-* [Project Planning](agents/project-planning/) creates ADRs, BRDs, PRDs, architecture diagrams, and security plans through guided AI workflows
-* [Backlog Management](agents/backlog/) automates work discovery, triage, sprint planning, and execution across Azure DevOps, GitHub, and Jira
-* Additional systems are documented in the [Agent Catalog](agents/)
-
-**[Browse the Agent Catalog →](agents/)**
-
-## RPI Methodology
-
-Research, Plan, Implement, Review (RPI) decomposes complex engineering tasks into phase skills coordinated by RPI Agent or invoked directly.
-
-* [Why RPI?](rpi/why-rpi.md) explains the problem statement and design rationale
-* [RPI overview](rpi/) introduces RPI Agent and the direct `rpi-*` phase skills
-* [Using Together](rpi/using-together.md) describes phase coordination and durable handoffs
-* [RPI Workflow Canvas](rpi/rpi-workflow-canvas.md) shows a session phase by phase beside the chat, where you answer the agent's decisions and send it input
-
-**[RPI Documentation →](rpi/)**
-
-## Design Thinking
-
-The dt-coach agent guides teams through Design Thinking methods across problem space, solution space, and validation.
-
-* [Design Thinking Guide](design-thinking/README.md) provides the overview and method catalog
-* [Why Design Thinking?](design-thinking/why-design-thinking.md) explains when to reach for DT
-* [Using the DT Coach](design-thinking/dt-coach.md) covers agent usage
-
-**[Browse all Design Thinking docs →](design-thinking/)**
-
-## Prompt Engineering
-
-HVE Core structures AI artifacts with protocol patterns, input variables, and evidence-backed quality gates.
-
-* The `hve-builder` skill creates, improves, refactors, replaces, reviews, and validates AI artifacts through one lifecycle
-* [AI Artifacts Overview](contributing/ai-artifacts-common.md) covers common patterns across artifact types
-* [Activation Context](architecture/ai-artifacts.md#activation-context) explains when artifacts activate within workflows
-
-## Quick Links
-
-| Resource                                                                                      | Description                               |
-|-----------------------------------------------------------------------------------------------|-------------------------------------------|
-| [Customization Guide](customization/)                                                         | Adapt HVE Core to your workflow           |
-| [CHANGELOG](https://github.com/microsoft/hve-core/blob/main/CHANGELOG.md)                     | Release history and version notes         |
-| [CONTRIBUTING](https://github.com/microsoft/hve-core/blob/main/CONTRIBUTING.md)               | Repository contribution guidelines        |
-| [Scripts README](https://github.com/microsoft/hve-core/blob/main/scripts/README.md)           | Automation script reference               |
-| [Extension Packaging](https://github.com/microsoft/hve-core/blob/main/extension/PACKAGING.md) | VS Code extension packaging documentation |
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

@@ -1,69 +1,65 @@
-# Why Security Planning?
+# Why Security Planning
 
-Security analysis often follows a brittle pattern. Teams either run through a checklist that misses project-specific risks, or they rely on senior engineers who carry the threat model in their heads. Both approaches break down as projects grow, team members rotate, and compliance requirements shift.
+Use `/security mode=planning` to describe the system, its data, and where it runs. Include deployment pipelines and endpoints. Map controls to standards and link each threat to a backlog item with acceptance criteria and an approval tier.
 
-The Security Planner exists to close that gap. It provides a repeatable structure that captures institutional knowledge, maps it to industry standards, and produces work items that are specific enough to act on.
+## Process Consistency
 
-## The Core Insight
+Ad-hoc security reviews drift as services grow and engineers rotate. Running `/security mode=planning` applies the same operational-bucket analysis, standards mapping, and STRIDE severity model to every project.
 
-Most security gaps do not come from missing expertise. They come from missing process. A senior engineer knows to check for injection attacks, but without a structured workflow, the check happens inconsistently. The Security Planner makes the process explicit: every project gets the same operational-bucket analysis, the same standards mapping, and the same threat-severity framework.
-
-## How Each Phase Helps
+## How Each Phase Contributes
 
 ### Phase 1: Project Scoping
 
-Scoping forces the team to articulate what the system does, what data it handles, and where it runs before any threat analysis begins. This prevents the common failure mode of jumping straight to threat lists without understanding the attack surface.
+Scoping captures system purpose, data sensitivity, and runtime boundaries before listing threats.
 
 ### Phase 2: Bucket Analysis
 
-Classifying components into operational buckets (infrastructure, DevOps, build, messaging, data, web/UI, identity/auth) ensures that no layer is overlooked. Cross-cutting concerns get their own overlay rather than being silently dropped.
+Classifying components across operational buckets (infrastructure, DevOps, build, messaging, data, web/UI, identity/auth) with a cross-cutting `GS` overlay covers deployment pipelines as well as application endpoints.
 
 ### Phase 3: Standards Mapping
 
-Mapping each bucket to OWASP, NIST, and CIS controls anchors the analysis in established frameworks. This gives reviewers and auditors a shared vocabulary and reduces the risk of reinventing guidance that already exists.
+Mapping buckets to OWASP Top 10, NIST SP 800-53, and CIS Benchmarks links controls directly to recognized standards.
 
 ### Phase 4: Security Model Analysis
 
-STRIDE-based threat modeling per bucket produces threats with consistent identifiers (`T-{BUCKET}-{NNN}`), severity ratings, and data flow context. This makes threats traceable from discovery through remediation.
+STRIDE threat modeling per bucket assigns durable IDs (`T-{BUCKET}-{NNN}`), severity ratings, and data-flow context so every threat remains traceable through remediation and optional TM7 export (`/security mode=tm7`).
 
 ### Phase 5: Backlog Generation
 
-Converting threats into backlog items with acceptance criteria closes the loop between analysis and action. Autonomy tiers control how much human oversight each item receives, so low-risk fixes move quickly while high-risk changes get the review they need.
+Converting threats into backlog items with acceptance criteria and an approval tier prepares remediation for `/backlog mode=execute`.
 
 ### Phase 6: Review and Handoff
 
-The review phase validates completeness and catches gaps before the analysis leaves the agent. When AI/ML components are in scope, the agent recommends the RAI Planner and points the `from-security-plan` handoff at the Security Planner `state.json`, so the follow-up carries the security context forward rather than starting from scratch. The handoff is marked dispatched only once the user actually starts the RAI Planner.
+Final review checks coverage across every bucket before deliverables leave planning. When AI or ML components are present, Phase 6 recommends `/responsible-ai mode=planning` (`from-security-plan`) pointed at `state.json` so AI governance builds directly on security context.
 
 ## Quality Comparison
 
-| Dimension              | Ad-hoc review                   | Security Planner                             |
+| Dimension              | Ad-hoc review                   | `/security mode=planning`                    |
 |------------------------|---------------------------------|----------------------------------------------|
 | Coverage consistency   | Varies by reviewer              | Same operational-bucket structure every time |
-| Standards traceability | Informal or missing             | OWASP, NIST, CIS mapped per bucket           |
-| Threat identification  | Depends on individual expertise | STRIDE-based with severity ratings           |
+| Standards traceability | Informal or missing             | OWASP, NIST, and CIS mapped per bucket       |
+| Threat identification  | Depends on individual expertise | STRIDE modeling with severity ratings        |
 | Backlog quality        | Generic "fix security" items    | Specific items with acceptance criteria      |
-| Knowledge transfer     | Lost when engineers leave       | Captured in plan artifacts and state files   |
-| AI/ML risk coverage    | Often skipped                   | Auto-detected with RAI Planner handoff       |
+| Knowledge transfer     | Lost when engineers rotate      | Captured in plan artifacts and `state.json`  |
+| AI/ML risk coverage    | Often skipped                   | Auto-detected with Responsible AI handoff    |
 
-## Learning Curve
+## Incremental Adoption
 
-Adoption does not need to be all-or-nothing. Teams can scale up incrementally:
+1. Start with `capture` mode on one active project to walk through every phase.
+2. Adopt `from-prd` mode once BRD or PRD artifacts are routinely generated via `/requirements`.
+3. Tune autonomy tiers to match your team's review comfort when applying items through `/backlog mode=execute`.
+4. Follow the Phase 6 handoff into `/responsible-ai mode=planning` for services containing AI or ML components.
 
-1. **Start with Capture mode** on a single project to see the full planning flow.
-2. **Switch to From-PRD mode** once PRD/BRD artifacts are routinely available.
-3. **Adjust autonomy tiers** to match your team's comfort level with agent-generated work items.
-4. **Enable RAI handoff** for projects that include AI/ML components.
+## Choosing an Entry Mode
 
-## Choosing Your Approach
+| Starting point                  | Recommended mode | Reason                                      |
+|---------------------------------|------------------|---------------------------------------------|
+| PRD or BRD available            | `from-prd`       | Seeds Phase 1 from existing requirements    |
+| No formal requirements          | `capture`        | Gathers scope through structured interview  |
+| Prior security plan exists      | Either           | Starts a new plan informed by prior context |
+| AI/ML components known up front | Either           | Both modes auto-detect AI/ML during Phase 1 |
 
-The right entry mode depends on what artifacts already exist and how much context the agent needs to gather.
-
-| Starting point                  | Recommended mode | Reason                                       |
-|---------------------------------|------------------|----------------------------------------------|
-| PRD or BRD available            | From-PRD         | Seeds Phase 1 from existing requirements     |
-| No formal requirements          | Capture          | Gathers scope through structured interview   |
-| Prior security plan exists      | Either           | New plan, but prior analysis informs scoping |
-| AI/ML components known up front | Either           | Both modes auto-detect AI/ML during Phase 1  |
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
