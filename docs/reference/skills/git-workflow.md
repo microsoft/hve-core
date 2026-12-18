@@ -21,8 +21,21 @@ Use `/git-workflow` whenever setting up Git, authoring Conventional Commits, mer
 
 ## Example usage
 
-Invoke `/git-workflow` for a targeted SCM or CI task, such as generating a structured pull request description from local commits or inspecting a GitLab merge request pipeline:
+Invoke `/git-workflow` for a targeted SCM or CI task, such as generating a structured pull request description from local commits, repairing an existing open GitHub pull request in place, or inspecting a GitLab merge request pipeline:
 
 ```text
-/git-workflow pr-github draft a pull request summary for the current branch
+/git-workflow mode=pr-github action=prepare base=origin/main
 ```
+
+```text
+/git-workflow mode=pr-github action=update base=main
+Repair only the title and description of the existing open PR for this branch. Read the live PR, apply the repository template, preserve human edits, and show the proposed delta before writing.
+```
+
+### GitHub Pull Request Actions (`mode=pr-github`)
+
+| Action    | No open PR matches                                                          | One verified open PR matches                                                                                             |
+|-----------|-----------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `prepare` | Write local `.copilot-tracking/pr/pr.md` with zero remote lookups or writes | No remote lookup or write (local proposal only)                                                                          |
+| `create`  | Propose creation only after confirmed absence and final write approval      | Return the existing PR URL and offer an in-place update preview instead of creating a duplicate                          |
+| `update`  | Stop and report the missing target without creating a PR                    | Read the live PR, preserve human edits, return `Unchanged` when identical, or show the delta for approval before writing |

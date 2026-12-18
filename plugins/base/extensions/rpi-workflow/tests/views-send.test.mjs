@@ -146,8 +146,49 @@ describe('one kind of typed input', () => {
     it('adds a comment from Add input, with no choice of kind', () => {
         const out = html(components.steerPanel(makeContext(rootSession().session, 'research')));
         assert.doesNotMatch(out, /name="composer-kind"|Kind of input/);
-        assert.match(out, /<textarea id="composer-text"[^>]*placeholder="Your comment for the agent: a question, context, or something to research\."/);
+        assert.match(out, /<textarea id="composer-text"[^>]*placeholder="Your comment for the agent: a question, context, or something to research\."[^>]*aria-describedby="composer-hint"/);
+        assert.match(out, /<p id="composer-hint" class="meta">Press Enter to add or Shift\+Enter for a newline\./);
         assert.match(textOf(out), /Add comment/);
+    });
+
+    it('submits the comment composer on Enter and keeps newline on Shift+Enter', () => {
+        let submits = 0;
+        const makeComposerArea = (text) => {
+            const ctx = makeContext(rootSession().session, 'plan');
+            ctx.ui.composer = { text, anchor: null, part: null, quote: null, title: null, error: null };
+            ctx.act = new Proxy({ submitComposer: () => { submits += 1; } }, { get: (target, prop) => target[prop] ?? (() => {}) });
+            for (const root of components.steerPanel(ctx)) {
+                const hit = root?.querySelector?.('#composer-text');
+                if (hit) return hit;
+            }
+            return null;
+        };
+
+        const area = makeComposerArea('Check P02 boundary');
+        assert.ok(area, 'composer textarea exists');
+        const fireEnter = (target, overrides = {}) => {
+            let prevented = false;
+            target.listeners.keydown[0]({
+                key: 'Enter',
+                shiftKey: false,
+                isComposing: false,
+                ctrlKey: false,
+                metaKey: false,
+                altKey: false,
+                preventDefault: () => { prevented = true; },
+                ...overrides,
+            });
+            return prevented;
+        };
+
+        assert.equal(fireEnter(area), true);
+        assert.equal(submits, 1);
+        assert.equal(fireEnter(area, { shiftKey: true }), false);
+        assert.equal(submits, 1);
+        assert.equal(fireEnter(area, { isComposing: true }), false);
+        assert.equal(submits, 1);
+        assert.equal(fireEnter(makeComposerArea('   ')), true);
+        assert.equal(submits, 1);
     });
 
     it('offers Comment on research rows and Ask for more research on the lanes card', async () => {
@@ -388,7 +429,7 @@ describe('send dialog', () => {
         const ui = initialUi('research');
         ui.composer = { text: 'Keep me', anchor: 'research-decisions', error: 'No item research-decisions exists in this session.' };
         const out = html(components.steerPanel(makeContext(rootSession().session, 'research', ui)));
-        assert.match(out, /<textarea id="composer-text"[^>]*aria-invalid="true"[^>]*aria-describedby="composer-error"[^>]*>Keep me<\/textarea>/);
+        assert.match(out, /<textarea id="composer-text"[^>]*aria-invalid="true"[^>]*aria-describedby="composer-error composer-hint"[^>]*>Keep me<\/textarea>/);
         assert.match(textOf(out), /Not added: No item research-decisions exists in this session\. Your text is kept\./);
     });
 

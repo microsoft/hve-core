@@ -74,6 +74,7 @@ For a follow-up-only update, record why the item is outside immediate scope and 
 
 ## Pre-Review Reconciliation
 
+* Bidirectional scope match (actual changed behavior vs plan markers, change map, and completed-work entries): {{reconciled_or_mismatch_blocking_completion}}
 * Plan markers and task-local context: {{current_or_gap}}
 * Completed-work entries and handoff prose: {{current_or_gap}}
 * Validation, blockers, remaining work, and follow-up items: {{current_or_gap}}

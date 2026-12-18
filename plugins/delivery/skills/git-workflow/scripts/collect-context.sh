@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 set -euo pipefail
+export GIT_NO_LAZY_FETCH=1
 
 usage() {
   echo "Usage: ${0##*/} [--base REF]"
@@ -56,29 +57,109 @@ pull_request_base_name() {
   printf '%s\n' "${base_ref}"
 }
 
-list_templates() {
+canonical_dir_path() {
+  local target_dir="$1"
+  (cd -P -- "${target_dir}" 2>/dev/null && pwd -P)
+}
+
+is_within_root() {
+  local canonical_root="$1"
+  local candidate_path="$2"
+  local root_prefix="${canonical_root%/}/"
+
+  [[ "${candidate_path}" == "${canonical_root}" || "${candidate_path}" == "${root_prefix}"* ]]
+}
+
+to_lower_ascii() {
+  printf '%s' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]'
+}
+
+collect_templates() {
   local repo_root="$1"
-  local candidate
-  local candidates=(
-    ".github/PULL_REQUEST_TEMPLATE.md"
-    ".github/pull_request_template.md"
-    "docs/PULL_REQUEST_TEMPLATE.md"
-    "docs/pull_request_template.md"
-  )
+  local canonical_root
+  local root_entry
+  local root_name
+  local root_lower
+  local scan_dir
+  local canonical_scan_dir
+  local rel_prefix
+  local entry
+  local entry_name
+  local entry_lower
+  local canonical_template_dir
+  local child
+  local child_name
+  local scan_dirs=("${repo_root}")
+  local rel_prefixes=("")
+  local idx
 
-  for candidate in "${candidates[@]}"; do
-    if [[ -f "${repo_root}/${candidate}" ]]; then
-      printf '%s\n' "${candidate}"
-    fi
-  done
+  canonical_root=$(canonical_dir_path "${repo_root}") || return 0
 
-  for candidate in \
-    "${repo_root}/.github/PULL_REQUEST_TEMPLATE"/*.md \
-    "${repo_root}/.github/pull_request_template"/*.md; do
-    if [[ -f "${candidate}" ]]; then
-      printf '%s\n' "${candidate#"${repo_root}/"}"
-    fi
-  done
+  (
+    shopt -s nullglob dotglob
+
+    for root_entry in "${repo_root}"/*; do
+      if [[ -L "${root_entry}" || ! -d "${root_entry}" ]]; then
+        continue
+      fi
+      root_name="${root_entry##*/}"
+      if [[ "${root_name}" == "." || "${root_name}" == ".." ]]; then
+        continue
+      fi
+      root_lower=$(to_lower_ascii "${root_name}")
+      if [[ "${root_lower}" == ".github" || "${root_lower}" == "docs" ]]; then
+        scan_dirs+=("${root_entry}")
+        rel_prefixes+=("${root_name}/")
+      fi
+    done
+
+    shopt -u dotglob
+
+    for idx in "${!scan_dirs[@]}"; do
+      scan_dir="${scan_dirs[${idx}]}"
+      rel_prefix="${rel_prefixes[${idx}]}"
+      canonical_scan_dir=$(canonical_dir_path "${scan_dir}") || continue
+      if ! is_within_root "${canonical_root}" "${canonical_scan_dir}"; then
+        continue
+      fi
+
+      for entry in "${scan_dir}"/*; do
+        if [[ -L "${entry}" ]]; then
+          continue
+        fi
+        entry_name="${entry##*/}"
+        case "${entry_name}" in
+          [pP]*) ;;
+          *) continue ;;
+        esac
+        entry_lower=$(to_lower_ascii "${entry_name}")
+
+        if [[ -f "${entry}" && "${entry_lower}" == "pull_request_template.md" ]]; then
+          if is_within_root "${canonical_root}" "${canonical_scan_dir}/${entry_name}"; then
+            printf '%s\n' "${rel_prefix}${entry_name}"
+          fi
+        elif [[ -d "${entry}" && "${entry_lower}" == "pull_request_template" ]]; then
+          canonical_template_dir=$(canonical_dir_path "${entry}") || continue
+          if ! is_within_root "${canonical_root}" "${canonical_template_dir}"; then
+            continue
+          fi
+          for child in "${entry}"/*; do
+            if [[ -L "${child}" || ! -f "${child}" ]]; then
+              continue
+            fi
+            child_name="${child##*/}"
+            case "${child_name}" in
+              *.[mM][dD])
+                if is_within_root "${canonical_root}" "${canonical_template_dir}/${child_name}"; then
+                  printf '%s\n' "${rel_prefix}${entry_name}/${child_name}"
+                fi
+                ;;
+            esac
+          done
+        fi
+      done
+    done
+  ) | LC_ALL=C sort -u
 }
 
 main() {
@@ -150,7 +231,7 @@ main() {
     upstream_ahead_count="unknown"
     push_state="missing"
   fi
-  if [[ "${push_state}" == "ahead" || "${push_state}" == "missing" ]]; then
+  if [[ "${push_state}" == "ahead" ]] || [[ "${push_state}" == "missing" && "${ahead_count}" -gt 0 ]]; then
     branch_needs_push="true"
   else
     branch_needs_push="false"
@@ -178,9 +259,9 @@ main() {
   printf '%s\n' "" "[diff_stat]"
   git --no-pager diff --stat "${merge_base}..HEAD"
   printf '%s\n' "" "[worktree]"
-  git status --short
+  git --no-optional-locks status --short
   printf '%s\n' "" "[templates]"
-  list_templates "${repo_root}"
+  collect_templates "${repo_root}"
 }
 
 main "$@"
