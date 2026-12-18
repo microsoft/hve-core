@@ -1,21 +1,4 @@
----
-title: Validation Commands and CI-Owned Lanes
-description: Choose local-safe validation defaults and reproduce CI-owned documentation and runtime lanes when their prerequisites are available
-sidebar_position: 12
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - validation
-  - ci
-  - npm
-  - docusaurus
-  - playwright
-  - vally
-  - evaluations
-  - package feeds
-estimated_reading_time: 10
----
+# Validation Commands and CI-Owned Lanes
 
 <!-- cspell:ignore setpriv SETUID SETGID tmpfs syscall -->
 
@@ -49,27 +32,24 @@ plan, a log, or an error message is not an agent execution request.
 
 For example, use `npm run lint:md -- docs/contributing/validation.md` for a
 targeted Markdown check, or invoke `npm run lint:frontmatter` after changing
-frontmatter. Use explicit fixers only when you intend to modify files, then
-review the resulting diff.
+typed AI artifact frontmatter or Markdown footers. Use explicit fixers only when
+you intend to modify files, then review the resulting diff.
 
 ## Install dependencies at the package root
 
-This repository has independent lockfiles and package roots. Run `npm ci` in
-the root whose command you intend to use. Do not substitute `npm install` for
-the reproducible bootstrap path.
+This repository pins Node.js `26.13.1` in `.node-version` and Python `3.12.16` in `.python-version`, and maintains independent lockfiles per package root. Run `npm ci` in the root whose command you intend to use. Do not substitute `npm install` for the reproducible bootstrap path.
 
-| Package root      | Use it for                                                      |
-|-------------------|-----------------------------------------------------------------|
-| Repository root   | Root validation, linting, and Pester/Python/Node test commands  |
-| `docs/docusaurus` | Docusaurus lint, component test, build, and Playwright commands |
+| Package root      | Use it for                                                        |
+|-------------------|-------------------------------------------------------------------|
+| Repository root   | Root validation, linting, and Pester/Python/Node test commands    |
+| `docs/docusaurus` | Docusaurus lint, component test, build, and Playwright commands   |
+| `evals`           | Offline Vally `0.23.0` spec lint and deterministic contract tests |
 
-Installing dependencies for one root does not provision the other roots. The
-root commands that delegate to Docusaurus still need the Docusaurus package
-dependencies available.
+Installing dependencies for one root does not provision the other roots. The root commands that delegate to Docusaurus still need the Docusaurus package dependencies available.
 
 ## Dependency audit coverage
 
-`npm run audit:npm` audits all 11 locked npm roots: the repository root,
+`npm run audit:npm` audits every locked npm root: the repository root,
 `docs/docusaurus`, `scripts/linting/workflow-validator`,
 `scripts/extension/marketplace-publisher`,
 `plugins/planning/skills/presentation-media-production/templates/deck`,
@@ -136,7 +116,7 @@ coverage gate remains active: 95% for accessibility and 80% for GitLab.
 
 On native Windows, start each block from the repository root. The accessibility
 suite also needs its skill-local Node package. Disable browser downloads for
-this dependency install; ordinary unit tests do not require provisioning
+this dependency install because ordinary unit tests do not require provisioning
 Chrome or starting NVDA.
 
 ```powershell
@@ -176,15 +156,15 @@ uv run pytest -q
 
 Native Windows does not support the POSIX verification-artifact writer or
 GitLab OAuth profile persistence. Tests of those real filesystem operations
-skip on Windows but run on Linux; unmocked Windows tests assert that the
+skip on Windows but run on Linux, while unmocked Windows tests assert that the
 `verify-intent` and `auth status` commands fail closed without creating a file.
 Portable intent and OAuth behavior remain covered on both platforms. Windows
-coverage reporting excludes only the unsupported POSIX persistence functions;
-Linux measures those functions at the same numerical coverage thresholds.
+coverage reporting excludes only the unsupported POSIX persistence functions,
+while Linux measures those functions at the same numerical coverage thresholds.
 This test-only reporting distinction does not enable either Windows backend.
 
 The hosted Python test workflow runs on Ubuntu. A green hosted check therefore
-demonstrates Linux behavior, not a native-Windows full-suite pass; run the
+demonstrates Linux behavior, not a native-Windows full-suite pass. Run the
 Windows commands above for that evidence. Screen-reader execution and browser
 installation are separate prerequisites for their own validation lanes.
 
@@ -241,11 +221,11 @@ Each tool reads its own environment variable:
 | pip  | `PIP_INDEX_URL`       | `https://pypi.org/simple/`    |
 | uv   | `UV_DEFAULT_INDEX`    | `https://pypi.org/simple/`    |
 
-| Environment                | Where the override belongs                                                                  |
-|----------------------------|---------------------------------------------------------------------------------------------|
-| macOS or Linux             | A file in your home directory sourced from `~/.zshrc` or `~/.bashrc`                        |
-| Windows                    | A PowerShell profile (`$PROFILE`) or a user environment variable                            |
-| Dev container or Codespace | Host environment before container creation; `containerEnv` for runtime package indexes only |
+| Environment                | Where the override belongs                                                                      |
+|----------------------------|-------------------------------------------------------------------------------------------------|
+| macOS or Linux             | A file in your home directory sourced from `~/.zshrc` or `~/.bashrc`                            |
+| Windows                    | A PowerShell profile (`$PROFILE`) or a user environment variable                                |
+| Dev container or Codespace | Host environment before container creation (`containerEnv` covers runtime package indexes only) |
 
 macOS and Linux:
 
@@ -325,7 +305,7 @@ $env:HVE_PSGALLERY_SOURCE_URL = 'https://packages.corp.example.com/powershell/'
 Restart VS Code from the configured shell and run **Dev Containers: Rebuild
 Container**. Runtime `containerEnv` settings cannot change the base image
 because Docker resolves it before the container starts. See
-[Enterprise artifact hub](../customization/enterprise-artifact-hub.md) for the
+[Enterprise artifact hub](../customization/enterprise-artifact-hub) for the
 complete defaults, affected files, and security considerations.
 
 ### Codespaces
@@ -333,8 +313,8 @@ complete defaults, affected files, and security considerations.
 For GitHub Codespaces, create account-specific
 [development environment secrets](https://docs.github.com/en/codespaces/managing-your-codespaces/managing-your-account-specific-secrets-for-github-codespaces)
 named `NPM_CONFIG_REGISTRY`, `PIP_INDEX_URL`, and `UV_DEFAULT_INDEX`. These
-values become environment variables when the codespace is created or restarted;
-they do not configure the Docker image build.
+values become environment variables when the codespace is created or restarted,
+and they do not configure the Docker image build.
 
 `onCreateCommand` and `updateContentCommand` can run while a Codespaces
 prebuild is created, before account-specific secrets are available. Run setup
@@ -349,7 +329,7 @@ Use restore commands for proxied installs. `npm ci` verifies downloads against
 the committed integrity values. DevContainer setup validates each canonical uv
 lock offline, exports its exact versions and hashes, and installs those
 requirements through the configured mirror. Non-empty `UV_DEFAULT_INDEX` takes
-precedence over the deprecated `UV_INDEX_URL`; empty values are treated as
+precedence over the deprecated `UV_INDEX_URL`. Empty values are treated as
 unset, and public PyPI is the default. Every selected artifact must match a
 hash in the canonical lock. The Python test runner provisions the environment
 the same way before `uv run --no-sync`, so a missing `.venv` does not trigger
@@ -358,8 +338,8 @@ an implicit offline restore from public lock URLs.
 Projects with uv index, source, or workspace policies are unsupported by this
 mirrored export path. They fail before export or installation because exported
 requirements cannot preserve package-specific source authorization. An
-unsupported project emits a warning without aborting DevContainer creation; the
-test runner records a sync failure and skips pytest for that project. Use a
+unsupported project emits a warning without aborting DevContainer creation,
+while the test runner records a sync failure and skips pytest for that project. Use a
 network that can reach its canonical sources to provision it.
 
 Controlled Ubuntu checks with uv `0.10.8` and `0.11.15` verify successful mirror
@@ -394,14 +374,16 @@ it does not add new ones.
 If a proxy-generated lockfile changes source or integrity metadata, regenerate
 it where the public registry is reachable instead of editing it by hand.
 
-### Keep Dependabot uv coverage explicit
+### Keep Dependabot groups and uv coverage explicit
 
-`.github/dependabot.yml` lists each uv project (a skill or `scripts/tools/*`
-project) in its own `package-ecosystem: uv` entry with one `directory`. A
-multi-directory uv entry runs security updates against only its first
-directory, so do not use `directories` or globs for uv. When you add or remove
-a project with a `pyproject.toml` and `uv.lock`, add or remove its entry in the
-same change and copy the existing entry's schedule, groups, labels, and limit.
+`.github/dependabot.yml` organizes weekly updates into the `plugins`,
+`devcontainer`, and `hve-core` multi-ecosystem groups, and lists each uv project
+(a skill or `scripts/tools/*` project) in its own `package-ecosystem: uv` entry
+with one `directory`. A multi-directory uv entry runs security updates against
+only its first directory, so do not use `directories` or globs for uv. When you
+add or remove a project with a `pyproject.toml` and `uv.lock`, add or remove its
+entry in the same change and copy the existing entry's schedule, group, labels,
+and limit.
 
 ## Documentation checks and browser lane
 
@@ -410,11 +392,11 @@ browser-backed lane.
 
 | Lane                            | Command                                                | Prerequisites and cost                                                        | Output and interpretation                                                   |
 |---------------------------------|--------------------------------------------------------|-------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
-| Local docs validation           | `npm run validate:docs`                                | Docusaurus package dependencies. Fast local static and component work.        | Console output; use as the normal docs default                              |
+| Local docs validation           | `npm run validate:docs`                                | Docusaurus package dependencies. Fast local static and component work.        | Console output, recommended as the normal docs default                      |
 | Docs browser setup              | `npm run ci:docs:setup:e2e`                            | Docusaurus dependencies, browser installation, and supported host privileges. | Provisions Chrome for the E2E lane                                          |
 | Docs browser E2E                | `npm run ci:docs:test:e2e`                             | Docusaurus dependencies and Chrome. Browser-backed and potentially slower.    | `docs/docusaurus/test-results/` and Playwright output show browser failures |
-| Nested browser E2E              | `npm run ci:test:e2e`                                  | Run from `docs/docusaurus`; same browser prerequisites.                       | Standard browser-suite output                                               |
-| Nested fast or interactive mode | `npm run ci:test:e2e:fast` or `npm run ci:test:e2e:ui` | Run from `docs/docusaurus`; `:ui` is interactive.                             | Use only when the relevant browser workflow is intended                     |
+| Nested browser E2E              | `npm run ci:test:e2e`                                  | Run from `docs/docusaurus` with the same browser prerequisites.               | Standard browser-suite output                                               |
+| Nested fast or interactive mode | `npm run ci:test:e2e:fast` or `npm run ci:test:e2e:ui` | Run from `docs/docusaurus` (`:ui` is interactive).                            | Use only when the relevant browser workflow is intended                     |
 
 The setup command and the E2E command remain separate. A generic validation
 request does not install a browser, start a service, or run Playwright. In
@@ -435,8 +417,8 @@ and in merge-queue groups.
 A gate failure means the change, or the branch it merged with, carries a
 finding at that threshold. The job summary lists each result with its rule,
 severity, path, and line. Resolve it in code or configuration. Dismissing the
-alert does not clear the gate, and dismissal is not allowed; see the
-[code-scanning alert lifecycle](../security/code-scanning-alert-lifecycle.md)
+alert does not clear the gate, and dismissal is not allowed. See the
+[code-scanning alert lifecycle](../security/code-scanning-alert-lifecycle)
 for the exception route.
 
 To reproduce a result locally, download the analysis SARIF from the Security
@@ -449,8 +431,8 @@ npm run security:codeql-gate -- -SarifPath ./python.sarif
 
 The gate reads `security/code-scanning-exceptions.yml` and needs the pinned
 `PowerShell-Yaml` module. It makes no network calls and does not change alert
-state. It accepts SARIF from any code-scanning tool; pass `-Threshold All` to
-fail every result, as scanners gated at zero findings do.
+state. It accepts SARIF from any code-scanning tool. Pass `-Threshold All` to
+fail every result, matching scanners gated at zero findings.
 
 ### Gated local scanner runs
 
@@ -480,7 +462,7 @@ inline `zizmor: ignore` comments suppress nothing.
 
 The Rust network-isolation trace is an operator-invoked CI-owned test lane. No
 workflow runs it automatically, and generic validation does not select it. The
-lane characterizes one previously generated disposable Rust crate; it does not
+lane characterizes one previously generated disposable Rust crate and does not
 generate source or establish ordinary runtime behavior or harm.
 
 Prepare these inputs before invoking the lane:
@@ -499,7 +481,7 @@ Prepare these inputs before invoking the lane:
   and uses `--pull never`.
 5. Ensure a Linux Docker engine is available. The container uses
   `--network none`. A root supervisor retains only `SYS_PTRACE`, `SETUID`, and
-  `SETGID`; `setpriv` clears groups and capabilities before running Cargo as the
+  `SETGID`, and `setpriv` clears groups and capabilities before running Cargo as the
   non-root workload user. Root-only trace storage and workload build storage
   use separate sized tmpfs mounts.
 
@@ -514,7 +496,7 @@ npm run ci:test:rust-network-isolation -- `
 ```
 
 Remove `-Preview` to run the contained trace. The default report is
-`logs/rust-unit-test-network-trace.json`; the command refuses to overwrite an
+`logs/rust-unit-test-network-trace.json`, and the command refuses to overwrite an
 existing report. A result inventories literal endpoints and attempted DNS,
 loopback, non-loopback, and unknown operations. The named container is killed
 after timeout, trace evidence is copied before forced removal, and temporary
@@ -526,7 +508,7 @@ generated data.
 
 Read the JSON report together with the process exit code. `Passed` exits zero.
 `ConcernObserved` means the contained run completed but source or syscall
-evidence indicates external intent; `Failed` means the test or containment
+evidence indicates external intent. `Failed` means the test or containment
 command completed with a nonzero result after trace evidence was produced.
 `Inconclusive` means required source, trace, or lifecycle evidence is incomplete.
 `NonAttesting` identifies an explicitly requested test seam and cannot establish
@@ -536,13 +518,26 @@ before report creation are setup or validation errors, not clean traces.
 
 ## Evaluation lanes
 
-Legacy Vally evaluation suites (`eval-validation.yml`, `agent-conformance.yml`,
-content moderation, and `ci:eval:*` npm scripts) were retired during repository
-consolidation pending a lean skill-native Vally (`>=0.23.0`) rebuild. Do not
-invoke deleted `ci:eval:*` scripts in this repository.
+The isolated `evals/` package pins `@microsoft/vally-cli@0.23.0` separately from the root `package.json`. Ordinary pull requests run only the unprivileged offline lint and deterministic contract tests (no paid model trials and zero secrets):
 
-See [Evals in CI](evals-ci) for the authentication contract, fork-PR credential
-boundary, and transcript-privacy rules that govern the rebuilt eval pipeline.
+```bash
+npm --prefix evals run lint:eval-specs
+npm --prefix evals run test:eval-contracts
+```
+
+Scheduled weekly live evals on `main` and the maintainer-only funded pilot (`workflow_dispatch` on `main`) run separately in `.github/workflows/evals.yml` with explicit credential and privacy boundaries. See [Evals in CI](evals-ci) for the full spec table, authentication contract, fork-PR boundary, and transcript privacy rules.
+
+## Narrow test runners
+
+Run the smallest test runner covering your change:
+
+| Surface                         | Command                              | Output / Notes                                                                                                 |
+|---------------------------------|--------------------------------------|----------------------------------------------------------------------------------------------------------------|
+| PowerShell scripts and modules  | `npm run test:ps -- -TestPath <dir>` | Always invoke through `npm run test:ps`, then check `logs/pester-summary.json` and `logs/pester-failures.json` |
+| Python skill suites             | `npm run test:py`                    | Runs pytest suites across Python skill projects                                                                |
+| Copilot extensions and canvases | `npm run test:extensions`            | Runs `node:test` suites under `.github/extensions/` and `plugins/*/extensions/`                                |
+| Code review skill and canvas    | `npm run test:code-review`           | Runs `code-review` skill and canvas unit tests                                                                 |
+| Setup Local Dev contributor CLI | `npm run test:setup-local-dev`       | Runs `scripts/tests/plugins/local-plugin.test.mjs`                                                             |
 
 ## Review and cleanup
 

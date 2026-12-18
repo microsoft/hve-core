@@ -1,17 +1,4 @@
----
-title: TPM Guide
-description: HVE Core support for technical program managers driving requirements, backlog management, and delivery coordination
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - TPM
-  - project management
-  - requirements
-  - backlog
-estimated_reading_time: 10
----
+# TPM Guide
 
 This guide is for you if you drive project planning, manage requirements, coordinate sprints, triage backlogs, or bridge business needs to technical delivery. TPMs use consolidated HVE Core skills spanning discovery, product definition, decomposition, sprint planning, and delivery.
 

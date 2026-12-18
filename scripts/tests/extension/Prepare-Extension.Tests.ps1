@@ -33,10 +33,7 @@ BeforeAll {
         # Removing the catalog proves that preparation has no catalog dependency.
         Remove-Item -LiteralPath $fixture.CatalogPath -Force
         $document = @(
-            '---'
-            'title: Fixture Core'
-            'description: Fixture Core durable document'
-            '---'
+            '# Fixture Core'
             ''
             'Fixture Core intro paragraph with [opt-in experimentation](hve-experimentation).'
             ''

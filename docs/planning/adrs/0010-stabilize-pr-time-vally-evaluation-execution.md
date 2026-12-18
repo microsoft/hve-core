@@ -3,8 +3,6 @@ id: "0010"
 title: "Stabilize PR-time Vally evaluation execution"
 description: "Stabilize and accelerate PR-time Vally evaluations through typed-result parsing, shard-batched moderation, self-contained worker stimuli, semantic graders, and GPT-6 Luna."
 author: "HVE Core Maintainers"
-ms.date: "2026-12-13"
-ms.topic: "reference"
 status: "proposed"
 proposed_date: "2026-07-10"
 deciders:

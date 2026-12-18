@@ -1,8 +1,8 @@
 ---
-description: OpenSSF Scorecard 20 checks with risk classifications, score ranges, and per-check assessment guidance
+description: OpenSSF Scorecard checks with risk classifications, score ranges, and per-check assessment guidance
 ---
 
-# OpenSSF Scorecard: 20 Checks
+# OpenSSF Scorecard Checks
 
 Map each Scorecard check to the repository's current implementation and identify the available workflow or script from hve-core or physical-ai-toolchain.
 

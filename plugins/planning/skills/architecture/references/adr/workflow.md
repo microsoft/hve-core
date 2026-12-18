@@ -29,7 +29,7 @@ Output templates:
 * `y-statement`: Compact Y-Statement ADR for low-stakes or reversible decisions (compressed Frame; ASR triggers optional).
 * `madr-v4`: Long-form MADR v4.0.0 ADR for architecturally significant decisions (ASR trigger evaluation required in Frame).
 
-## Six-Step Per-Turn Protocol
+## Per-Turn Protocol
 
 1. Load `state.json` from `.copilot-tracking/adr-plans/{slug}/state.json` (run session recovery or bootstrap from [adr-identity.md](adr-identity.md)).
 2. Confirm current `phase`, `entryMode`, and `outputTemplate`; drive the user to set any unset value before continuing.
@@ -65,7 +65,7 @@ Output templates:
 * **Scope** — Capture the decision in one or two sentences; bound it to a single project.
 * **Decision-makers** — Record `deciders`, `consulted`, `informed` (RACI-aligned). Prefer a role or team handle over a personal name; never record personal contact details, secrets, credentials, or third-party/customer PII.
 * **Drivers & Constraints** — List decision drivers and non-negotiable constraints.
-* **ASR trigger evaluation** — Required when `state.outputTemplate == 'madr-v4'`. Evaluate against the closed 8-value enum (`cost`, `performance`, `security`, `compliance`, `availability`, `scalability`, `maintainability`, `evolvability`) per [adr-standards.md](adr-standards.md) and [asr-trigger-taxonomy.md](asr-trigger-taxonomy.md), and record in `state.asrTriggers[]`.
+* **ASR trigger evaluation:** Required when `state.outputTemplate == 'madr-v4'`. Evaluate against the closed enum (`cost`, `performance`, `security`, `compliance`, `availability`, `scalability`, `maintainability`, `evolvability`) per [adr-standards.md](adr-standards.md) and [asr-trigger-taxonomy.md](asr-trigger-taxonomy.md), and record in `state.asrTriggers[]`.
 * **Diagram-format prompt** — Keep the `ascii` or `mermaid` format supplied by caller, handoff, or existing ADR state (or reuse `.copilot-tracking/architecture-diagrams/state.json`, or ask once). Persist to `state.userPreferences.diagramFormat` (read-only thereafter).
 * **Repository visibility** — Record `state.repoVisibility` (`public`, `private`, or `unknown`) to gate internal-URL detection during sensitive-content scanning.
 
@@ -89,7 +89,7 @@ Decide cannot advance without at least two considered options, the chosen option
 
 ## Govern {#govern}
 
-Govern converges all three entry modes and is the only phase that writes ADR files to disk.
+Govern converges every entry mode and is the only phase that writes ADR files to disk.
 
 ### Autonomy Tiers
 

@@ -1,8 +1,4 @@
----
-title: Asset documentation section bodies
-description: Human-authored scaffold bodies used by the asset documentation generator.
-ms.date: 2026-11-06
----
+# Asset documentation section bodies
 
 <!-- BEGIN ASSET-DOC TEMPLATE: when-to-use-it -->
 <!-- asset-docs:stub -->

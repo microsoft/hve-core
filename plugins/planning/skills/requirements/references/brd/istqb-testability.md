@@ -1,10 +1,10 @@
 ---
-description: 'Cite-only ISTQB testability heuristics the BRD Builder applies during Define rewriting - five short heuristics that detect requirements which cannot be verified by an obvious method, used before formal ISO 29148 verifiable scoring'
+description: 'Cite-only ISTQB testability heuristics the BRD Builder applies during Define rewriting - short heuristics that detect requirements which cannot be verified by an obvious method, used before formal ISO 29148 verifiable scoring'
 ---
 
 # ISTQB Testability Heuristics (Cite-Only)
 
-This document is a cite-only summary. It names the ISTQB Glossary as the source of the testability vocabulary the BRD Builder applies, lists five short heuristics in original Microsoft prose, and explains where they fit in the Define-phase workflow. It does not redistribute ISTQB Glossary text.
+This document is a cite-only summary. It names the ISTQB Glossary as the source of the testability vocabulary the BRD Builder applies, lists short heuristics in original Microsoft prose, and explains where they fit in the Define-phase workflow. It does not redistribute ISTQB Glossary text.
 
 ## What This Document Is
 
@@ -18,7 +18,7 @@ Apply these heuristics during Define-phase requirement rewriting, *before* scori
 
 The heuristics are also used by the `BRD Quality Reviewer` subagent when it explains a low *verifiable* score in its narrative.
 
-## The Five Heuristics
+## Testability Heuristics
 
 ### 1. Observable Outcome
 
@@ -59,10 +59,10 @@ A requirement is testable only if the verification can be repeated and the resul
 
 For each requirement under review:
 
-1. Walk the five heuristics in order.
-2. The first heuristic that fails is the testability defect; record it as a short note attached to the requirement.
+1. Walk the heuristics in order.
+2. The first heuristic that fails is the testability defect, and you record it as a short note attached to the requirement.
 3. Edit the requirement to address the defect, then re-walk the heuristics.
-4. When all five heuristics pass, return to the ISO 29148 *verifiable* anchor scale in [iso-29148-quality-gate.md](iso-29148-quality-gate.md) and assign the formal score.
+4. When every heuristic passes, return to the ISO 29148 *verifiable* anchor scale in [iso-29148-quality-gate.md](iso-29148-quality-gate.md) and assign the formal score.
 
 ## Why Cite-Only
 

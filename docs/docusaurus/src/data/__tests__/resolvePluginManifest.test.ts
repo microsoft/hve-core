@@ -33,7 +33,6 @@ function manifest(overrides: JsonObject = {}): JsonObject {
     description: 'HVE Core description',
     version: '1.2.3',
     agents: ['.github/agents/one.agent.md', '.github/agents/two.agent.md'],
-    commands: ['.github/commands/one.prompt.md'],
     rules: [],
     skills: ['.github/skills/one'],
     ...overrides,
@@ -69,18 +68,15 @@ function catalog(plugins: unknown, version = '1.2.3'): JsonObject {
 }
 
 describe('loadPackageCards plugin manifest resolution', () => {
-  it('builds one stable card from the resolved plugin manifest', () => {
+  it('builds one card from the resolved plugin manifest', () => {
     expect(loadPackageCards(writeFixture(catalog([locator()])))).toEqual([{
       name: 'hve-core',
       title: 'HVE Core',
       description: 'HVE Core description',
-      artifacts: 4,
       contents: [
-        { kind: 'agents', label: 'Agents', count: 2, href: '/docs/reference/agents' },
-        { kind: 'prompts', label: 'Prompts', count: 1, href: '/docs/reference/prompts' },
-        { kind: 'skills', label: 'Skills', count: 1, href: '/docs/reference/skills' },
+        { kind: 'agents', label: 'Agents', href: '/docs/reference/agents' },
+        { kind: 'skills', label: 'Skills', href: '/docs/reference/skills' },
       ],
-      maturity: 'Stable',
       href: '/docs/plugins/hve-core',
     }]);
   });
@@ -88,12 +84,12 @@ describe('loadPackageCards plugin manifest resolution', () => {
   it('reads each source in catalog order, even when the All plugin is last', () => {
     const extra = locator({ name: 'focus', source: './fixture/subdir' });
     const file = writeFixture(catalog([extra, locator()]), manifest(), {
-      'fixture/subdir': manifest({ name: 'focus', description: 'Subset', agents: [], commands: [], skills: ['one'] }),
+      'fixture/subdir': manifest({ name: 'focus', description: 'Subset', agents: [], skills: ['one'] }),
     });
-    expect(loadPackageCards(file).map(({ name, title, description, artifacts }) =>
-      [name, title, description, artifacts])).toEqual([
-      ['focus', 'focus', 'Subset', 1],
-      ['hve-core', 'HVE Core', 'HVE Core description', 4],
+    expect(loadPackageCards(file).map(({ name, title, description }) =>
+      [name, title, description])).toEqual([
+      ['focus', 'focus', 'Subset'],
+      ['hve-core', 'HVE Core', 'HVE Core description'],
     ]);
   });
 });

@@ -91,7 +91,7 @@ Include the verbatim disclaimer blockquote at the end of the markdown body and a
 | Accessibility | `WI-A11Y-` | `{{A11Y-TEMP-N}}` | `Accessibility-Ref: WI-A11Y-{NNN}` |
 | Privacy       | `WI-PRIV-` | `{{PRIV-TEMP-N}}` | `Privacy-Ref: WI-PRIV-{NNN}`       |
 
-Before emitting planner handoffs to any tracker, apply all six Content Sanitization Guards from `SKILL.md` AND preserve verbatim standards identifiers (OWASP, NIST AI RMF, CIS, WCAG, Scorecard, SLSA, Section 508, EN 301 549), replace `.copilot-tracking/` paths with descriptive phrases (`{domain} plan artifacts`), replace absolute paths with workspace-relative references, and strip embedded state JSON pointers.
+Before emitting planner handoffs to any tracker, apply every Content Sanitization Guard from `SKILL.md` AND preserve verbatim standards identifiers (OWASP, NIST AI RMF, CIS, WCAG, Scorecard, SLSA, Section 508, EN 301 549), replace `.copilot-tracking/` paths with descriptive phrases (`{domain} plan artifacts`), replace absolute paths with workspace-relative references, and strip embedded state JSON pointers.
 
 ## Cross-Planner Autonomy Mapping
 

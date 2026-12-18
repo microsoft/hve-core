@@ -1,10 +1,4 @@
----
-title: TM7 Generation Format Contract
-description: OTM-aligned input schema, mapping reference, template profile contract, and current native feedback workflow for TM7 generation.
-ms.date: 2026-12-14
-ms.topic: reference
----
-
+# TM7 Generation Format Contract
 
 ## TM7 generation reference
 

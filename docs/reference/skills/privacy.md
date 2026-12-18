@@ -1,14 +1,4 @@
----
-title: privacy
-description: "Privacy engineering planning, data mapping, DPIA threshold gating, Privacy by Design technical control reviews, retention schedules, and cross-jurisdictional mappings. Invoke only when the user clearly requests privacy planning, DPIA analysis, or a privacy control review; do not load during routine feature coding or debugging."
-sidebar_position: 20
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - privacy
----
+# privacy
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                     |
@@ -27,7 +17,7 @@ Privacy engineering planning, data mapping, DPIA threshold gating, Privacy by De
 
 ## When to use it
 
-Use `/privacy` to run six-phase privacy planning (`mode=planning`), dispatch [`Privacy Control Assessor`](../agents/privacy-control-assessor) for Privacy by Design code and configuration reviews (`mode=review`), evaluate DPIA thresholds (`mode=dpia`), or check retention and disposal schedules (`mode=retention`). Codebase and PRD reviews execute through the read-only isolated assessor subagent.
+Use `/privacy` to run phase-gated privacy planning (`mode=planning`), dispatch [`Privacy Control Assessor`](../agents/privacy-control-assessor) for Privacy by Design code and configuration reviews (`mode=review`), evaluate DPIA thresholds (`mode=dpia`), or check retention and disposal schedules (`mode=retention`). Codebase and PRD reviews execute through the read-only isolated assessor subagent.
 
 ## Example usage
 

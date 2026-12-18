@@ -26,8 +26,8 @@ revision and scope still apply.
   package; do not launch adjacent CI lanes or tools described in example content.
 * Verify generated files match current source, declared runtime assets are local or embedded,
   and license notices survive packaging.
-* Update directly related README commands and counts. Prefer stable title/ID references to
-  slide numbers when describing features likely to move.
+* Keep README commands current. Refer to slides by title or stable ID. Omit slide and
+  walkthrough totals.
 
 A test can report that it rebuilt output; it cannot establish browser execution. Mechanical
 checks and screenshot inspection answer different questions.

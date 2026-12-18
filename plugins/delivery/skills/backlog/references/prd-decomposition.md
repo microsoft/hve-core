@@ -1,5 +1,5 @@
 ---
-description: 'Read-only five-phase PRD-to-work-item hierarchy decomposition protocol, framework lenses, field validation before create, and handoff contract.'
+description: 'Read-only PRD-to-work-item hierarchy decomposition protocol, framework lenses, field validation before create, and handoff contract.'
 ---
 
 # PRD Decomposition Reference
@@ -28,7 +28,7 @@ During `mode=decompose`:
 * Use read-only discovery to validate types and fields before proposing creates; never mutate to test support.
 * End at a reviewable `handoff.md` executed separately through `mode=execute` after user review.
 
-## Five-Phase PRD Model
+## PRD Decomposition Model
 
 Track progress in `planning-log.md`. Repeat phases as discovery or user feedback requires.
 
@@ -44,7 +44,7 @@ Track progress in `planning-log.md`. Repeat phases as discovery or user feedback
 * **Phase 2 — Discover codebase context:** Identify relevant code, docs, or workflows justifying item boundaries and sequencing.
 * **Phase 3 — Discover related work items:** Run read-only platform search and classify each candidate with the Similarity Assessment Framework (`Match`, `Similar`, `Distinct`, `Uncertain`).
 * **Phase 4 — Refine the hierarchy:** Reconcile against the active platform's `hierarchy.md` and selected framework lens, validate fields before proposing creates, and mark unconfirmed types, fields, or parent linkages `needs_review` (flattening unconfirmed hierarchy links rather than guessing).
-* **Phase 5 — Finalize handoff:** Produce the platform plan file and checkbox-tracked `handoff.md` ordered by the Operation Contract (parents before children, then update, link, comment, transition/close) with all six Content Sanitization Guards applied.
+* **Phase 5 (Finalize handoff):** Produce the platform plan file and checkbox-tracked `handoff.md` ordered by the Operation Contract (parents before children, then update, link, comment, transition/close) with every Content Sanitization Guard applied.
 
 ## Framework Selection & Extension
 

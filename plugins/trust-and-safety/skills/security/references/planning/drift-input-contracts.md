@@ -1,10 +1,3 @@
----
-title: Security Plan Drift Input Contracts
-description: Baseline extraction, normalized current-state finding forms, evidence scope, and input-drift handling.
-ms.date: 2026-12-03
-ms.topic: reference
----
-
 # Security Plan Drift Input Contracts
 
 These contracts keep baseline facts, current findings, evidence scope, and input drift explicit before correlation.

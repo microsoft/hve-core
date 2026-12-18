@@ -1,36 +1,20 @@
----
-title: Multi-Root Workspace Installation
-description: Set up your enterprise fork of HVE Core using VS Code multi-root workspaces
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - multi-root workspace
-  - installation
-  - github copilot
-  - codespaces
-  - devcontainer
-  - enterprise fork
-  - plugin from source
-estimated_reading_time: 7
----
+# Multi-Root Workspace Installation
 
 Forking HVE Core lets your enterprise customize agents, instructions, and skills for your organization while staying connected to upstream improvements. A multi-root workspace opens that fork next to your project in one VS Code window, so you can read and edit both. Copilot loads the fork once you connect it as a live directory marketplace or install its root folder as a plugin from source.
 
 ## When to Use This Method
 
-✅ **Use this when:**
+Use this method when:
 
-* Your enterprise maintains a fork of HVE Core with org-specific customizations
+* Your enterprise maintains a fork of HVE Core with organization-specific customizations
 * You want the fork open beside your project while you work
-* Teams share a common set of customized agents, skills, and instructions
+* Teams share a common set of customized skills, subagents, and instructions
 * You want to pull upstream improvements on your own schedule
 
-❌ **Consider alternatives when:**
+Consider alternatives when:
 
-* Your team needs version-pinned dependencies without a fork → [Submodule](submodule)
-* You are contributing back to HVE Core itself → [Peer Clone](peer-clone)
+* Your team needs version-pinned dependencies without a fork: [Git Submodule](submodule)
+* You contribute directly to upstream HVE Core: [Peer Clone](peer-clone)
 
 ## How It Works
 
@@ -85,7 +69,7 @@ In Codespaces or a devcontainer, Step 3 clones the fork for you.
 
 ### Step 2: Create the Workspace File
 
-Create `.devcontainer/hve-core.code-workspace` in your project to list the two folders to open.
+Create `.devcontainer/hve-core.code-workspace` in your project to list the workspace folders to open.
 
 > [!NOTE]
 > If an earlier setup added `chat.agentFilesLocations`, `chat.instructionsFilesLocations`, or `chat.agentSkillsLocations` entries for HVE Core to your workspace file or `.vscode/settings.json`, remove them. Copilot does not need them. Switch to the Copilot harness and confirm HVE Core loads there before you remove them, as [Use One Route at a Time](../install#use-one-route-at-a-time) describes.

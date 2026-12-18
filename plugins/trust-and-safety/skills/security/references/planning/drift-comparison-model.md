@@ -1,10 +1,3 @@
----
-title: Security Plan Drift Comparison Model
-description: Evidence preconditions, exclusion rules, five drift categories, and recommendation-only handoff signals.
-ms.date: 2026-12-14
-ms.topic: reference
----
-
 # Security Plan Drift Comparison Model
 
 This model defines exclusion filtering, evidence preconditions, mutually exclusive categories, and recommendation-only handoffs.

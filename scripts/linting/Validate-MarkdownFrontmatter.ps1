@@ -3,14 +3,12 @@
 
 # Validate-MarkdownFrontmatter.ps1
 #
-# Purpose: Validates frontmatter consistency and footer presence across markdown files
+# Purpose: Validates typed-artifact frontmatter and Markdown footer presence
 # Author: HVE Core Team
 #
 # This script validates:
-# - Required frontmatter fields (docs/**: title, description, author, ms.date, ms.topic, keywords)
-# - Date format (ISO 8601: YYYY-MM-DD)
-# - Standard Copilot attribution footer (excludes Microsoft template files)
-# - Content structure by file type (GitHub configs, DevContainer docs, etc.)
+# - Frontmatter syntax and fields for typed AI artifacts, agentic workflows, and structured records
+# - Standard Copilot attribution footer presence and agentic footer prohibition across markdown files
 
 #Requires -Version 7.4
 
@@ -150,15 +148,13 @@ function Get-SchemaForFile {
     Determines the appropriate JSON Schema for a given file path.
 
     .DESCRIPTION
-    Resolves the correct JSON Schema to use for validating a file's frontmatter
-    based on the schema-mapping.json configuration. Matches file paths against
-    glob patterns defined in the mapping rules.
+    Resolves the correct JSON Schema to use for validating a typed artifact or
+    structured record's frontmatter based on schema-mapping.json. Unmapped files
+    return $null.
 
     Pattern matching priority:
-    1. Directory-based patterns (e.g., 'docs/**/*.md')
-    2. Pipe-separated root file patterns (e.g., 'README.md|CONTRIBUTING.md')
-    3. Simple file patterns
-    4. Default schema fallback
+    1. Directory-based recursive glob patterns (e.g., '.github/**/*.instructions.md')
+    2. Simple file and path glob patterns
 
     .PARAMETER FilePath
     Absolute or relative path to the file needing schema resolution.
@@ -179,8 +175,8 @@ function Get-SchemaForFile {
     Returns $null if no schema applies or configuration is missing.
 
     .EXAMPLE
-    $schema = Get-SchemaForFile -FilePath 'docs/getting-started/README.md'
-    # Returns path to docs-frontmatter.schema.json
+    $schema = Get-SchemaForFile -FilePath 'docs/planning/adrs/0001-example.md'
+    # Returns path to adr-frontmatter.schema.json
 
     .EXAMPLE
     $schema = Get-SchemaForFile -FilePath '.github/instructions/shell.instructions.md' -RepoRoot '/repo'
@@ -228,20 +224,13 @@ function Get-SchemaForFile {
         $fileName = [System.IO.Path]::GetFileName($FilePath)
 
         foreach ($rule in $mapping.mappings) {
-            # Handle recursive glob patterns (e.g., docs/**/*.md)
+            # Handle recursive glob patterns (e.g., .github/**/*.instructions.md)
             if ($rule.pattern -like "*/**/*") {
                 $regexPattern = $rule.pattern -replace '\.', '\.'
                 $regexPattern = $regexPattern -replace '\*\*/', '(?:.+/)?'
                 $regexPattern = $regexPattern -replace '\*', '[^/]*'
                 $regexPattern = '^' + $regexPattern + '$'
                 if ($relativePath -match $regexPattern) {
-                    return Join-Path -Path $schemaDir -ChildPath $rule.schema
-                }
-            }
-            # Handle pipe-separated filename alternatives (e.g., README.md|CONTRIBUTING.md)
-            elseif ($rule.pattern -match '\|') {
-                $patterns = $rule.pattern -split '\|'
-                if ($relativePath -eq $fileName -and $fileName -in $patterns) {
                     return Join-Path -Path $schemaDir -ChildPath $rule.schema
                 }
             }
@@ -255,10 +244,6 @@ function Get-SchemaForFile {
                     return Join-Path -Path $schemaDir -ChildPath $rule.schema
                 }
             }
-        }
-
-        if ($mapping.defaultSchema) {
-            return Join-Path -Path $schemaDir -ChildPath $mapping.defaultSchema
         }
     }
     catch {
@@ -572,8 +557,8 @@ function Test-JsonSchemaValidation {
       - Note: Additional validation context
 
     .EXAMPLE
-    $frontmatter = @{ title = 'My Doc'; description = 'A description' }
-    $result = Test-JsonSchemaValidation -Frontmatter $frontmatter -SchemaPath 'schemas/docs.schema.json'
+    $frontmatter = @{ description = 'PowerShell coding guidelines'; applyTo = '**/*.ps1' }
+    $result = Test-JsonSchemaValidation -Frontmatter $frontmatter -SchemaPath 'schemas/instruction-frontmatter.schema.json'
     if (-not $result.IsValid) {
         $result.Errors | ForEach-Object { Write-Error $_ }
     }
@@ -745,7 +730,7 @@ function Test-FrontmatterValidation {
     # Handle ChangedFilesOnly mode
     if ($ChangedFilesOnly) {
         Write-Host "🔍 Detecting changed markdown files from git diff..." -ForegroundColor Cyan
-        $Files = @(Get-ChangedFilesFromGit -BaseBranch $BaseBranch -FileExtensions @('*.md'))
+        $Files = @(Get-ChangedFilesFromGit -BaseBranch $BaseBranch -FileExtensions @('*.md', '*.mdx'))
         if (@($Files).Count -eq 0) {
             Write-Host "No changed markdown files found - validation complete" -ForegroundColor Green
             # Return empty summary with TotalFiles=0 to accurately represent no files validated
@@ -763,7 +748,7 @@ function Test-FrontmatterValidation {
         Write-Host "Validating specific files..." -ForegroundColor Cyan
         $resolvedFiles = $Files | Where-Object { -not [string]::IsNullOrEmpty($_) } |
             ForEach-Object { $_.Trim() } |
-            Where-Object { (Test-Path $_ -PathType Leaf) -and ($_ -like "*.md") } |
+            Where-Object { (Test-Path $_ -PathType Leaf) -and ($_ -like "*.md" -or $_ -like "*.mdx") } |
             ForEach-Object { (Get-Item $_).FullName }
     }
     elseif ($Paths.Count -gt 0) {
@@ -771,7 +756,8 @@ function Test-FrontmatterValidation {
         $gitignorePatterns = Get-GitIgnorePatterns -GitIgnorePath (Join-Path $repoRoot ".gitignore")
         foreach ($path in ($Paths | Where-Object { -not [string]::IsNullOrEmpty($_) })) {
             if (Test-Path $path) {
-                $rawFiles = Get-ChildItem -Path $path -Filter '*.md' -Recurse -File -Force -ErrorAction SilentlyContinue
+                $rawFiles = Get-ChildItem -Path $path -Recurse -File -Force -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Extension -in @('.md', '.mdx') }
                 foreach ($f in $rawFiles) {
                     if ($null -eq $f -or [string]::IsNullOrEmpty($f.FullName)) { continue }
                     $excluded = $false

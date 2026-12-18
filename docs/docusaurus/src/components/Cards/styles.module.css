@@ -2,18 +2,19 @@
   display: flex;
   flex-direction: column;
   position: relative;
-  background: var(--ifm-card-background-color);
-  border: 1px solid rgba(0, 0, 0, 0.25);
-  border-radius: 2px;
-  padding: 16px 0 0;
-  box-shadow:
-    rgba(0, 0, 0, 0.13) 0px 1.6px 3.6px 0px,
-    rgba(0, 0, 0, 0.11) 0px 0.3px 0.9px 0px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
   min-height: 100px;
   overflow: visible;
   width: 100%;
   height: 100%;
   box-sizing: border-box;
+}
+
+.card:hover {
+  border-color: var(--blue);
 }
 
 .card:hover .cardTitle {
@@ -24,16 +25,14 @@
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 1rem;
-  padding: 16px 16px 0;
-  margin: -16px 0 18px;
+  gap: 16px;
 }
 
 .iconContainer {
-  flex: 0 0 64px;
-  width: 64px;
-  height: 64px;
-  color: var(--ms-learn-card-accent);
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  color: var(--blue);
 }
 
 .iconCardContent {
@@ -43,27 +42,28 @@
 
 .supertitle {
   display: block;
-  font-size: 12px;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.75rem;
   text-transform: uppercase;
-  letter-spacing: 3.6px;
-  font-weight: 400;
-  color: inherit;
-  margin: 16px 0 0;
-  line-height: 12px;
+  letter-spacing: 0.08em;
+  font-weight: 650;
+  color: var(--blue);
+  margin: 0 0 6px;
+  line-height: 1.2;
 }
 
 .cardTitle {
   display: block;
-  margin: 0;
-  font-size: 16px;
+  margin: 0 0 6px;
+  font-size: 1rem;
   font-weight: 600;
-  line-height: 20px;
-  color: var(--ifm-color-primary);
+  line-height: 1.3;
+  color: var(--blue);
   text-decoration: underline;
 }
 
 .cardTitle::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
 }
@@ -78,21 +78,19 @@
 
 .cardDescription {
   margin: 0;
-  font-size: 0.875rem;
-  color: var(--ms-learn-text-subtle);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--dim);
 }
 
 /* Box card variant */
 .boxCard {
   display: flex;
   flex-direction: column;
-  background: var(--ifm-card-background-color);
-  border: 1px solid rgba(0, 0, 0, 0.25);
-  border-radius: 0;
-  box-shadow:
-    rgba(0, 0, 0, 0.13) 0px 1.6px 3.6px 0px,
-    rgba(0, 0, 0, 0.11) 0px 0.3px 0.9px 0px;
-  padding: 1.5rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 20px;
   overflow: visible;
   width: 100%;
   height: 100%;
@@ -100,49 +98,50 @@
 }
 
 .boxCardIcon {
-  margin-bottom: 0.75rem;
+  margin-bottom: 12px;
 }
 
 .boxCardIcon img {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   display: block;
 }
 
 .boxCardTitle {
-  margin: 0 0 0.75rem;
-  font-size: 18px;
+  margin: 0 0 8px;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 
 .boxCardLinks {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 12px 0 0;
 }
 
 .boxCardLinks li {
-  padding: 0.25rem 0;
+  padding: 4px 0;
 }
 
 .boxCardLinks a {
-  color: var(--ifm-link-color);
-  font-size: 0.875rem;
+  color: var(--blue);
+  font-size: 0.9375rem;
   text-decoration: underline;
 }
 
 .boxCardLinks a:hover {
   text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 /* Card grid */
 .cardGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
+  gap: 24px;
   list-style: none;
-  padding: 30px;
-  margin-top: -40px;
+  padding: 0;
+  margin: 0;
 }
 
 .cardGridItem {
@@ -165,21 +164,23 @@
   .cardGridFour {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .cardGridTwo {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 620px) {
   .iconContainer {
     display: none;
   }
 
-  /* minmax(0, 1fr) rather than 1fr: the auto minimum lets a card's min-content
-     widen the track past the container, breaking reflow at 320px (WCAG 1.4.10). */
+  /* minmax(0, 1fr) keeps a card's min-content from widening past the container
+     at 320px (WCAG 1.4.10). */
   .cardGrid,
   .cardGridTwo,
   .cardGridFour {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 }

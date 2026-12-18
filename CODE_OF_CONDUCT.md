@@ -1,16 +1,4 @@
----
-title: Code of Conduct
-description: Microsoft Open Source Code of Conduct and community behavior expectations
-author: Microsoft Open Source Programs Office
-ms.date: 2026-09-28
-ms.topic: reference
-keywords:
-  - code of conduct
-  - community standards
-  - behavior guidelines
-  - microsoft open source
-estimated_reading_time: 2
----
+# Code of Conduct
 
 This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
 

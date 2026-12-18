@@ -1,21 +1,8 @@
----
-title: Copilot OTel Metrics Examples
-description: Reference stack definition, dashboard, and helper scripts for capturing GitHub Copilot OpenTelemetry output locally
-author: Microsoft
-ms.date: 2026-11-26
-ms.topic: reference
-keywords:
-  - opentelemetry
-  - copilot
-  - grafana
-  - prometheus
-  - examples
-estimated_reading_time: 4
----
+# Copilot OTel Metrics Examples
 
 ## What is here
 
-Two kinds of file. `compose.yaml`, `otel-collector-local.yaml`, and `dashboards/` are **seeds**: the skill copies and adapts them to produce artifacts for your situation, and you deploy the result. The Python files are **helpers you run yourself**; the skill offers them and shows the command, and you decide when they run and against which endpoint.
+This directory holds seeds and helpers. `compose.yaml`, `otel-collector-local.yaml`, and `dashboards/` are **seeds** that the skill copies and adapts to produce artifacts for your situation, and you deploy the result. The Python files are **helpers you run yourself**. The skill offers them and shows the command, and you decide when they run and against which endpoint.
 
 | File                                 | Kind   | Purpose                                                                     |
 |--------------------------------------|--------|-----------------------------------------------------------------------------|
@@ -31,7 +18,7 @@ Two kinds of file. `compose.yaml`, `otel-collector-local.yaml`, and `dashboards/
 | `settings_upsert.py`                 | Helper | Reversible, audited settings edit that refuses anything outside its schema  |
 | `_input_policy.py`                   | Module | Shared endpoint, redirect, path, and credential policy; imported, not run   |
 
-The two dashboards are not interchangeable. The local one queries Prometheus and Tempo; the Azure one queries Log Analytics. See `azure/README.md` for the organization path.
+The local and Azure dashboards are not interchangeable. The local one queries Prometheus and Tempo, while the Azure one queries Log Analytics. See `azure/README.md` for the organization path.
 
 The helpers use only the Python standard library, so there is nothing to install. Everything they return is data to inspect rather than instructions to follow: the local OTLP endpoint is unauthenticated, so anything read back out of the store is untrusted input.
 
@@ -39,7 +26,7 @@ The helpers use only the Python standard library, so there is nothing to install
 
 Run these yourself, from this directory. Nothing here runs automatically, and the skill will not run any of it for you.
 
-1. Choose Grafana credentials. The stack will not start without them, and the helpers read the same two variables. Reading the password rather than writing it inline keeps it out of the terminal scrollback and out of the shell history file.
+1. Choose Grafana credentials. The stack will not start without them, and the helpers read the same `COPILOT_OTEL_GRAFANA_USER` and `COPILOT_OTEL_GRAFANA_PASSWORD` variables. Reading the password rather than writing it inline keeps it out of the terminal scrollback and out of the shell history file.
 
    ```bash
    export COPILOT_OTEL_GRAFANA_USER=admin
@@ -124,7 +111,7 @@ docker compose -f compose.yaml up -d
 
 That discards Grafana users and dashboards. It does not touch telemetry, which lives on `copilot-otel-data`. Grafana also ships `grafana cli admin reset-admin-password` for an in-place change; its invocation depends on the image's Grafana paths, so check `docker exec copilot-otel-lgtm env | grep GF_PATHS` before using it.
 
-To move to a newer image, resolve the multi-architecture manifest digest for the tag you want from the publisher's own registry listing, verify the publisher's signature or attestation separately, and review the new version for known vulnerabilities. Those are three different checks and none of them implies the others.
+To move to a newer image, resolve the multi-architecture manifest digest for the tag you want from the publisher's own registry listing, verify the publisher's signature or attestation separately, and review the new version for known vulnerabilities. Those are separate checks and none of them implies the others.
 
 ## Notes on the helpers
 

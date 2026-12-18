@@ -13,7 +13,6 @@ BeforeDiscovery {
         @{ Workflow = 'fuzz-tests.yml'; Job = 'fuzz' }
         @{ Workflow = 'gitleaks-scan.yml'; Job = 'scan' }
         @{ Workflow = 'markdown-link-check.yml'; Job = 'markdown-link-check' }
-        @{ Workflow = 'msdate-freshness-check.yml'; Job = 'msdate-freshness' }
         @{ Workflow = 'node-tests.yml'; Job = 'node-tests' }
         @{ Workflow = 'pip-audit.yml'; Job = 'pip-audit' }
         @{ Workflow = 'ps-script-analyzer.yml'; Job = 'psscriptanalyzer' }
@@ -777,21 +776,6 @@ jobs:
         }
 
         $Violations | Should -BeNullOrEmpty
-    }
-    It 'Reports ms.date freshness as advisory in full mode for changed-files callers only' {
-        $WorkflowRoot = Join-Path $PSScriptRoot '../../../.github/workflows'
-        $Workflow = Get-Content -Raw -Path (Join-Path $WorkflowRoot 'msdate-freshness-check.yml') | ConvertFrom-Yaml
-        $CheckStep = @($Workflow['jobs']['msdate-freshness']['steps']) | Where-Object { $_['name'] -eq 'Run ms.date freshness check' }
-        $WeeklyWorkflow = Get-Content -Raw -Path (Join-Path $WorkflowRoot 'weekly-validation.yml') | ConvertFrom-Yaml
-        $AggregateCaller = $script:AggregateWorkflow['jobs']['msdate-freshness']['with']
-        $WeeklyCaller = @($WeeklyWorkflow['jobs'].Values | Where-Object { $_['uses'] -eq '$/.github/workflows/msdate-freshness-check.yml' })
-
-        $CheckStep['run'] | Should -Match "(?s)CHANGED_FILES_ONLY -eq 'true' -and \`$env:INPUT_CHANGE_MODE -eq 'full'\) \{\s+Write-Output '::warning::[^']+'\s+& scripts/linting/Invoke-MsDateFreshnessCheck\.ps1 @params\s+exit 0\s+\}"
-        $AggregateCaller['changed-files-only'] | Should -BeTrue
-        $AggregateCaller['soft-fail'] | Should -BeFalse
-        $WeeklyCaller | Should -HaveCount 1
-        $WeeklyCaller[0]['with']['changed-files-only'] | Should -BeFalse
-        $WeeklyCaller[0]['with']['soft-fail'] | Should -BeFalse
     }
 
     It 'Preserves repository-wide internal markdown-link validation' {

@@ -1,11 +1,11 @@
 ---
 title: RAI Planner Scaffold and Backlog Sanitization
-description: Self-contained six-step state protocol, resume/recovery, coaching discipline, and ADO/GitHub backlog handoff rules for responsible-ai.
+description: Self-contained state protocol, resume/recovery, coaching discipline, and ADO/GitHub backlog handoff rules for responsible-ai.
 ---
 
 # RAI Planner Scaffold and Backlog Sanitization
 
-## Six-Step State Protocol & Recovery
+## State Protocol & Recovery
 
 * Persist durable state at `.copilot-tracking/rai-plans/{project-slug}/state.json`, validated against `assets/schemas/rai-state.schema.json`.
 * On every turn: **READ** `state.json` → **VALIDATE** → **DETERMINE** active phase and gates → **EXECUTE** permitted phase work → **UPDATE** without renumbering stable threat/evidence/work-item IDs → **WRITE** before replying.

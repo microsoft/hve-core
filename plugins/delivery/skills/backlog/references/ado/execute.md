@@ -32,7 +32,7 @@ Read `references/ado/platform.md` and `references/ado/operations.md` before exec
 4. **Dry-run preview & resumable checkpoints:**
    * For dry runs, validate everything, render exact payloads to `handoff-dryrun.md`, and make zero mutating calls. Simulated keys never enter the live `{{TEMP-N}}` map.
    * For live runs, rebuild `{{TEMP-N}}` mappings strictly from successful live Create entries in `handoff-logs.md`. Execute in Operation Contract order (parents before children, then update, link, comment, transition/close) and append each operation's reference ID, action, and returned `System.Id` to `handoff-logs.md` before starting the next.
-5. **Re-sanitize executor-authored text:** Re-run all six Content Sanitization Guards from `SKILL.md` on any text composed during execution. Write workspace-relative paths as plain text in `handoff-logs.md` and never emit `.copilot-tracking/` paths to Azure DevOps.
+5. **Re-sanitize executor-authored text:** Re-run every Content Sanitization Guard from `SKILL.md` on any text composed during execution. Write workspace-relative paths as plain text in `handoff-logs.md` and never emit `.copilot-tracking/` paths to Azure DevOps.
 
 ## Constraints & Stop Rules
 

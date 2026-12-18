@@ -8,7 +8,7 @@ description: Conformance checks hve-builder emits for .agent.md subagents and ag
 
 ## Overview
 
-This reference enumerates the conformance checks `hve-builder` (`mode=conformance-tests`) expresses for `.agent.md` artifacts under `@microsoft/vally-cli@0.23.0`. In `microsoft/hve-core`, distributable `.agent.md` files are the seven guard-isolated subagents under `plugins/*/agents/`.
+This reference enumerates the conformance checks `hve-builder` (`mode=conformance-tests`) expresses for `.agent.md` artifacts under `@microsoft/vally-cli@0.23.0`. In `microsoft/hve-core`, distributable `.agent.md` files are the guard-isolated subagents under `plugins/*/agents/`.
 
 The canonical in-repo eval target for guard-isolated subagents is `evals/specs/isolated-subagents.eval.yaml` per [eval-suite-routing.md](./eval-suite-routing.md). Append new stimulus blocks to its `stimuli:` array with string-only tags including `advisory: "true"`. Always run candidate stimuli through `scripts/vally/Lint-VallyTestSafety.ps1` before emission.
 

@@ -62,7 +62,9 @@ Describe 'Retained marketplace publication' -Tag 'Unit' {
             $body | Should -Match 'SOURCE_DIGEST="\$RELEASE_DIGEST"'
             $body | Should -Match 'SOURCE_REF="refs/tags/\$RELEASE_TAG"'
             $body | Should -Match 'No recovery signer is trusted for Marketplace publication'
-            $body | Should -Match 'resolvedDependencies\[0\]\.digest\.gitCommit == \$sha'
+            $body | Should -Match 'resolvedDependencies \| length\) == 2'
+            $body | Should -Match 'resolvedDependencies\[0\]\.digest\.gitCommit == \$caller'
+            $body | Should -Match 'resolvedDependencies\[1\]\.digest\.gitCommit == \$sha'
             $profileBodies += $body.Substring($body.IndexOf('case "$PROVENANCE_PROFILE"'))
         }
         $profileBodies[0] | Should -BeExactly $profileBodies[1] -Because 'both jobs apply one profile policy'
@@ -72,8 +74,8 @@ Describe 'Retained marketplace publication' -Tag 'Unit' {
         foreach ($job in @('verify', 'publish')) {
             $step = @($script:PublishDocument['jobs'][$job]['steps'] |
                     Where-Object { ([string]$_['run']) -match 'gh attestation verify' })[0]
-            [string]$step['env']['SIGNER_SHA'] | Should -BeExactly '041f28a0af66d86ff76556c16b1698de967b6b87'
-            [string]$step['env']['RECOVERY_SIGNER_SHA'] | Should -BeExactly '041f28a0af66d86ff76556c16b1698de967b6b87'
+            [string]$step['env']['SIGNER_SHA'] | Should -BeExactly 'c9690686c886f925e614c781f5b8d1d937fb934b'
+            [string]$step['env']['RECOVERY_SIGNER_SHA'] | Should -BeExactly 'c9690686c886f925e614c781f5b8d1d937fb934b'
             [string]$step['env']['PROVENANCE_PROFILE'] |
                 Should -BeExactly '${{ needs.validate-inputs.outputs.provenance-profile }}'
         }
@@ -272,7 +274,7 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
         @([regex]::Matches($block, '--source-digest')) | Should -HaveCount 3
         @([regex]::Matches($block, '--source-ref')) | Should -HaveCount 3
         $notes | Should -Match 'extension-provenance-signer\.yml'
-        $notes | Should -Match '041f28a0af66d86ff76556c16b1698de967b6b87'
+        $notes | Should -Match 'c9690686c886f925e614c781f5b8d1d937fb934b'
         $notes | Should -Match "os\.environ\['RELEASE_MODE'\] == 'recovery'"
         $notes | Should -Match '--source-ref refs/heads/main'
         $notes | Should -Match 'SBOMs are\s+predicate payloads'

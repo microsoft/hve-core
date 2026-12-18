@@ -7,7 +7,7 @@ On-demand deep reference for Method 1. The coach loads this file when a user enc
 
 ## Advanced Stakeholder Mapping
 
-The method-tier file organizes stakeholders into three tiers (primary, secondary, hidden) based on proximity to decisions. The layers below reframe that model around impact scope, capturing how influence radiates outward from direct participants to ecosystem-level actors.
+The method-tier file organizes stakeholders into tiers (primary, secondary, hidden) based on proximity to decisions. The layers below reframe that model around impact scope, capturing how influence radiates outward from direct participants to ecosystem-level actors.
 
 ### Multi-Layer Stakeholder Maps
 

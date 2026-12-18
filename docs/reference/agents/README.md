@@ -1,14 +1,4 @@
----
-title: Agents
-description: Reference documentation for HVE Core agents.
-sidebar_position: 0
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: overview
-keywords:
-  - reference
-  - agents
----
+# Agents
 
 <!-- BEGIN AUTO-GENERATED: index -->
 This page lists the generated reference documentation for HVE Core agents.

@@ -38,8 +38,8 @@ history or change the selected technology.
 
 * Keep slide IDs stable unless the requested restructuring requires a rename; update hash
   links, source keys, index titles, tests and notes when they change.
-* Refer to slides by ID/title while working. Inserting a slide invalidates later numeric
-  references, README counts and exact-count assertions.
+* Refer to slides by ID or title while working. Inserting a slide invalidates later numeric
+  references. Omit slide and walkthrough totals from README files and tests.
 * Inspect both data and rendering for demo changes. Keep selected phase, question/answer,
   current step, reset, data-driven counts and scope explanations consistent.
 * Read the CSS cascade before changing shared selectors. Prefer correcting the owning rule
@@ -80,14 +80,14 @@ Before considering the new scaffold runnable:
    The starter derives the bundle filename from its deck directory. Edit `deck.json` for
    its title, description and source note; the build generates `config.js` for the browser.
 6. Adapt tests to the new story. Preserve navigation, finite-step, citation, graph/source,
-   diff-count and bundle invariants that still apply. Replace exact topic/count/source
-   assertions with the new deck's real contract; do not delete functional checks just
-   because the copied assertions fail.
+   diff-data, and bundle invariants that still apply. Replace copied topic and source
+   assertions with the new deck's real contract instead of asserting exact slide or step
+   counts, and keep functional checks intact.
 7. Keep a pinned reveal.js version and a valid local lockfile. Retain canonical public
    registry settings. Follow repository dependency rules for manifest changes and restores.
    No new framework, editor or service is needed merely to display source.
 
-The exemplar's current file count, slide count, step counts and installed versions are
+The exemplar's current file layout, slide sequence, step sequences, and installed versions are
 observations, not universal requirements for new decks.
 
 ## Build and Share

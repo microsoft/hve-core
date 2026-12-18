@@ -61,7 +61,6 @@ Use the [Outcome-Hypothesis CAUTION](../disclaimers.md#outcome-hypothesis) as th
    * Draft only in create mode.
    * Read [Outcome Hypothesis Template](../../templates/outcome-hypothesis.md) and follow its structure.
    * Replace the template's CAUTION insertion marker with the complete loaded canonical block before presenting the draft.
-   * Replace the template `ms.date` with the actual ISO 8601 render date before inline presentation. The template maintenance date is not the rendered artifact date.
    * Ready to author produces a Full Outcome Hypothesis.
    * Provisional produces every required section, marks unsupported content as a specific resolution gap, and uses low confidence.
    * Never fabricate a baseline, target, owner, stakeholder, source, or resolution date.
@@ -83,7 +82,7 @@ Use the [Outcome-Hypothesis CAUTION](../disclaimers.md#outcome-hypothesis) as th
    * For create-mode Ready or Provisional, summarize readiness, investability, confidence, the top three gaps, and recommended next actions.
    * Present the loaded canonical CAUTION verbatim with the investability result. Do not duplicate or paraphrase it in this skill.
    * Offer to save a Ready or Provisional created draft only after presenting it. If the user accepts, propose `docs/planning/outcome-hypotheses/yyyy-mm-dd-<short-slug>-outcome-hypothesis.md` and accept a different destination when the user specifies one.
-   * Confirm the destination before writing. Persist a Ready draft with status `Draft` and a Provisional draft with status `Provisional`; set `ms.date` to the actual ISO 8601 persistence or update date, verify that it is not merely the template maintenance date, populate the remaining template frontmatter from the rendered document and persistence context, verify that the insertion marker was replaced, then save the complete rendered document.
+   * Confirm the destination before writing. Persist a Ready draft with status `Draft` and a Provisional draft with status `Provisional`, verify that the insertion marker was replaced, capture the actual ISO 8601 persistence date for any subsequent BRD handoff, and save the complete rendered document.
    * The status lifecycle is closed: `Draft`, `Provisional`, and `Committed`. Status is human-owned. Never set `Committed` automatically. Only after explicit human approval may an existing persisted, fully eligible artifact be updated to `Committed`, before its source hash and any handoff are computed.
    * In assess mode, present the supplied hypothesis unchanged under a labeled input section, followed by a separate labeled assessment section.
    * Present the same canonical CAUTION with the assessment result.
@@ -92,7 +91,7 @@ Use the [Outcome-Hypothesis CAUTION](../disclaimers.md#outcome-hypothesis) as th
    * Use the [Outcome Hypothesis-to-BRD Handoff V1](../brd/outcome-hypothesis-to-brd-handoff-v1.md) reference as the canonical contract.
    * Offer the handoff in either mode only when an existing persisted hypothesis has status `Committed`, a workspace-relative path, and every required business-goal seed field is complete.
    * Map the complete goal statement, lagging KPI, lagging KPI measurement source, lagging baseline, lagging target, timeframe, and lagging indicator owner without inference.
-   * Compute the workspace-relative source path and SHA-256 from the persisted artifact. Set `source.authored_at` from that artifact's actual persisted `ms.date`, never from the template maintenance date.
+   * Compute the workspace-relative source path and SHA-256 from the persisted artifact. Set `source.authored_at` from the confirmed persistence date in ISO 8601 `YYYY-MM-DD` format. For a previously saved document, use known authoring evidence or require user confirmation when the date is unknown, and never infer a date from the template, the current clock at import, or filesystem modification time.
    * Return the validated YAML inline. Do not persist a separate payload unless the user explicitly requests and confirms a destination.
    * In assess mode, remain read-only. The inline handoff is the only permitted output action.
    * State the precedence in the handoff summary: Before Discover accepts the handoff, the validated payload is authoritative for imported seed values. Discover may explicitly accept or revise those values. After Discover exits, the BRD is authoritative. A later hypothesis change requires a new validated payload and explicit Discover re-entry.
@@ -129,7 +128,7 @@ Create mode accepts an existing discovery summary or D1-D7 scorecard as input, b
 * Each mode presents the canonical Outcome-Hypothesis disclaimer, defines investability as evidence readiness, and names the human validation owners.
 * Confidence follows the deterministic mode, readiness, investability, and combined-degradation precedence.
 * A created draft appears before any persistence offer or write.
-* An accepted create-mode persistence offer has a confirmed destination and produces the complete rendered document with valid frontmatter and status `Draft` or `Provisional`.
+* An accepted create-mode persistence offer has a confirmed destination and produces the complete rendered document with status `Draft` or `Provisional`.
 * Only explicit human approval can change an eligible persisted artifact to status `Committed`.
 * A revised draft is produced only after a separate explicit request.
 * Any BRD handoff follows `OUTCOME_HYPOTHESIS_TO_BRD_HANDOFF_V1`, comes from an existing persisted `Committed` artifact at a workspace-relative path, and contains no invented values.

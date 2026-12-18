@@ -1,21 +1,7 @@
----
-title: Design Thinking Skill Security Model
-description: STRIDE threat model for the design-thinking skill customer-card renderer organized by assets, adversaries, and trust buckets (untrusted DT markdown parsing, YAML content emission, CLI caller and filesystem) with in-code mitigations and acknowledged enterprise readiness gaps
-author: microsoft/hve-core
-ms.date: 2026-12-13
-ms.topic: reference
-estimated_reading_time: 7
-keywords:
-  - security
-  - STRIDE
-  - design-thinking
-  - customer-card-render
-  - threat model
----
 <!-- markdownlint-disable-file -->
 # Design Thinking Skill Security Model
 
-This document records the STRIDE threat model for the `design-thinking` skill's shipped script (`scripts/generate_cards.py`, invoked by `mode=customer-cards`). The model is organized by trust bucket: Untrusted DT markdown parsing (B1), YAML content emission (B2), and CLI caller process and filesystem (B3). Each bucket enumerates all six STRIDE categories with the in-code mitigations that address them. Assets and adversaries are enumerated first. Acknowledged enterprise readiness gaps are listed at the end.
+This document records the STRIDE threat model for the `design-thinking` skill's shipped script (`scripts/generate_cards.py`, invoked by `mode=customer-cards`). The model is organized by trust bucket: Untrusted DT markdown parsing (B1), YAML content emission (B2), and CLI caller process and filesystem (B3). Each bucket covers every STRIDE category with the in-code mitigations that address them. Assets and adversaries are enumerated first. Acknowledged enterprise readiness gaps are listed at the end.
 
 The script is a pure local file transform: it reads canonical Design Thinking markdown artifacts, extracts frontmatter and sections with regular expressions, escapes the text, fills template `content.yaml` files, and writes them to an output directory. It handles no credentials, opens no network connection, and spawns no subprocess. It does not build or render a presentation file.
 
@@ -27,13 +13,13 @@ The `design-thinking` skill's customer-card script converts untrusted Design Thi
 
 ### Security Posture Overview
 
-| Dimension          | Value                                                                                                            |
-|--------------------|------------------------------------------------------------------------------------------------------------------|
-| Runtime surface    | Local Python CLI; regex parse of untrusted DT markdown; YAML emission; no network, no credentials, no subprocess |
-| Trust buckets      | B1 untrusted markdown parsing, B2 YAML content emission, B3 caller process and filesystem                        |
-| Credentials        | None handled or persisted                                                                                        |
-| Network egress     | None                                                                                                             |
-| Open residual gaps | 1 (InfoDisc-Low: unclassified DT content)                                                                        |
+| Dimension          | Value                                                                                                                           |
+|--------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| Runtime surface    | Local Python CLI, regex parse of untrusted DT markdown, YAML emission, no network, no credentials, no subprocess                |
+| Trust buckets      | B1 untrusted markdown parsing, B2 YAML content emission, B3 caller process and filesystem                                       |
+| Credentials        | None handled or persisted                                                                                                       |
+| Network egress     | None                                                                                                                            |
+| Open residual gaps | Highest residual severity: InfoDisc-Low (unclassified DT content). See [Enterprise Readiness Gaps](#enterprise-readiness-gaps). |
 
 ## Contents
 

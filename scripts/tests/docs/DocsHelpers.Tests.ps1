@@ -48,7 +48,6 @@ Describe 'DocsHelpers module contract' -Tag 'Unit' {
             'ConvertTo-TableCell'
             'Format-AssetInvocation'
             'Format-MarkdownTable'
-            'Format-YamlScalar'
             'Get-AssetDocMarker'
             'Get-AssetDocSectionContract'
             'Get-AssetDocsPath'
@@ -596,18 +595,6 @@ Describe 'New-AssetOverviewBody' -Tag 'Unit' {
 }
 
 Describe 'Text formatting helpers' -Tag 'Unit' {
-    It 'Leaves a safe YAML scalar unquoted' {
-        Format-YamlScalar -Value 'RPI Agent' | Should -Be 'RPI Agent'
-    }
-
-    It 'Quotes and escapes a YAML scalar containing a colon' {
-        Format-YamlScalar -Value 'Agent: the sequel' | Should -Be '"Agent: the sequel"'
-    }
-
-    It 'Quotes an empty YAML scalar' {
-        Format-YamlScalar -Value '' | Should -Be '""'
-    }
-
     It 'Collapses newlines and escapes pipes in a table cell' {
         ConvertTo-TableCell -Value "one|two`nthree" | Should -Be 'one\|two three'
     }

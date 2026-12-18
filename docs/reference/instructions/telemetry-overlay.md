@@ -1,14 +1,4 @@
----
-title: Telemetry Overlay
-description: "Shared telemetry overlay applying OpenTelemetry-aligned vocabulary from the architecture skill across planner, ADR, PRD, DT, accessibility, code-review, and implementation artifacts"
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - instruction
-  - telemetry-overlay
----
+# Telemetry Overlay
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |

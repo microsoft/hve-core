@@ -1,14 +1,4 @@
----
-title: requirements
-description: "Author and govern outcome hypotheses, meeting transcript extractions, Business Requirements Documents (BRDs), Product Requirements Documents (PRDs), traceable proposal/RFI/RFP responses, and qualitative risk registers. Use for requirements engineering, business analysis, product discovery, proposal evidence, or project risk planning."
-sidebar_position: 21
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - requirements
----
+# requirements
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                          |

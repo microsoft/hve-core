@@ -1,10 +1,10 @@
 ---
-description: "Seven-phase PRD authoring and validation workflow."
+description: "PRD authoring and validation workflow."
 ---
 
 # PRD Authoring Workflow (`mode=prd`)
 
-Facilitate a collaborative, iterative Product Requirements Document (PRD) workflow across seven phases (`Assess`, `Discover`, `Create`, `Build`, `Integrate`, `Validate`, `Finalize`) with structured questioning, reference integration, upstream handoff ingestion, and quality gating.
+Facilitate a collaborative, iterative Product Requirements Document (PRD) workflow across gated phases (`Assess`, `Discover`, `Create`, `Build`, `Integrate`, `Validate`, `Finalize`) with structured questioning, reference integration, upstream handoff ingestion, and quality gating.
 
 ## Core Mission
 
@@ -123,7 +123,7 @@ Integrate exits only when provided references are incorporated or explicitly def
 ### Activities
 
 * Assess completeness and quality before approval.
-* Dispatch a fresh-context `general-purpose` subagent to run [quality-review.md](quality-review.md) against [prd-standard-findings-v1.md](prd-standard-findings-v1.md) and [prd-quality-report-v1.md](prd-quality-report-v1.md). Explicitly pass `model`, `reasoning_effort`, and `context_tier` selected from the live options in the calling model's family (never hardcode model names), and scope the subagent strictly read-only to [quality-review.md](quality-review.md), the two payload contract files, and the draft PRD path.
+* Dispatch a fresh-context `general-purpose` subagent to run [quality-review.md](quality-review.md) against [prd-standard-findings-v1.md](prd-standard-findings-v1.md) and [prd-quality-report-v1.md](prd-quality-report-v1.md). Explicitly pass `model`, `reasoning_effort`, and `context_tier` selected from the live options in the calling model's family (never hardcode model names), and scope the subagent strictly read-only to [quality-review.md](quality-review.md), the findings and report payload contract files, and the draft PRD path.
 * Review returned `PRD_STANDARD_FINDINGS_V1` and `PRD_QUALITY_REPORT_V1` payloads and resolve or disposition gaps.
 
 ### Hard Exit Gate

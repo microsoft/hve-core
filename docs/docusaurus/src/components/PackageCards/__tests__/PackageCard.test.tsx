@@ -13,14 +13,11 @@ const defaultProps = {
   name: 'hve-core',
   title: 'HVE Core',
   description: 'RPI workflow, planning, and implementation',
-  artifacts: 59,
   contents: [
-    { kind: 'agents' as const, label: 'Agents', count: 20, href: '/docs/reference/agents' },
-    { kind: 'prompts' as const, label: 'Prompts', count: 15, href: '/docs/reference/prompts' },
-    { kind: 'instructions' as const, label: 'Instructions', count: 14, href: '/docs/reference/instructions' },
-    { kind: 'skills' as const, label: 'Skills', count: 10, href: '/docs/reference/skills' },
+    { kind: 'agents' as const, label: 'Agents', href: '/docs/reference/agents' },
+    { kind: 'instructions' as const, label: 'Instructions', href: '/docs/reference/instructions' },
+    { kind: 'skills' as const, label: 'Skills', href: '/docs/reference/skills' },
   ],
-  maturity: 'Stable' as const,
   href: '/docs/getting-started/packages',
 };
 
@@ -51,23 +48,15 @@ describe('PackageCard', () => {
     );
   });
 
-  it('renders the artifact count', () => {
-    render(<PackageCard {...defaultProps} />);
-
-    expect(screen.getByText('59')).toBeInTheDocument();
-    expect(screen.getByText('artifacts')).toBeInTheDocument();
-  });
-
   it.each([
-    ['Stable', 'maturityStable', 'Production-ready, fully supported, and generally available (GA) for everyday use.'],
-    ['Preview', 'maturityPreview', 'Available for early adoption and testing, but may contain breaking changes.'],
-    ['Experimental', 'maturityExperimental', 'Early-stage proof of concept. Not recommended for production environments.'],
+    ['Preview', 'Preview', 'maturityPreview'],
+    ['Experimental', 'Opt-in experimental', 'maturityExperimental'],
   ] as const)(
-    'renders the %s maturity badge with its own class and glossary text',
-    (maturity, maturityClass, glossary) => {
+    'renders the %s maturity badge with its own class and tooltip',
+    (maturity, expectedLabel, maturityClass) => {
       render(<PackageCard {...defaultProps} maturity={maturity} />);
 
-      const badgeLink = screen.getByText(maturity);
+      const badgeLink = screen.getByText(expectedLabel);
       expect(badgeLink).toBeInTheDocument();
 
       const wrapper = badgeLink.parentElement;
@@ -75,8 +64,6 @@ describe('PackageCard', () => {
 
       const tooltip = screen.getByRole('tooltip');
       expect(tooltip).toBeInTheDocument();
-      expect(tooltip).toHaveTextContent(glossary);
-      expect(badgeLink).toHaveAccessibleDescription(glossary);
     },
   );
 
@@ -124,10 +111,6 @@ describe('PackageCard', () => {
     expect(screen.getByRole('link', { name: 'Agents' })).toHaveAttribute(
       'href',
       '/docs/reference/agents',
-    );
-    expect(screen.getByRole('link', { name: 'Prompts' })).toHaveAttribute(
-      'href',
-      '/docs/reference/prompts',
     );
     expect(screen.getByRole('link', { name: 'Instructions' })).toHaveAttribute(
       'href',
