@@ -258,8 +258,20 @@ def test_open_url_sends_loopback_requests_around_the_proxy(
     proxied.assert_not_called()
 
 
-def test_open_url_keeps_the_proxy_for_a_remote_host(mocker: MockerFixture) -> None:
-    request = urllib.request.Request("https://jira.example.com/rest/api/2/myself")
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://jira.example.com/rest/api/2/myself",
+        # A DNS name that only looks like a loopback address can resolve
+        # anywhere, so it keeps the proxy.
+        "http://127.example.com/rest/api/2/myself",
+        "http://127.0.0.1.example.com/rest/api/2/myself",
+    ],
+)
+def test_open_url_keeps_the_proxy_for_a_remote_host(
+    mocker: MockerFixture, url: str
+) -> None:
+    request = urllib.request.Request(url)
     loopback = mocker.patch("jira._LOOPBACK_OPENER.open")
     mocker.patch("jira._OPENER.open", return_value=object())
 

@@ -103,6 +103,41 @@ def test_validate_base_url_rejects_insecure_non_loopback_when_allow_env_set(
     assert "non-loopback" in str(exc_info.value).lower()
 
 
+@pytest.mark.parametrize(
+    ("hostname", "expected"),
+    [
+        ("localhost", True),
+        ("LOCALHOST", True),
+        ("127.0.0.1", True),
+        ("127.0.0.2", True),
+        ("::1", True),
+        ("[::1]", True),
+        ("127.example.com", False),
+        ("127.0.0.1.example.com", False),
+        ("localhost.example.com", False),
+        ("10.0.0.1", False),
+        ("::2", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_is_loopback_host_accepts_only_localhost_and_loopback_literals(
+    hostname: str | None, expected: bool
+) -> None:
+    assert jira._is_loopback_host(hostname) is expected
+
+
+def test_validate_base_url_rejects_insecure_loopback_lookalike_dns_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("JIRA_ALLOW_INSECURE", "1")
+
+    with pytest.raises(jira.ScriptError) as exc_info:
+        jira._validate_base_url("http://127.example.com")
+
+    assert "non-loopback" in str(exc_info.value).lower()
+
+
 def test_validate_base_url_rejects_unknown_scheme() -> None:
     with pytest.raises(jira.ScriptError):
         jira._validate_base_url("ftp://jira.example.com")

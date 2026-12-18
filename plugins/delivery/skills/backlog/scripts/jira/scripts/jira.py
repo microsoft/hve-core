@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import base64
 import io
+import ipaddress
 import json
 import logging
 import os
@@ -379,11 +380,23 @@ def _response_request_id(response: Any) -> str:
 
 
 def _is_loopback_host(hostname: str | None) -> bool:
-    """Return True for loopback hosts that may allow local development."""
+    """Return True only for ``localhost`` or a literal loopback IP address.
+
+    DNS names other than ``localhost`` are rejected, even when they begin with
+    ``127.`` (for example ``127.example.com``), because they can resolve to any
+    address. Bracketed IPv6 literals such as ``[::1]`` are accepted.
+    """
     if not hostname:
         return False
     hostname = hostname.lower()
-    return hostname in {"localhost", "127.0.0.1", "::1"} or hostname.startswith("127.")
+    if hostname.startswith("[") and hostname.endswith("]"):
+        hostname = hostname[1:-1]
+    if hostname == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(hostname).is_loopback
+    except ValueError:
+        return False
 
 
 def _canonicalize_base_url(base_url: str) -> str:
