@@ -39,7 +39,9 @@ Follow this sequence whenever you upgrade plugins from the `microsoft/hve-core` 
 
 ### Switching Branches or Tags
 
-Copilot CLI supports `owner/repo#ref` on `copilot plugin marketplace add` (`main` by default, `#release/stable`, `#release/prerelease`, or a published tag such as `#v4.0.0` or `#prerelease-v<version>`). Use `main` for the current flat plugin catalog. The Stable and Prerelease branches currently carry older plugin catalogs until promotion, and the current Prerelease branch still uses `hve-core-all` as the full bundle. A plugin installed from source carries no release attestation at any ref.
+Copilot CLI supports `owner/repo#ref` on `copilot plugin marketplace add` (`main` by default, `#release/stable`, `#release/prerelease`, or a published tag such as `#v4.0.0` or `#prerelease-v<version>`).Use `main` for the current flat plugin catalog. To pin, prefer a published release tag, which never moves; branch refs advance with each promotion.
+
+The Stable and Prerelease branches currently carry older plugin catalogs until promotion, and the current Prerelease branch still uses `hve-core-all` as the full bundle. A plugin installed from source carries no release attestation at any ref.
 
 Every source registers under the `hve-core` marketplace alias. Removing that alias with `--force` uninstalls every plugin installed from it. Do not run `--force` during routine updates on the same branch.
 

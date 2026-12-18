@@ -433,13 +433,15 @@ function Test-JsonEqualWithoutVersion {
             return $false
         }
 
+        # Main carries a <next-release>-dev version; release branches carry MAJOR.MINOR.PATCH.
+        $versionPattern = '^\d+\.\d+\.\d+(?:-dev)?\z'
         $baselineVersion = Get-OrdinalDictionaryMember -Dictionary $baseline -Name 'version'
         $candidateVersion = Get-OrdinalDictionaryMember -Dictionary $candidate -Name 'version'
         if (-not $baselineVersion.Found -or -not $candidateVersion.Found -or
             $baselineVersion.Value -isnot [string] -or
             $candidateVersion.Value -isnot [string] -or
-            $baselineVersion.Value -cnotmatch '^\d+\.\d+\.\d+\z' -or
-            $candidateVersion.Value -cnotmatch '^\d+\.\d+\.\d+\z') {
+            $baselineVersion.Value -cnotmatch $versionPattern -or
+            $candidateVersion.Value -cnotmatch $versionPattern) {
             return $false
         }
 

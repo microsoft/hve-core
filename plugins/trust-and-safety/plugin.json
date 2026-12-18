@@ -1,7 +1,7 @@
 {
   "name": "hve-trust-and-safety",
   "description": "Plan and assess application security, software supply chain security (SSSC/VEX), privacy, Responsible AI, and accessibility using read-only guard-isolated subagents.",
-  "version": "3.2.2",
+  "version": "4.1.0-dev",
   "author": {
     "name": "Microsoft",
     "url": "https://www.microsoft.com"

@@ -2,7 +2,7 @@
   "name": "hve-core",
   "metadata": {
     "description": "HVE Core",
-    "version": "3.2.2"
+    "version": "4.1.0-dev"
   },
   "owner": {
     "name": "Microsoft"
@@ -12,7 +12,7 @@
       "name": "hve-core",
       "source": ".",
       "description": "Core HVE Core workflows, guard-isolated subagents, skills, rules, and canvases (excludes opt-in hve-experimentation, which can be installed alongside it). Do not combine with core focused plugins.",
-      "version": "3.2.2",
+      "version": "4.1.0-dev",
       "author": {
         "name": "Microsoft",
         "url": "https://www.microsoft.com"
@@ -33,7 +33,7 @@
       "name": "hve-base",
       "source": "./plugins/base",
       "description": "Research, plan, implement, and review with RPI; build Copilot customizations with HVE Builder; set up HVE Core with HVE Setup; review code with the RPI Workflow, Session Log, and Code Review canvases.",
-      "version": "3.2.2",
+      "version": "4.1.0-dev",
       "author": {
         "name": "Microsoft",
         "url": "https://www.microsoft.com"
@@ -55,7 +55,7 @@
       "name": "hve-delivery",
       "source": "./plugins/delivery",
       "description": "Manage Git workflows, pull and merge requests, multi-platform backlogs (Azure DevOps, GitHub, Jira), documentation, and incident investigation and RCA.",
-      "version": "3.2.2",
+      "version": "4.1.0-dev",
       "author": {
         "name": "Microsoft",
         "url": "https://www.microsoft.com"
@@ -77,7 +77,7 @@
       "name": "hve-planning",
       "source": "./plugins/planning",
       "description": "Author requirements (BRD/PRD/hypothesis/proposals/risk), architecture (ADRs, WAF reviews, C4, diagrams, SLOs, ISA-95, telemetry), Design Thinking, UX, data engineering, data science, AI evaluation, engagement reporting, and presentation media.",
-      "version": "3.2.2",
+      "version": "4.1.0-dev",
       "author": {
         "name": "Microsoft",
         "url": "https://www.microsoft.com"
@@ -103,7 +103,7 @@
       "name": "hve-trust-and-safety",
       "source": "./plugins/trust-and-safety",
       "description": "Plan and assess application security, software supply chain security (SSSC/VEX), privacy, Responsible AI, and accessibility using read-only guard-isolated subagents.",
-      "version": "3.2.2",
+      "version": "4.1.0-dev",
       "author": {
         "name": "Microsoft",
         "url": "https://www.microsoft.com"
@@ -128,7 +128,7 @@
       "name": "hve-experimentation",
       "source": "./plugins/experimentation",
       "description": "Opt-in experimental skills including Caveman prose mode, Copilot OpenTelemetry metrics, synthetic Design Thinking demo setup, and Mural board integration. Excluded from the default hve-core bundle.",
-      "version": "3.2.2",
+      "version": "4.1.0-dev",
       "author": {
         "name": "Microsoft",
         "url": "https://www.microsoft.com"

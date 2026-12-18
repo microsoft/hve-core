@@ -31,7 +31,9 @@ Combine focused plugins to match your team's scope without installing All:
 
 ## Channels and Release Evidence
 
-In Copilot CLI, `copilot plugin marketplace add` accepts `microsoft/hve-core` (default `main`) as well as `owner/repo#ref` selectors such as `#release/stable`, `#release/prerelease`, or a published tag such as `#v4.0.0`. Use `main` for the current flat plugin catalog.
+In Copilot CLI, `copilot plugin marketplace add` accepts `microsoft/hve-core` (default `main`) as well as `owner/repo#ref` selectors such as `#release/stable`, `#release/prerelease`, or a published tag such as `#v4.0.0`. Use `main` for the current flat plugin catalog, or pin a published release tag for a fixed, reviewed plugin set.
+
+On `main`, plugins report a development version such as `4.1.0-dev`; `copilot plugin update` still installs new `main` content, because updates follow commits rather than the version number.
 
 The Stable and Prerelease branches currently carry older plugin catalogs until promotion (for example, the current Prerelease branch uses `hve-core-all` as the full bundle). Before you remove an existing marketplace or pick plugins from a release branch or tag, check `.github/plugin/marketplace.json` on the destination ref and run `copilot plugin marketplace browse hve-core`. A plugin installed from source has no release attestation at any ref.
 
