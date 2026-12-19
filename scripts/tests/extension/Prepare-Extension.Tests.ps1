@@ -376,15 +376,18 @@ Describe 'Prepare-Extension failure and dry-run behavior' -Tag 'Unit' {
             Should -BeExactly $script:OriginalPackage
     }
 
-    It 'Fails when the package template declares an invalid version' {
+    It 'Fails when the package template declares an invalid version: <Version>' -ForEach @(
+        @{ Version = '9.9' }
+        @{ Version = '4.1.0-DEV' }
+    ) {
         $templatePath = Join-Path $script:FailureFixture.RepoRoot 'extension/templates/package.template.json'
         $template = Get-Content -LiteralPath $templatePath -Raw -Encoding utf8 | ConvertFrom-Json
-        $template.version = '9.9'
+        $template.version = $Version
         Set-FixtureFile -Path $templatePath -Value (($template | ConvertTo-Json -Depth 8) + "`n")
 
         $result = Invoke-PrepareExtension -ExtensionDirectory $script:FailureFixture.ExtensionDirectory -RepoRoot $script:FailureFixture.RepoRoot
         $result.Success | Should -BeFalse
-        $result.ErrorMessage | Should -BeExactly 'Invalid version format in package template: 9.9'
+        $result.ErrorMessage | Should -BeExactly "Invalid version format in package template: $Version"
     }
 
     It 'Fails when a required template is missing' {
