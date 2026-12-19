@@ -45,21 +45,21 @@ Critical information about potential data loss or security issues.
 
 ## Internal Links
 
-Link between documentation pages using relative paths without the `.md` extension:
+Link between documentation pages using relative file paths that include the `.md` extension. Docusaurus resolves these paths to site routes at build time, and the same links work when the page is viewed on GitHub. Link to a directory's landing page through its `README.md`.
 
 ```markdown
 <!-- Correct -->
-See [How It Works](getting-started/how-it-works) for architecture details.
-
-<!-- Incorrect — .md extension causes build warnings -->
 See [How It Works](getting-started/how-it-works.md) for architecture details.
+
+<!-- Incorrect: resolves on the docs site but returns 404 on GitHub -->
+See [How It Works](getting-started/how-it-works) for architecture details.
 ```
 
 Cross-category links use relative paths from the current file location:
 
 ```markdown
 <!-- From ship-it/overview.md to getting-started/how-it-works.md -->
-[How It Works](../getting-started/how-it-works)
+[How It Works](../getting-started/how-it-works.md)
 ```
 
 ## Mermaid Diagrams
