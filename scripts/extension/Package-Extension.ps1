@@ -96,7 +96,14 @@ function Get-ResolvedPackageVersion {
         return @{ IsValid = $false; BaseVersion = ''; PackageVersion = ''; ErrorMessage = "Invalid version format: '$baseVersion'" }
     }
     $baseVersion = $Matches[1]
-    $packageVersion = if ($DevPatchNumber) { "$baseVersion-dev.$DevPatchNumber" } else { $baseVersion }
+    $packageVersion = if ($DevPatchNumber) {
+        "$baseVersion-dev.$DevPatchNumber"
+    }
+    elseif (-not $SpecifiedVersion -and $ManifestVersion -cmatch '^\d+\.\d+\.\d+-dev\z') {
+        # Main's development version packages unchanged so it can't be mistaken for a release.
+        $ManifestVersion
+    }
+    else { $baseVersion }
     return @{ IsValid = $true; BaseVersion = $baseVersion; PackageVersion = $packageVersion; ErrorMessage = '' }
 }
 

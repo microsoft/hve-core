@@ -557,7 +557,7 @@ function Invoke-PrepareExtension {
         }
 
         $packageJson = Get-Content -LiteralPath $templatePath -Raw -Encoding utf8 | ConvertFrom-Json
-        if ([string]$packageJson.version -notmatch '^\d+\.\d+\.\d+(?:-dev)?$') {
+        if ([string]$packageJson.version -cnotmatch '^\d+\.\d+\.\d+(?:-dev)?\z') {
             return New-PrepareResult -Success $false -ErrorMessage "Invalid version format in package template: $($packageJson.version)"
         }
         $description = Get-ExtensionDescription -Items $items -RepoRoot $RepoRoot

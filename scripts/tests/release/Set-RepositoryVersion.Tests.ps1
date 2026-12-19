@@ -233,10 +233,24 @@ Describe 'Set-RepositoryVersion' -Tag 'Unit' {
         It 'Rejects a prerelease suffix other than -dev: <Version>' -ForEach @(
             @{ Version = '4.1.0-beta' }
             @{ Version = '4.1.0-dev.3' }
+            @{ Version = '4.1.0-DEV' }
         ) {
             $root = New-VersionFixture -Root (Join-Path $TestDrive "invalid-$Version")
 
             { Set-RepositoryVersion -RepoRoot $root -Version $Version } | Should -Throw
+        }
+
+        It 'Rewrites a version that differs only in case' {
+            $root = New-VersionFixture -Root (Join-Path $TestDrive 'case-only')
+            $packagePath = Join-Path $root 'package.json'
+            Set-RepositoryVersion -RepoRoot $root -Version '4.1.0-dev' | Out-Null
+            (Get-Content -LiteralPath $packagePath -Raw).Replace('4.1.0-dev', '4.1.0-DEV') |
+                Set-Content -LiteralPath $packagePath -NoNewline
+
+            $result = Set-RepositoryVersion -RepoRoot $root -Version '4.1.0-dev'
+
+            @($result | Where-Object { $_.Path -eq 'package.json' }).Changed | Should -BeTrue
+            (Get-Content -LiteralPath $packagePath -Raw | ConvertFrom-Json).version | Should -BeExactly '4.1.0-dev'
         }
 
         It 'Writes a main -dev version to every tracked file' {
@@ -244,8 +258,13 @@ Describe 'Set-RepositoryVersion' -Tag 'Unit' {
 
             Set-RepositoryVersion -RepoRoot $root -Version '4.1.0-dev' | Out-Null
 
-            (Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version |
-                Should -BeExactly '4.1.0-dev'
+            foreach ($path in 'package.json', 'extension/templates/package.template.json', 'plugin.json', 'fixture/nested/plugin.json') {
+                (Get-Content -LiteralPath (Join-Path $root $path) -Raw | ConvertFrom-Json).version |
+                    Should -BeExactly '4.1.0-dev' -Because $path
+            }
+            $lock = Get-Content -LiteralPath (Join-Path $root 'package-lock.json') -Raw | ConvertFrom-Json -AsHashtable
+            $lock['version'] | Should -BeExactly '4.1.0-dev'
+            $lock['packages']['']['version'] | Should -BeExactly '4.1.0-dev'
             $catalog = Get-Content -LiteralPath (Join-Path $root '.github/plugin/marketplace.json') -Raw | ConvertFrom-Json
             $catalog.metadata.version | Should -BeExactly '4.1.0-dev'
             $catalog.plugins.version | Should -Be @('4.1.0-dev', '4.1.0-dev')

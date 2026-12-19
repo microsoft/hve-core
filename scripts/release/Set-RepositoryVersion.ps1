@@ -38,7 +38,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidatePattern('^\d+\.\d+\.\d+(?:-dev)?\z')]
+    [ValidateScript({ $_ -cmatch '^\d+\.\d+\.\d+(?:-dev)?\z' })]
     [string]$Version,
 
     [Parameter(Mandatory = $false)]
@@ -263,7 +263,7 @@ function Set-RepositoryVersion {
         [string]$RepoRoot,
 
         [Parameter(Mandatory = $true)]
-        [ValidatePattern('^\d+\.\d+\.\d+(?:-dev)?\z')]
+        [ValidateScript({ $_ -cmatch '^\d+\.\d+\.\d+(?:-dev)?\z' })]
         [string]$Version
     )
 
@@ -303,7 +303,7 @@ function Set-RepositoryVersion {
             Path     = $Target.Path
             FullPath = $Path
             Content  = $Updated
-            Changed  = $Updated -ne $Original
+            Changed  = $Updated -cne $Original
         }
     }
 
