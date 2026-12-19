@@ -1,6 +1,6 @@
 {
   "name": "hve-core",
-  "version": "3.2.2",
+  "version": "4.1.0-dev",
   "description": "HVE Core",
   "private": true,
   "scripts": {

@@ -89,6 +89,16 @@ Describe 'Test-ExtensionManifestValid' -Tag 'Unit' {
 }
 
 Describe 'Get-ResolvedPackageVersion' -Tag 'Unit' {
+    It 'Keeps main''s exact -dev version only when nothing overrides it: <Name>' -ForEach @(
+        @{ Name = 'no override'; Manifest = '4.1.0-dev'; Specified = ''; Patch = ''; Expected = '4.1.0-dev' }
+        @{ Name = 'dev patch'; Manifest = '4.1.0-dev'; Specified = ''; Patch = '7'; Expected = '4.1.0-dev.7' }
+        @{ Name = 'explicit version'; Manifest = '4.1.0-dev'; Specified = '4.1.0'; Patch = ''; Expected = '4.1.0' }
+        @{ Name = 'other suffix'; Manifest = '4.1.0-DEV'; Specified = ''; Patch = ''; Expected = '4.1.0' }
+    ) {
+        $result = Get-ResolvedPackageVersion -ManifestVersion $Manifest -SpecifiedVersion $Specified -DevPatchNumber $Patch
+        $result.IsValid | Should -BeTrue
+        $result.PackageVersion | Should -BeExactly $Expected
+    }
     It 'Uses the manifest version when no override is supplied' {
         $result = Get-ResolvedPackageVersion -ManifestVersion '1.2.3'
         $result.IsValid | Should -BeTrue

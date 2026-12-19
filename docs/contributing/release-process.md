@@ -15,11 +15,22 @@ creates `prerelease-v<version>` for PreRelease or `v<version>` for Stable.
 Copilot CLI plugin registration `microsoft/hve-core` tracks `main`, while
 Copilot CLI (`1.0.124-3` and later) can also register
 `microsoft/hve-core#<ref>` (`#release/stable`, `#release/prerelease`, or a
-published tag such as `#v4.0.0`). `main` does not receive release metadata or
-changelog updates when a channel is published, and an explicit marketplace
-refresh and plugin update are required to pick up new `main` content. Check
-`.github/plugin/marketplace.json` on a release branch or tag before switching,
-because older release refs predate the flat plugin layout until promoted.
+published tag such as `#v4.0.0`). Pin to a published release tag for a fixed,
+reviewed plugin set; branch refs move. Copilot CLI installs content changes by
+commit (verified with CLI `1.0.128`), so `copilot plugin marketplace update`
+and `copilot plugin update` pick up new `main` content without a version
+change. Check `.github/plugin/marketplace.json` on a release branch or tag
+before switching, because older release refs predate the flat plugin layout
+until promoted.
+
+`main` carries the development line after the last Stable release,
+`X.<Y+1>.0-dev` (for example `4.1.0-dev` after Stable `4.0.0`), in every file
+`Set-RepositoryVersion.ps1` writes, and receives no changelog updates. It does
+not track later PreRelease versions, and content pull requests never change
+it. After each Stable `vX.Y.0` publishes, one pull request on `main` runs
+`pwsh -File scripts/release/Set-RepositoryVersion.ps1 -Version X.<Y+1>.0-dev`;
+the script verifies every file it writes. Promotion normalizes the `-dev`
+version to the exact channel version.
 
 A dependency snapshot from `main` cannot establish provenance for an installed
 plugin, and a plugin installed from `main`, a release branch, or a tag carries

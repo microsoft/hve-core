@@ -653,6 +653,25 @@ Describe 'Test-JsonEqualWithoutVersion' -Tag 'Unit' {
             -CandidateContent $candidate | Should -BeTrue
     }
 
+    It 'Accepts a main -dev version against a release version in either direction' -ForEach @(
+        @{ Baseline = '{"version":"4.1.0-dev","name":"fixture"}'; Candidate = '{"version":"4.1.0","name":"fixture"}' }
+        @{ Baseline = '{"version":"4.0.0","name":"fixture"}'; Candidate = '{"version":"4.1.0-dev","name":"fixture"}' }
+    ) {
+        Test-JsonEqualWithoutVersion `
+            -BaselineContent $Baseline `
+            -CandidateContent $Candidate | Should -BeTrue
+    }
+
+    It 'Rejects prerelease suffixes other than -dev' -ForEach @(
+        @{ Candidate = '{"version":"4.1.0-dev.3","name":"fixture"}' }
+        @{ Candidate = '{"version":"4.1.0-beta","name":"fixture"}' }
+        @{ Candidate = '{"version":"4.1.0-DEV","name":"fixture"}' }
+    ) {
+        Test-JsonEqualWithoutVersion `
+            -BaselineContent '{"version":"4.0.0","name":"fixture"}' `
+            -CandidateContent $Candidate | Should -BeFalse
+    }
+
     It 'Rejects malformed, non-object, missing, and invalid versions' -ForEach @(
         @{ Baseline = '{'; Candidate = '{}' }
         @{ Baseline = '[]'; Candidate = '[]' }

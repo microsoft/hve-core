@@ -1,7 +1,7 @@
 {
   "name": "hve-core",
   "description": "Core HVE Core workflows, guard-isolated subagents, skills, rules, and canvases (excludes opt-in hve-experimentation, which can be installed alongside it). Do not combine with core focused plugins.",
-  "version": "3.2.2",
+  "version": "4.1.0-dev",
   "author": {
     "name": "Microsoft",
     "url": "https://www.microsoft.com"

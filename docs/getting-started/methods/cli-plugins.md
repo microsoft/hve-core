@@ -85,7 +85,7 @@ To offer the plugin to everyone who opens a repository, commit the defaults desc
 
 ## Update an Installed Plugin
 
-For routine updates on your current branch registration, keep the existing `hve-core` marketplace registration and refresh it before updating each installed plugin.
+For routine updates on your current branch registration, keep the existing `hve-core` marketplace registration and refresh it before updating each installed plugin. On `main`, plugins report the development version that follows the last Stable release, such as `4.1.0-dev`, which changes only once per Stable release. Copilot CLI tracks commits rather than the version number, so `copilot plugin update` still installs newer `main` content.
 
 In VS Code, select **Check for and Apply Updates** on the **Plugins** page of the Agent Customizations editor, or run **Chat: Update Plugins**.
 

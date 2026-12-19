@@ -21,7 +21,8 @@
     ref transform, records no release candidate, and generates nothing.
 
 .PARAMETER Version
-    The version string to write, for example '3.3.0'.
+    The version string to write: MAJOR.MINOR.PATCH, or MAJOR.MINOR.PATCH-dev for
+    main's development version. Release workflows pass numeric versions only.
 
 .PARAMETER RepoRoot
     Root directory of the repository. Defaults to the git working tree root.
@@ -37,7 +38,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidatePattern('^\d+\.\d+\.\d+\z')]
+    [ValidateScript({ $_ -cmatch '^\d+\.\d+\.\d+(?:-dev)?\z' })]
     [string]$Version,
 
     [Parameter(Mandatory = $false)]
@@ -262,7 +263,7 @@ function Set-RepositoryVersion {
         [string]$RepoRoot,
 
         [Parameter(Mandatory = $true)]
-        [ValidatePattern('^\d+\.\d+\.\d+\z')]
+        [ValidateScript({ $_ -cmatch '^\d+\.\d+\.\d+(?:-dev)?\z' })]
         [string]$Version
     )
 
@@ -302,7 +303,7 @@ function Set-RepositoryVersion {
             Path     = $Target.Path
             FullPath = $Path
             Content  = $Updated
-            Changed  = $Updated -ne $Original
+            Changed  = $Updated -cne $Original
         }
     }
 
