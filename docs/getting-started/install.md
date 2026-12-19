@@ -21,13 +21,13 @@ VS Code displays a session's harness at the start of its chat title. To switch, 
 | [VS Code extension](#use-the-vs-code-extension)        | Published Stable and PreRelease VSIX channels with release attestations                                    | You manage editor tools through the Visual Studio Marketplace or require release attestations |
 | [A clone](#work-from-a-clone)                          | A pinned or editable checkout loaded as a live directory marketplace, plugin from source, or settings path | You pin a commit, develop local edits, or work in specialized container setups                |
 
-Start with the plugin unless you specifically require Marketplace VSIX attestations, repository-owned copies, or a pinned clone. [Compare Setup Methods](methods/#compare-setup-methods) puts every option side by side.
+Start with the plugin unless you specifically require Marketplace VSIX attestations, repository-owned copies, or a pinned clone. [Compare Setup Methods](methods/README.md#compare-setup-methods) puts every option side by side.
 
 ## Install the Plugin
 
-The `hve-core` plugin carries all core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), including the [RPI Workflow canvas](../rpi/rpi-workflow-canvas), Code Review canvas (`hve-core-code-review`), and Session Log canvas (`hve-core-session-log`).
+The `hve-core` plugin carries all core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), including the [RPI Workflow canvas](../rpi/rpi-workflow-canvas.md), Code Review canvas (`hve-core-code-review`), and Session Log canvas (`hve-core-session-log`).
 
-Choose [focused plugins](../plugins/hve-core#choose-a-plugin) instead if you want a smaller installation. Do not combine All (`hve-core`) with the core focused plugins. Opt-in `hve-experimentation` is excluded from All and the VSIX and can coexist with either setup.
+Choose [focused plugins](../plugins/hve-core.md#choose-a-plugin) instead if you want a smaller installation. Do not combine All (`hve-core`) with the core focused plugins. Opt-in `hve-experimentation` is excluded from All and the VSIX and can coexist with either setup.
 
 ### Copilot CLI
 
@@ -54,7 +54,7 @@ copilot plugin install hve-core@hve-core
 copilot plugin list
 ```
 
-VS Code also discovers plugins installed through Copilot CLI. See [Copilot Plugin](methods/cli-plugins) for all ref selectors, source switching, and limitations.
+VS Code also discovers plugins installed through Copilot CLI. See [Copilot Plugin](methods/cli-plugins.md) for all ref selectors, source switching, and limitations.
 
 ### GitHub Copilot App
 
@@ -87,7 +87,7 @@ copilot plugin marketplace update hve-core
 copilot plugin update <installed-plugin>@hve-core
 ```
 
-For example, use `hve-core@hve-core` for All on `main`, Stable, or `v4.0.0`, or `hve-core-all@hve-core` if that is the full bundle installed from the current Prerelease branch. For branch sources, this pulls newer changes on the registered branch. For tag refs, the registration stays at that tag. To switch an existing registration to another branch or tag, follow [Replace an Earlier Registration](methods/cli-plugins#replace-an-earlier-registration).
+For example, use `hve-core@hve-core` for All on `main`, Stable, or `v4.0.0`, or `hve-core-all@hve-core` if that is the full bundle installed from the current Prerelease branch. For branch sources, this pulls newer changes on the registered branch. For tag refs, the registration stays at that tag. To switch an existing registration to another branch or tag, follow [Replace an Earlier Registration](methods/cli-plugins.md#replace-an-earlier-registration).
 
 ## Offer the Plugin to Your Team
 
@@ -111,7 +111,7 @@ Commit `.github/copilot/settings.json` to a repository to offer HVE Core to ever
 
 The Copilot harness treats this file as repository plugin defaults. Each person can turn the plugin off on the **Plugins** page, and enterprise-managed settings take precedence. The key under `extraKnownMarketplaces` must be `hve-core` because that matches the marketplace name.
 
-Teams that need a narrower set can enable [focused plugins](../plugins/hve-core#choose-a-plugin) such as `"hve-base@hve-core": true` and `"hve-delivery@hve-core": true` instead of `"hve-core@hve-core": true`. Do not combine All (`hve-core`) with core focused plugins. Opt-in `"hve-experimentation@hve-core": true` can coexist with either setup.
+Teams that need a narrower set can enable [focused plugins](../plugins/hve-core.md#choose-a-plugin) such as `"hve-base@hve-core": true` and `"hve-delivery@hve-core": true` instead of `"hve-core@hve-core": true`. Do not combine All (`hve-core`) with core focused plugins. Opt-in `"hve-experimentation@hve-core": true` can coexist with either setup.
 
 ## Copy HVE Core Into Your Repository
 
@@ -130,10 +130,10 @@ Copied components land under `.github/agents`, `.github/instructions`, and `.git
 
 Install [HVE Core from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core) (`ise-hve-essentials.hve-core`) for Stable, or choose **Switch to Pre-Release Version** on the extension page for PreRelease builds. Both channels use the same extension ID and package whatever root `plugin.json` declares at their tagged commit.
 
-Published VSIX releases carry SLSA provenance and SPDX SBOM attestations (and Stable also publishes OpenVEX evidence). See [SBOM and Provenance Verification](../security/sbom-verification). The extension omits canvases, and its instructions may not reach Copilot sessions.
+Published VSIX releases carry SLSA provenance and SPDX SBOM attestations (and Stable also publishes OpenVEX evidence). See [SBOM and Provenance Verification](../security/sbom-verification.md). The extension omits canvases, and its instructions may not reach Copilot sessions.
 
 > [!NOTE]
-> The currently published `v4.0.0` Stable VSIX was built before the `plugins/` consolidation on `main`. It still includes experimental skills such as `caveman`, `mural`, and `copilot-otel-metrics`, pre-consolidation skill names, and `/hve-core-installer` instead of `/hve-setup`. Future VSIX builds promoted from `main` omit opt-in `hve-experimentation` skills and ship `/hve-setup` with the consolidated skill set. See [VS Code Extension](methods/extension) for install and update steps.
+> The currently published `v4.0.0` Stable VSIX was built before the `plugins/` consolidation on `main`. It still includes experimental skills such as `caveman`, `mural`, and `copilot-otel-metrics`, pre-consolidation skill names, and `/hve-core-installer` instead of `/hve-setup`. Future VSIX builds promoted from `main` omit opt-in `hve-experimentation` skills and ship `/hve-setup` with the consolidated skill set. See [VS Code Extension](methods/extension.md) for install and update steps.
 
 ## Work From a Clone
 
@@ -141,7 +141,7 @@ Use a clone to pin a revision or work on HVE Core locally.
 
 ### Live Directory Marketplace (Recommended for Clones)
 
-Register the clone as a directory-source marketplace so VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI load All (`hve-core`) or individual focused plugins live from disk without copying files. Run `copilot plugin marketplace add /path/to/hve-core` when no published `hve-core` marketplace is registered, or use a collision-free `hve-core-local` alias via `/setup-local-dev` or `npm run plugin:local:*` inside an `hve-core` checkout. See [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace).
+Register the clone as a directory-source marketplace so VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI load All (`hve-core`) or individual focused plugins live from disk without copying files. Run `copilot plugin marketplace add /path/to/hve-core` when no published `hve-core` marketplace is registered, or use a collision-free `hve-core-local` alias via `/setup-local-dev` or `npm run plugin:local:*` inside an `hve-core` checkout. See [Live Directory Marketplace](methods/cli-plugins.md#live-directory-marketplace).
 
 ### Plugin From Source
 
@@ -160,16 +160,16 @@ For a copy inside your project's checkout, such as a submodule or a git-ignored 
 
 Each path must be a literal folder inside a trusted checkout. Absolute paths, `~`, environment variables, globs, and paths that leave the checkout are rejected. Listing or mounting a folder does not confirm automatic application of path-specific instructions. Use a live directory marketplace or the root plugin to select the complete distributed inventory rather than listing every topic manually.
 
-| Where the copy lives                      | How Copilot loads it                                                   | Guide                                      |
-|-------------------------------------------|------------------------------------------------------------------------|--------------------------------------------|
-| A folder next to your project             | Live directory marketplace or plugin from source                       | [Peer Directory Clone](methods/peer-clone) |
-| A submodule in your project               | Repository settings, live directory marketplace, or plugin from source | [Git Submodule](methods/submodule)         |
-| A git-ignored folder in your project      | Live directory marketplace, plugin from source, or repository settings | [Git-Ignored Folder](methods/git-ignored)  |
-| A host folder mounted into a container    | Repository settings, when mounted inside the workspace                 | [Mounted Directory](methods/mounted)       |
-| GitHub Codespaces                         | Repository default, or a clone inside the repository                   | [GitHub Codespaces](methods/codespaces)    |
-| A second folder in a multi-root workspace | Live directory marketplace or plugin from source                       | [Multi-Root Workspace](methods/multi-root) |
+| Where the copy lives                      | How Copilot loads it                                                   | Guide                                         |
+|-------------------------------------------|------------------------------------------------------------------------|-----------------------------------------------|
+| A folder next to your project             | Live directory marketplace or plugin from source                       | [Peer Directory Clone](methods/peer-clone.md) |
+| A submodule in your project               | Repository settings, live directory marketplace, or plugin from source | [Git Submodule](methods/submodule.md)         |
+| A git-ignored folder in your project      | Live directory marketplace, plugin from source, or repository settings | [Git-Ignored Folder](methods/git-ignored.md)  |
+| A host folder mounted into a container    | Repository settings, when mounted inside the workspace                 | [Mounted Directory](methods/mounted.md)       |
+| GitHub Codespaces                         | Repository default, or a clone inside the repository                   | [GitHub Codespaces](methods/codespaces.md)    |
+| A second folder in a multi-root workspace | Live directory marketplace or plugin from source                       | [Multi-Root Workspace](methods/multi-root.md) |
 
-[Compare Setup Methods](methods/#compare-setup-methods) puts every route side by side.
+[Compare Setup Methods](methods/README.md#compare-setup-methods) puts every route side by side.
 
 ## Use One Route at a Time
 
@@ -209,7 +209,7 @@ If you installed an older catalog such as `hve-core-all` on current `release/pre
 
 After installing, updating, or editing HVE Core files in VS Code, run **Developer: Reload Window**. VS Code caches path-specific instructions for the life of the window, so new chat sessions see instruction updates only after a reload.
 
-If something is missing, see [Troubleshooting](troubleshooting).
+If something is missing, see [Troubleshooting](troubleshooting.md).
 
 ## Developer Setup
 
@@ -233,11 +233,11 @@ Inside this checkout, `.vscode/settings.json` already discovers workspace agents
 
 To test local focused plugins live across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without copying files or modifying manifests, run `/setup-local-dev` or `npm run plugin:local:install -- <plugin>`.
 
-Pass `--suppress-in-repo` with `--scope user` to avoid duplicates alongside `.vscode/settings.json`, or use `--scope repo --target <other-repo>` to isolate testing to another repository. See [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace) for all options, `--plugin-dir` one-off CLI checks, and host caveats.
+Pass `--suppress-in-repo` with `--scope user` to avoid duplicates alongside `.vscode/settings.json`, or use `--scope repo --target <other-repo>` to isolate testing to another repository. See [Live Directory Marketplace](methods/cli-plugins.md#live-directory-marketplace) for all options, `--plugin-dir` one-off CLI checks, and host caveats.
 
 ## Distribution Identity and Channels
 
-The marketplace offers All (`hve-core`), the core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and opt-in `hve-experimentation`. The single `ise-hve-essentials.hve-core` extension draws its supported components from All. See [HVE Core Identity and Channels](packages) for branch refs, VSIX release channels, and release evidence.
+The marketplace offers All (`hve-core`), the core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and opt-in `hve-experimentation`. The single `ise-hve-essentials.hve-core` extension draws its supported components from All. See [HVE Core Identity and Channels](packages.md) for branch refs, VSIX release channels, and release evidence.
 
 ## Post-Installation: Update Your .gitignore
 
@@ -254,13 +254,13 @@ The folder holds working files such as plans, research notes, change logs, revie
 
 ## MCP Server Configuration (Optional)
 
-Some HVE Core skills can use Model Context Protocol (MCP) servers for services such as Azure DevOps, Microsoft Learn, Context7, Figma, or WorkIQ. Skills operate without them. Copilot reads servers from `.mcp.json` at the workspace root. See [MCP Server Configuration](mcp-configuration) for templates, requirements, and troubleshooting.
+Some HVE Core skills can use Model Context Protocol (MCP) servers for services such as Azure DevOps, Microsoft Learn, Context7, Figma, or WorkIQ. Skills operate without them. Copilot reads servers from `.mcp.json` at the workspace root. See [MCP Server Configuration](mcp-configuration.md) for templates, requirements, and troubleshooting.
 
 ## Next Steps
 
-* Confirm your client responds in [First Interaction](./#first-interaction)
-* Walk through a planning decision in [Your First Full Workflow](first-workflow)
-* Review the methodology in [RPI Workflow](../rpi/)
+* Confirm your client responds in [First Interaction](README.md#first-interaction)
+* Walk through a planning decision in [Your First Full Workflow](first-workflow.md)
+* Review the methodology in [RPI Workflow](../rpi/README.md)
 
 ---
 
