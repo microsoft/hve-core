@@ -4,14 +4,14 @@ Each phase of `/responsible-ai mode=planning` defines clear inputs, outputs, exe
 
 ## Phase Summary
 
-| Phase | Name                        | NIST AI RMF      | Key output (all in `rai-plan.md`)                                                 | State fields updated                                        |
-|-------|-----------------------------|------------------|-----------------------------------------------------------------------------------|-------------------------------------------------------------|
-| 1     | AI System Scoping           | Govern + Map     | `## System Definition` and `## Stakeholder Impact` sections                       | `currentPhase`, `entryMode`, `securityPlanRef`, `preflight` |
-| 2     | Risk Classification         | Govern           | `### Risk Classification Screening` subsection under `## System Definition`       | `riskClassification`                                        |
-| 3     | RAI Standards Mapping       | Govern + Measure | `## Standards Mapping` section                                                    | `standardsMapped`                                           |
-| 4     | RAI Security Model Analysis | Measure          | `## Threat Addendum` section                                                      | `securityModelAnalysisStarted`, `raiThreatCount`            |
-| 5     | RAI Impact Assessment       | Manage           | `## Control Surface Catalog`, `## Evidence Register`, and `## Tradeoffs` sections | `impactAssessmentGenerated`, `evidenceRegisterComplete`     |
-| 6     | Review and Handoff          | Manage           | `## Review Summary` section and backlog handoffs                                  | `handoffGenerated`                                          |
+| Phase | Name                        | NIST AI RMF      | Key output (all in `rai-plan.md`)                                                 | State fields updated                                          |
+|-------|-----------------------------|------------------|-----------------------------------------------------------------------------------|---------------------------------------------------------------|
+| 1     | AI System Scoping           | Govern + Map     | `## System Definition` and `## Stakeholder Impact` sections                       | `currentPhase`, `entryMode`, `securityPlanRef`, `preflight`   |
+| 2     | Risk Classification         | Govern           | `### Risk Classification Screening` subsection under `## System Definition`       | `riskClassification`                                          |
+| 3     | RAI Standards Mapping       | Govern + Measure | `## Standards Mapping` section                                                    | `standardsMapped`, `principleTracker`                         |
+| 4     | RAI Security Model Analysis | Measure          | `## Threat Addendum` section                                                      | `securityModelAnalysisStarted`, `raiThreatCount`              |
+| 5     | RAI Impact Assessment       | Manage           | `## Control Surface Catalog`, `## Evidence Register`, and `## Tradeoffs` sections | `impactAssessmentGenerated`, `evidenceRegisterComplete`       |
+| 6     | Review and Handoff          | Manage           | `## Review Summary` section and backlog handoffs                                  | `handoffGenerated`, `signingRequested`, `signingManifestPath` |
 
 ## Phase 1: AI System Scoping
 
@@ -37,7 +37,7 @@ After resolving project slug and output preferences, the workflow runs Phase 1 p
 3. Discover project materials and evidence, inspecting PRD or security-plan content and checking recent communications only when WorkIQ is available and explicitly authorized.
 4. When templates exist, populate `assessment-content.md`, record evidence gaps, and expand as needed while keeping `rai-plan.md` authoritative.
 
-After preflight, Phase 1 asks up to 7 questions per turn covering:
+After preflight, Phase 1 runs an exploration-first scoping interview, a compact set of questions per turn (3 to 5 gap-focused questions in `from-prd` and `from-security-plan` modes), covering:
 
 * AI system purpose and intended outcomes
 * Technology stack, model types, and frameworks
@@ -56,12 +56,12 @@ In `from-security-plan` mode, AI components are imported from `state.json` so qu
 
 ### State Transitions
 
-| Field             | Before          | After                                                |
-|-------------------|-----------------|------------------------------------------------------|
-| `currentPhase`    | 1               | 2                                                    |
-| `entryMode`       | set during init | unchanged                                            |
-| `securityPlanRef` | null            | path (when `from-security-plan`)                     |
-| `preflight`       | null            | `{ templates: [...], assessmentContentFile: "..." }` |
+| Field             | Before                                           | After                                                                                                                   |
+|-------------------|--------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| `currentPhase`    | 1                                                | 2                                                                                                                       |
+| `entryMode`       | set during init                                  | unchanged                                                                                                               |
+| `securityPlanRef` | null                                             | path (when `from-security-plan`)                                                                                        |
+| `preflight`       | `{ templates: [], assessmentContentFile: null }` | `{ templates: [...], assessmentContentFile: "..." }` when templates exist; `assessmentContentFile` stays null otherwise |
 
 ## Phase 2: Risk Classification
 
@@ -101,10 +101,10 @@ Custom risk indicator extensions supplied by your team evaluate alongside the de
 
 ### State Transitions
 
-| Field                | Before | After                              |
-|----------------------|--------|------------------------------------|
-| `currentPhase`       | 2      | 3                                  |
-| `riskClassification` | null   | risk classification results object |
+| Field                | Before                                            | After                                                                 |
+|----------------------|---------------------------------------------------|-----------------------------------------------------------------------|
+| `currentPhase`       | 2                                                 | 3                                                                     |
+| `riskClassification` | default NIST AI RMF indicators, not yet evaluated | `indicators` evaluated, `activatedCount` and `suggestedDepthTier` set |
 
 ## Phase 3: RAI Standards Mapping
 
@@ -132,7 +132,7 @@ Components map against NIST AI RMF 1.0 trustworthiness characteristics:
 | Privacy-Enhanced               | Data minimization, consent, inference prevention             |
 | Fair with Harmful Bias Managed | Bias detection, equitable outcomes, allocation harms         |
 
-For each characteristic-component pair, Phase 3 records applicable NIST AI RMF subcategories, jurisdictional regulatory obligations, and current compliance posture, activating `/rpi phase=research` for external lookups (WAF, CAF, ISO 42001, EU AI Act updates) when needed.
+For each characteristic-component pair, Phase 3 records applicable NIST AI RMF subcategories, jurisdictional regulatory obligations, and current compliance posture. When the assessment needs detail beyond the embedded standards, Phase 3 uses supplied authoritative sources or an available research capability for versioned lookups (WAF, CAF, ISO 42001, EU AI Act details).
 
 ### Outputs
 
@@ -140,10 +140,11 @@ For each characteristic-component pair, Phase 3 records applicable NIST AI RMF s
 
 ### State Transitions
 
-| Field             | Before | After |
-|-------------------|--------|-------|
-| `currentPhase`    | 3      | 4     |
-| `standardsMapped` | false  | true  |
+| Field              | Before                                          | After                                                                               |
+|--------------------|-------------------------------------------------|-------------------------------------------------------------------------------------|
+| `currentPhase`     | 3                                               | 4                                                                                   |
+| `standardsMapped`  | false                                           | true                                                                                |
+| `principleTracker` | `mappedInPhase3: false` for each characteristic | `mappedInPhase3: true` and `suggestedStatus` updated for each characteristic mapped |
 
 ## Phase 4: RAI Security Model Analysis
 
@@ -189,11 +190,11 @@ Each threat receives a `T-RAI-{NNN}` identifier and, where overlapping a Securit
 
 ### State Transitions
 
-| Field                          | Before | After                       |
-|--------------------------------|--------|-----------------------------|
-| `currentPhase`                 | 4      | 5                           |
-| `securityModelAnalysisStarted` | false  | true                        |
-| `raiThreatCount`               | 0      | count of identified threats |
+| Field                          | Before                                                              | After                       |
+|--------------------------------|---------------------------------------------------------------------|-----------------------------|
+| `currentPhase`                 | 4                                                                   | 5                           |
+| `securityModelAnalysisStarted` | false                                                               | true                        |
+| `raiThreatCount`               | 0, or the security plan's threat count in `from-security-plan` mode | count of identified threats |
 
 ## Phase 5: RAI Impact Assessment
 
@@ -252,14 +253,14 @@ Run inline to compile maturity observations across review dimensions and produce
 
 Phase 6 synthesizes maturity observations across:
 
-| Dimension             | What it covers                                                               |
-|-----------------------|------------------------------------------------------------------------------|
-| Standards Alignment   | Mapping to NIST AI RMF 1.0 trustworthiness characteristics and subcategories |
-| Threat Completeness   | Coverage and accuracy of AI-specific threat identification                   |
-| Control Effectiveness | Adequacy of controls for identified threats                                  |
-| Evidence Quality      | Availability and strength of evidence supporting control claims              |
-| Tradeoff Resolution   | Documentation and resolution of competing characteristic tradeoffs           |
-| Risk Classification   | Evaluation of risk indicators with documented mitigations                    |
+| Dimension                     | What it covers                                                                  |
+|-------------------------------|---------------------------------------------------------------------------------|
+| Scope Boundary Clarity        | Whether the AI system's boundaries, components, and context are clearly defined |
+| Risk Identification Coverage  | Whether threats and risk indicators were identified across all components       |
+| Control Surface Adequacy      | Whether controls cover the identified threats                                   |
+| Evidence Sufficiency          | Whether evidence supports each control claim                                    |
+| Future Work Governance        | Whether open gaps are captured as owned, trackable follow-up work               |
+| Risk Classification Alignment | Whether the assessment depth matches the risk classification                    |
 
 ### Backlog Generation
 
@@ -267,21 +268,24 @@ Identified gaps from Phases 3 through 5 render into dual-platform handoffs:
 
 * Azure DevOps work items use `WI-RAI-{NNN}` temporary IDs.
 * GitHub issues use `{{RAI-TEMP-N}}` temporary IDs.
-* Default autonomy tier is `partial`, requiring confirmation before external writes run via `/backlog mode=execute`.
+* Default autonomy tier is `partial`: the user approves each batch of 5-10 drafted items before external writes run via `/backlog mode=execute`. Manual handoff (`guided`) emits local drafts only, and `full` requires explicit advance authorization for the scoped batch.
 
 ### Outputs
 
 * `rai-plan.md` `## Review Summary` section
-* Platform backlog handoff files (`ado-backlog-handoff.md` and `github-backlog-handoff.md`)
+* Platform backlog handoff files (`ado-backlog-handoff.md` and/or `github-backlog-handoff.md`, for the selected target)
+* `artifact-manifest.json` (SHA-256 manifest) when artifact signing is accepted
 
 All Phase 6 artifacts are human-facing and include the AI-content transparency note and unchecked human-review checkbox, with handoff summaries appending the verbatim RAI Planning CAUTION disclaimer.
 
 ### State Transitions
 
-| Field              | Before                              | After                             |
-|--------------------|-------------------------------------|-----------------------------------|
-| `currentPhase`     | 6                                   | 6 (terminal)                      |
-| `handoffGenerated` | `{ "ado": false, "github": false }` | `{ "ado": true, "github": true }` |
+| Field                 | Before                              | After                                                                                                          |
+|-----------------------|-------------------------------------|----------------------------------------------------------------------------------------------------------------|
+| `currentPhase`        | 6                                   | 6 (terminal)                                                                                                   |
+| `handoffGenerated`    | `{ "ado": false, "github": false }` | `true` for each platform generated (for example `{ "ado": true, "github": false }` when only ADO was targeted) |
+| `signingRequested`    | false                               | true when artifact signing is accepted                                                                         |
+| `signingManifestPath` | null                                | path of `artifact-manifest.json` when signing is accepted                                                      |
 
 ---
 
