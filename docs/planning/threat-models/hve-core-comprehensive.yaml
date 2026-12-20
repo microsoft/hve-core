@@ -1171,8 +1171,9 @@ data_flows:
     data_sensitivity: confidential
     retention: Log Analytics workspace retention, subject to a 5 GB default daily cap
     notes: >-
-      The generated collector pipeline deletes the six observed content attributes plus
-      copilot_chat.reasoning_content before export, which is defeated by removing the processor.
+      The generated collector pipeline applies the local stack's fail-closed redaction
+      allow-list and transform/scrub content scrub before export, which is defeated by
+      removing the processors.
 
 threats:
   # ---- Repo-wide STRIDE ----
@@ -3193,8 +3194,8 @@ mitigations:
     target_refs: [comp-otel-iac]
     citations: { nist: [AC-6, CM-6] }
   - id: M-OT-STRIP
-    name: Collector deletes observed content attributes before export
-    description: The generated pipeline deletes the six observed plaintext content attributes plus copilot_chat.reasoning_content before data reaches storage.
+    name: Collector drops content attributes before export
+    description: The generated pipeline applies the local stack's fail-closed redaction allow-list and transform/scrub content scrub to traces, metrics, and logs before data reaches storage.
     target_refs: [comp-otel-collector]
     citations: { nist: [SC-28, AC-4] }
   - id: M-OT-CONTENT-PANEL
