@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 
 import gitlab
@@ -45,6 +46,7 @@ MR_NOTES_URL = (
 PIPELINE_GET_URL = f"{TEST_API_URL}/projects/{TEST_PROJECT_ENCODED}/pipelines/10"
 PIPELINE_RUN_URL = f"{TEST_API_URL}/projects/{TEST_PROJECT_ENCODED}/pipelines"
 PIPELINE_JOBS_URL = f"{TEST_API_URL}/projects/{TEST_PROJECT_ENCODED}/pipelines/10/jobs"
+PIPELINE_JOBS_PAGE_URL = PIPELINE_JOBS_URL + "?per_page=100&page={page}"
 
 MR_LIST_RESPONSE = [{"iid": 1, "title": "MR"}]
 MR_GET_RESPONSE = {"iid": 42, "title": "MR"}
@@ -111,7 +113,6 @@ def test_commands_require_minimum_arguments(
     [
         (gitlab.cmd_mr_get, ["42"], MR_GET_URL),
         (gitlab.cmd_pipeline_get, ["10"], PIPELINE_GET_URL),
-        (gitlab.cmd_pipeline_jobs, ["10"], PIPELINE_JOBS_URL),
     ],
 )
 def test_get_commands_build_expected_urls(
@@ -128,6 +129,122 @@ def test_get_commands_build_expected_urls(
     assert recorder.calls[0].method == "GET"
     assert recorder.calls[0].url == expected_url
     assert recorder.calls[0].quiet is False
+
+
+def _paged_jobs_request(
+    monkeypatch: pytest.MonkeyPatch,
+    pages: list[object],
+) -> list[tuple[str, bool]]:
+    """Serve one canned response per pipeline-jobs page request."""
+    gitlab.api_url = TEST_API_URL
+    monkeypatch.setattr(gitlab, "project", lambda: TEST_PROJECT_ENCODED)
+    calls: list[tuple[str, bool]] = []
+
+    def fake_request(
+        method: str,
+        url: str,
+        data: object | None = None,
+        quiet: bool = False,
+    ) -> object | None:
+        calls.append((url, quiet))
+        index = len(calls) - 1
+        return pages[index] if index < len(pages) else []
+
+    monkeypatch.setattr(gitlab, "request", fake_request)
+    return calls
+
+
+def _jobs(start: int, stop: int) -> list[dict[str, object]]:
+    return [{"id": job_id, "name": f"job-{job_id}"} for job_id in range(start, stop)]
+
+
+def test_pipeline_jobs_requests_first_page_with_explicit_page_size(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    calls = _paged_jobs_request(monkeypatch, [PIPELINE_JOBS_RESPONSE])
+
+    gitlab.cmd_pipeline_jobs(["10"])
+
+    assert calls == [(PIPELINE_JOBS_PAGE_URL.format(page=1), True)]
+    assert json.loads(capsys.readouterr().out) == PIPELINE_JOBS_RESPONSE
+
+
+def test_pipeline_jobs_follows_pages_until_a_short_page(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    first_page = _jobs(0, 100)
+    second_page = _jobs(100, 125)
+    calls = _paged_jobs_request(monkeypatch, [first_page, second_page])
+
+    gitlab.cmd_pipeline_jobs(["10"])
+
+    assert [url for url, _ in calls] == [
+        PIPELINE_JOBS_PAGE_URL.format(page=1),
+        PIPELINE_JOBS_PAGE_URL.format(page=2),
+    ]
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == first_page + second_page
+    assert captured.err == ""
+
+
+def test_pipeline_jobs_prints_selected_fields_across_pages(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    gitlab.selected_fields = FIELDS_JOB
+    first_page = _jobs(0, 100)
+    second_page = _jobs(100, 101)
+    _paged_jobs_request(monkeypatch, [first_page, second_page])
+    printed = _capture_print_fields(monkeypatch)
+
+    gitlab.cmd_pipeline_jobs(["10"])
+
+    assert printed == [first_page + second_page]
+
+
+def test_pipeline_jobs_warns_when_the_page_cap_is_reached(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    pages: list[object] = [
+        _jobs(page * 100, (page + 1) * 100) for page in range(gitlab.MAX_JOB_PAGES)
+    ]
+    calls = _paged_jobs_request(monkeypatch, pages)
+
+    gitlab.cmd_pipeline_jobs(["10"])
+
+    assert len(calls) == gitlab.MAX_JOB_PAGES
+    captured = capsys.readouterr()
+    assert len(json.loads(captured.out)) == gitlab.MAX_JOB_PAGES * 100
+    assert "pipeline-jobs output truncated" in captured.err
+
+
+def test_pipeline_jobs_keeps_collected_jobs_when_a_later_page_is_not_a_list(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    first_page = _jobs(0, 100)
+    calls = _paged_jobs_request(monkeypatch, [first_page, None])
+
+    gitlab.cmd_pipeline_jobs(["10"])
+
+    assert len(calls) == 2
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == first_page
+    assert captured.err == ""
+
+
+def test_pipeline_jobs_passes_through_non_list_response(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    calls = _paged_jobs_request(monkeypatch, [{"message": "unexpected"}])
+
+    gitlab.cmd_pipeline_jobs(["10"])
+
+    assert len(calls) == 1
+    assert json.loads(capsys.readouterr().out) == {"message": "unexpected"}
 
 
 def test_mr_list_uses_default_state_and_page_size(

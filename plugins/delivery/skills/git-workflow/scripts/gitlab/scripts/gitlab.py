@@ -50,6 +50,9 @@ MAX_BODY_BYTES = 1_048_576
 MAX_LOG_BYTES = 65_536
 MAX_NUMERIC_ID = 2_147_483_647
 MAX_POSITIVE_INT = 100
+# GitLab returns 20 items per page unless per_page is set, and caps it at 100.
+JOBS_PAGE_SIZE = 100
+MAX_JOB_PAGES = 10
 VALID_MR_STATES = {"all", "opened", "closed", "locked", "merged"}
 REF_PATTERN = re.compile(r"^[\w./-]+$")
 
@@ -1257,13 +1260,43 @@ def cmd_pipeline_jobs(args: list[str]) -> None:
         raise GitLabError("usage: gitlab pipeline-jobs <pipeline-id>", EXIT_USAGE)
     pipeline_id = args[0]
     validate_numeric_id(pipeline_id)
-    data = request(
-        "GET",
-        f"{api_url}/projects/{project()}/pipelines/{pipeline_id}/jobs",
-        quiet=bool(selected_fields),
-    )
-    if selected_fields and data is not None:
-        print_fields(data)
+    jobs_url = f"{api_url}/projects/{project()}/pipelines/{pipeline_id}/jobs"
+    jobs: list[Any] = []
+    truncated = True
+    for page in range(1, MAX_JOB_PAGES + 1):
+        data = request(
+            "GET",
+            f"{jobs_url}?per_page={JOBS_PAGE_SIZE}&page={page}",
+            quiet=True,
+        )
+        if not isinstance(data, list):
+            if page == 1:
+                if data is None:
+                    return
+                if selected_fields:
+                    print_fields(data)
+                    return
+                _emit_structured_stdout(
+                    json.dumps(_sanitize_structured(data), indent=2)
+                )
+                return
+            truncated = False
+            break
+        page_jobs = cast(list[Any], data)
+        jobs.extend(page_jobs)
+        if len(page_jobs) < JOBS_PAGE_SIZE:
+            truncated = False
+            break
+    if truncated:
+        _emit(
+            f"pipeline-jobs output truncated at {len(jobs)} jobs; "
+            "the pipeline may have more",
+            level=logging.WARNING,
+        )
+    if selected_fields:
+        print_fields(jobs)
+        return
+    _emit_structured_stdout(json.dumps(_sanitize_structured(jobs), indent=2))
 
 
 def cmd_job_log(args: list[str]) -> None:
