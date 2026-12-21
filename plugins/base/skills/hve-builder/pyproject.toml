@@ -8,14 +8,14 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "pytest>=9.0",
+    "pytest>=9.2.0",
     "pytest-cov>=7.0",
-    "pyyaml>=6.0",
-    "ruff>=0.15",
+    "pyyaml>=6.0.4",
+    "ruff>=0.17.7",
 ]
 # Atheris ships manylinux-only wheels; keep separate from dev so uv sync works on macOS.
 fuzz = [
-    "atheris>=3.0",
+    "atheris>=3.1.0",
 ]
 
 [tool.pytest.ini_options]
