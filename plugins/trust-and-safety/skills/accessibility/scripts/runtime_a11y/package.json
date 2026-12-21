@@ -9,11 +9,11 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@axe-core/playwright": "4.12.1",
-    "@guidepup/virtual-screen-reader": "0.32.1",
-    "playwright": "1.61.1"
+    "@axe-core/playwright": "4.14.1",
+    "@guidepup/virtual-screen-reader": "0.33.0",
+    "playwright": "1.66.0"
   },
   "optionalDependencies": {
-    "@guidepup/guidepup": "0.34.0"
+    "@guidepup/guidepup": "0.41.0"
   }
 }
