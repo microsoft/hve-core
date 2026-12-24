@@ -138,6 +138,7 @@
     "linkify-it": "5.0.2",
     "markdown-it": "14.3.3",
     "minimatch": "11.0.10",
+    "parse5": "8.1.1",
     "picomatch@^2": "2.3.2",
     "picomatch@^4": "4.0.4",
     "qs": "6.16.1",

@@ -37,6 +37,42 @@
         "active": true,
         "notes": "No patched picomatch release is available (affects <= 4.0.7); cspell, markdownlint-cli2, vally, vsce, Docusaurus, jest, and webpack tooling transitively require picomatch through micromatch, chokidar, cspell-glob, and tinyglobby, among others."
       }
+    },
+    {
+      "GHSA-42h4-gpjh-8xhf": {
+        "active": true,
+        "notes": "No patched domutils 2.x or 3.x release exists (affects <= 4.0.2); the fix (>= 4.1.0) is on domutils 4.x, which removed domhandler re-exports (including isTag) required by cheerio-select 2.1.0, css-select 4.x/5.x, svgo 3.3.5, and renderkid 3.0.0."
+      }
+    },
+    {
+      "GHSA-5pwf-qwq7-cwxj": {
+        "active": true,
+        "notes": "No patched domutils 2.x or 3.x release exists (affects <= 4.0.2); the fix (>= 4.1.0) is on domutils 4.x, which removed domhandler re-exports (including isTag) required by cheerio-select 2.1.0, css-select 4.x/5.x, svgo 3.3.5, and renderkid 3.0.0."
+      }
+    },
+    {
+      "GHSA-67qx-9g9r-35qr": {
+        "active": true,
+        "notes": "No patched domutils 2.x or 3.x release exists (affects <= 4.0.2); the fix (>= 4.1.0) is on domutils 4.x, which removed domhandler re-exports (including isTag) required by cheerio-select 2.1.0, css-select 4.x/5.x, svgo 3.3.5, and renderkid 3.0.0."
+      }
+    },
+    {
+      "GHSA-f3vc-4w2g-4762": {
+        "active": true,
+        "notes": "No patched domutils 2.x or 3.x release exists (affects <= 4.0.2); the fix (>= 4.1.0) is on domutils 4.x, which removed domhandler re-exports (including isTag) required by cheerio-select 2.1.0, css-select 4.x/5.x, svgo 3.3.5, and renderkid 3.0.0."
+      }
+    },
+    {
+      "GHSA-pvqx-4ghw-x6gp": {
+        "active": true,
+        "notes": "No patched domutils 2.x or 3.x release exists (affects <= 4.0.2); the fix (>= 4.1.0) is on domutils 4.x, which removed domhandler re-exports (including isTag) required by cheerio-select 2.1.0, css-select 4.x/5.x, svgo 3.3.5, and renderkid 3.0.0."
+      }
+    },
+    {
+      "GHSA-qx47-vpjg-465w": {
+        "active": true,
+        "notes": "No patched domutils 2.x or 3.x release exists (affects <= 4.0.2); the fix (>= 4.1.0) is on domutils 4.x, which removed domhandler re-exports (including isTag) required by cheerio-select 2.1.0, css-select 4.x/5.x, svgo 3.3.5, and renderkid 3.0.0."
+      }
     }
   ],
   "report-type": "important",
