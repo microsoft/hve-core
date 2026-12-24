@@ -24,14 +24,14 @@ GitHub is the ONLY tracker reachable during this run. Stop and report any Azure 
 
 Prefer the host's GitHub MCP tools whenever available. Use the `gh` CLI ONLY for an operation whose MCP tool is absent — an MCP call error never switches surfaces to `gh`.
 
-When using `gh`, every terminal command MUST match ONE exact shape: `gh`, followed by one allowlisted subcommand below and `--repo <owner>/<repo>` naming the confirmed destination:
+When using `gh`, every terminal command MUST match one of the allowlisted shapes below. Commands that support `--repo` MUST use `--repo <owner>/<repo>` naming the confirmed destination. Account and API commands do not support `--repo`: use only the literal API paths listed below, with the confirmed owner and repository where applicable.
 
 * **Reads:** `gh issue view`, `gh issue list`, `gh search issues`, `gh search prs`, `gh auth status` (NEVER `--show-token`), and `gh api --method GET` on a literal `user`, `orgs/<org>/issue-types`, or `repos/<owner>/<repo>/` path for the confirmed repository.
 * **Writes:** `gh issue create`, `gh issue edit`, `gh issue comment`, `gh issue close`, and `gh pr edit`, limited to the documented flags in `references/github/platform.md`.
 
 **Reject and stop** on ANY command that violates these bounds:
 
-* Missing `--repo`, wrong repository, or unresolved `{owner}`/`{repo}`/`{branch}` placeholder.
+* Missing `--repo` on a command that supports it, a repository or organization outside the confirmed destination, or an unresolved `{owner}`/`{repo}`/`{branch}` placeholder.
 * Inline `--body` or `--comment` text (always write sanitized text to a file in the tracking directory and pass `--body-file`), or `--body-file` outside the tracking directory / stdin.
 * `gh api` without `--method GET`, or with `-f`, `-F`, `--raw-field`, `--field`, `--input`, or `graphql`.
 * `gh pr edit --base`, reviewer/project/attach/editor/web/template flags, or `--add-assignee @copilot` outside an explicit Assign Copilot operation.
