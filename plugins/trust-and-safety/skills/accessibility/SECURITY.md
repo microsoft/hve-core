@@ -55,9 +55,9 @@ The skill controls initial destinations, configured routes and triggers, one dir
 ### Data Flow
 
 ```mermaid
-accTitle: Accessibility scanner and runtime data flow
-accDescr: Operator input passes through Path A or Path B validation to browser-backed scanners and bounded local evidence.
 flowchart TD
+    accTitle: Accessibility scanner and runtime data flow
+    accDescr: Operator input passes through Path A or Path B validation to browser-backed scanners and bounded local evidence.
     subgraph HOST["Operator Workstation / Runner"]
         ACLI["Path A scan.py"]
         PCFG["Path B Python config guard"]
