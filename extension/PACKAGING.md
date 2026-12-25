@@ -178,7 +178,7 @@ flowchart TB
     accTitle: Root Plugin Manifest to VS Code Contributions Projection
     accDescr: Root plugin.json entries for agents, commands, rules, and skills under plugins packages map directly into VS Code chatAgents, chatPromptFiles, chatInstructions, and chatSkills contributions.
     MANIFEST["Root Plugin Manifest<br/>plugin.json (plugins/&lt;pkg&gt;/...)"] --> AG[agents]
-    MANIFEST --> PR[commands (empty)]
+    MANIFEST --> PR["commands (empty)"]
     MANIFEST --> IN[rules]
     MANIFEST --> SK[skills]
     AG --> FINAL[Canonical Source Set]
