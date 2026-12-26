@@ -29,14 +29,14 @@ Backlog and work management does not require you to choose a platform up front. 
 
 ## Skill MCP Dependencies
 
-| Skill                   | MCP Servers Used                                 | Notes                                                                    |
-|-------------------------|--------------------------------------------------|--------------------------------------------------------------------------|
-| `/backlog`              | `ado`, Copilot's GitHub server, `microsoft-docs` | Backlog planning, decomposition, grooming, and guarded tracker mutations |
-| `/rpi`                  | `context7`, `microsoft-docs`                     | Documentation lookup during `phase=research` and full lifecycle runs     |
-| `/design-thinking`      | `figma`                                          | Export Design Thinking artifacts to FigJam or Figma (`mode=export`)      |
-| `/ux-design`            | `figma`                                          | Optional Figma destination mapping for UX artifacts                      |
-| `/requirements`         | `workiq`                                         | Microsoft 365 meeting transcript intake (`mode=meeting-intake`)          |
-| `/engagement-reporting` | `workiq`                                         | Microsoft 365 sources for engagement reports                             |
+| Skill                   | MCP Servers Used                                      | Notes                                                                                                             |
+|-------------------------|-------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| `/backlog`              | `ado`, Copilot's GitHub server, `microsoft-docs`      | Backlog planning, decomposition, grooming, and guarded tracker mutations                                          |
+| `/rpi`                  | `context7`, `microsoft-docs`                          | Documentation lookup during `phase=research` and full lifecycle runs                                              |
+| `/design-thinking`      | `figma`                                               | Export Design Thinking artifacts to FigJam or Figma (`mode=export`)                                               |
+| `/ux-design`            | `figma`                                               | Optional Figma destination mapping for UX artifacts                                                               |
+| `/requirements`         | `workiq`                                              | Microsoft 365 meeting transcript intake (`mode=meeting-intake`)                                                   |
+| `/engagement-reporting` | `workiq`, `ado`, Copilot's GitHub server, WorkIQ Mail | Microsoft 365 sources; optional ADO or GitHub board research; Outlook drafts via WorkIQ Mail `CreateDraftMessage` |
 
 Skills without MCP dependencies work without any MCP configuration.
 
