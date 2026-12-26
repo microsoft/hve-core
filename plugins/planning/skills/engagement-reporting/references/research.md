@@ -184,7 +184,11 @@ Before synthesis:
    `not configured`
 2. For standard weekly reports, compare coverage by required section rather
    than raw finding count
-3. Use the 30-percent prior-period sanity check only in thorough mode
+3. Use the 30-percent prior-period sanity check only in thorough mode:
+   compare each section's normalized findings against the previous report's
+   findings for the same section. When a section falls below 30 percent of
+   the prior period's findings, record the gap in `coverage.md` and ask for
+   user direction before synthesis.
 4. Flag meetings without transcripts only when their missing content could
    materially change the report
 5. Ask for manual input only for a specific material gap

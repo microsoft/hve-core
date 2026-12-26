@@ -16,10 +16,11 @@
     │   ├── council-prompt.md
     │   ├── critique-{critic-run-id}.md
     │   └── council-minutes.md
-    └── review/
-        ├── accuracy-check.md
-        ├── style-check.md
-        └── continuity-check.md
+    ├── review/
+    │   ├── accuracy-check.md
+    │   ├── style-check.md
+    │   └── continuity-check.md
+    └── distribution.md
 ```
 
 ## Traceability
