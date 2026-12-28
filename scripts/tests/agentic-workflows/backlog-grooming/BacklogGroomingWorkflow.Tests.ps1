@@ -338,10 +338,10 @@ BeforeAll {
     $script:WorkflowReadme = Read-RepoFile '.github/workflows/README.md'
     $script:CorePublisher = Get-WorkflowJobSection -WorkflowSource $script:Publisher -JobName 'publish'
     $script:HistoryPublisher = Get-WorkflowJobSection -WorkflowSource $script:Publisher -JobName 'publish-history'
-    $script:Policy = Read-RepoFile '.github/plugins/sdlc-git/instructions/project-planning/github-backlog-grooming.instructions.md'
+    $script:Policy = Read-RepoFile 'plugins/delivery/skills/backlog/references/github/grooming.md'
     $script:Agent = Read-RepoFile '.github/agents/backlog-grooming.agent.md'
-    $script:Manager = Read-RepoFile '.github/plugins/project-planning/agents/project-planning/backlog-manager.agent.md'
-    $script:Executor = Read-RepoFile '.github/plugins/sdlc-git/agents/project-planning/subagents/github-backlog-executor.agent.md'
+    $script:Manager = Read-RepoFile 'plugins/delivery/skills/backlog/SKILL.md'
+    $script:Executor = Read-RepoFile 'plugins/delivery/skills/backlog/references/github/execute.md'
 }
 
 Describe 'Backlog grooming workflow source' -Tag 'Unit' {
@@ -356,7 +356,7 @@ Describe 'Backlog grooming workflow source' -Tag 'Unit' {
         $script:Source | Should -Not -Match '(?m)^  workflow_dispatch:$'
         $script:Orchestrator | Should -Match '(?m)^  workflow_dispatch:$'
         $script:Source | Should -Match '(?m)^  - \.\./agents/backlog-grooming\.agent\.md$'
-        $script:Source | Should -Match '(?m)^  - \.\./plugins/sdlc-git/instructions/project-planning/github-backlog-grooming\.instructions\.md$'
+        $script:Source | Should -Match 'plugins/delivery/skills/backlog/references/github/grooming\.md'
     }
 
     It 'keeps model permissions read-only and safe outputs bounded' {
@@ -1037,7 +1037,7 @@ Describe 'Compiled backlog grooming workflow' -Tag 'Unit' {
         $script:Lock | Should -Not -Match '(?m)^  schedule:$'
         $script:Lock | Should -Not -Match '(?m)^  workflow_dispatch:$'
         $script:Lock | Should -Match '(?m)^      issues: read # .+\r?$'
-        $script:Lock | Should -Match 'runtime-import \.github/plugins/sdlc-git/instructions/project-planning/github-backlog-grooming\.instructions\.md'
+        $script:Lock | Should -Match 'runtime-import \.github/agents/backlog-grooming\.agent\.md'
     }
 
     It 'allows only the artifact-bound result job plus compiler-owned noop handling' {
@@ -1517,15 +1517,14 @@ Describe 'Interactive grooming route and fresh-state execution' -Tag 'Unit' {
         foreach ($signal in @('groom', 'grooming', 'staleness', 'backlog health')) {
             $script:Manager | Should -Match ([regex]::Escape($signal))
         }
-        $script:Manager | Should -Match '`needs-triage` indicates Triage'
-        $script:Manager | Should -Match 'explicit item key or single-entity phrasing scopes the request to Single Item unless the request explicitly reviews a grooming digest'
+        $script:Manager | Should -Match '`needs-triage` indicates `plan` \(`triage`\)'
+        $script:Manager | Should -Match 'explicit item key or single-entity phrasing scopes the request to a single-item workflow unless the request explicitly reviews a grooming digest'
     }
 
     It 'applies reusable grooming policy directly without a child-agent dispatch' {
         $script:Manager | Should -Not -Match '(?m)^  - Backlog Grooming$'
-        $script:Manager | Should -Match 'read `github-backlog-grooming\.instructions\.md` in full and apply it directly'
-        $script:Manager | Should -Match '\| Grooming\s+\| Apply `github-backlog-grooming\.instructions\.md` directly with ordinary GitHub issue inventory and repository evidence'
-        $script:Manager | Should -Match 'Do not dispatch the repository-only AW worker'
+        $script:Manager | Should -Match 'references/github/grooming\.md'
+        $script:Manager | Should -Match 'do not dispatch the repository-only'
     }
 
     It 'limits grooming handoffs to one approved non-closing operation per issue' {
@@ -1546,19 +1545,19 @@ Describe 'Interactive grooming route and fresh-state execution' -Tag 'Unit' {
         }
         Test-GroomingMutationFields -Action Comment -MutationFields @('title') | Should -BeFalse
 
-        $script:Executor | Should -Match 'For a Grooming Update, accept `title` and `body` as the only mutation fields'
-        $script:Executor | Should -Match 'For a Grooming Comment, accept `body` as the only mutation field'
+        $script:Executor | Should -Match '`Update` accepts ONLY `title` and `body`'
+        $script:Executor | Should -Match '`Comment` accepts ONLY `body`'
         $script:Executor | Should -Match 'Reject `labels`, `assignees`, `milestone`, `state`, `state_reason`, `type`, `duplicate_of`'
-        $script:Executor | Should -Match 'Immediately before each Grooming Update or Comment API call, revalidate'
+        $script:Executor | Should -Match 'Revalidate immediately before every Grooming API call'
     }
 
     It 'suppresses stale mutations and requires renewed approval' {
-        $script:Executor | Should -Match 'Immediately before an Update or Comment carrying `Expected Updated At`'
-        $script:Executor | Should -Match 'Compare the returned `updated_at` string, or `updatedAt` on the `gh` path, exactly with `Expected Updated At`'
-        $script:Executor | Should -Match 'do not call a mutation tool'
+        $script:Executor | Should -Match 'Freshness check \(`Expected Updated At`\)'
+        $script:Executor | Should -Match 'compare `updated_at` \(`updatedAt` on `gh`\) for exact equality'
+        $script:Executor | Should -Match 'do NOT mutate'
         $script:Executor | Should -Match 'Skipped: stale approval'
-        $script:Executor | Should -Match 'Expected Updated At` and `Observed Updated At`'
-        $script:Executor | Should -Match 'rehydrate the issue and obtain renewed approval'
+        $script:Executor | Should -Match 'expected and observed timestamps'
+        $script:Executor | Should -Match 'require rehydration and renewed approval'
     }
 }
 

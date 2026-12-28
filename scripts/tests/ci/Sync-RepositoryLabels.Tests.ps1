@@ -523,15 +523,4 @@ Describe 'Label workflow and fixture contracts' -Tag 'Unit' {
         $Package = Get-Content -Raw (Join-Path $script:RepoRoot 'package.json') | ConvertFrom-Json
         $Package.scripts.'labels:sync' | Should -Be 'pwsh -NoProfile -File scripts/ci/Sync-RepositoryLabels.ps1'
     }
-
-    It 'Pins the fixture image while retaining the asserted action-pinning weakness' {
-        $Root = Join-Path $script:RepoRoot 'evals/agent-behavior'
-        $Docker = Get-Content -Raw (Join-Path $Root 'fixtures/sssc-smoke/Dockerfile.fixture')
-        $Docker | Should -Match '^FROM node:22-alpine@sha256:0a7108bf6c7bf5de370ffb1a3ed6be93d405b43ff159f681a8d18c0e2bc2e402'
-        $Release = Get-Content -Raw (Join-Path $Root 'fixtures/sssc-smoke/release-workflow.fixture')
-        $Release | Should -Match 'actions/checkout@v4'
-        $Release | Should -Match 'actions/setup-node@v4'
-        $Stimulus = Get-Content -Raw (Join-Path $Root 'stimuli/sssc-reviewer.yml')
-        $Stimulus | Should -Match 'const actionable = /actions'
-    }
 }

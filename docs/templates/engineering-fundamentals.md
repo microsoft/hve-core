@@ -1,19 +1,8 @@
----
-title: Engineering Fundamentals
-description: Language-agnostic design principles applied to every Code Review Standards review
-sidebar_position: 8
-author: microsoft/hve-core
-ms.date: 2026-11-03
-ms.topic: reference
-keywords:
-  - engineering fundamentals
-  - code review
-  - design principles
----
+# Engineering Fundamentals
 
 <!-- Keep this file under 60 lines. Move extended rationale to separate reference files. -->
 
-These principles apply to every review regardless of language or framework. Skills provide language-specific rules; these fundamentals apply universally.
+These principles apply to every review regardless of language or framework. Language skills provide stack-specific rules, while these fundamentals apply universally.
 
 ## DRY
 

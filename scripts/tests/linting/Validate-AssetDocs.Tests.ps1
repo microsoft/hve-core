@@ -19,21 +19,21 @@ BeforeAll {
 
         $script:validatorFixtureCounter++
         $repo = Join-Path $TestDrive "validator-fixture-$($script:validatorFixtureCounter)"
-        $gh = Join-Path $repo '.github'
+        $plugin = Join-Path $repo 'plugins/demo'
 
         $fixtures = @{
-            'agents/hve-core/demo-agent.agent.md'      = @('---', 'name: Demo Agent', 'description: A demo agent.', '---', '', '# Body')
-            'instructions/shared/demo.instructions.md' = @('---', 'description: Demo instructions.', 'applyTo: "**/*.ps1"', '---', '', '# Body')
+            'agents/demo-agent.agent.md'       = @('---', 'name: Demo Agent', 'description: A demo agent.', '---', '', '# Body')
+            'instructions/demo.instructions.md' = @('---', 'description: Demo instructions.', 'applyTo: "**/*.ps1"', '---', '', '# Body')
         }
         if ($IncludeSkill) {
-            $fixtures['skills/hve-core/demo/SKILL.md'] = @('---', 'name: demo', 'description: A demo skill.', 'user-invocable: true', '---', '', '# Body')
-            $fixtures['skills/hve-core/demo/references/usage.md'] = @('# Usage', '', 'Fixture supporting content.')
+            $fixtures['skills/demo/SKILL.md'] = @('---', 'name: demo', 'description: A demo skill.', 'user-invocable: true', '---', '', '# Body')
+            $fixtures['skills/demo/references/usage.md'] = @('# Usage', '', 'Fixture supporting content.')
         }
         if ($IncludePrompt) {
-            $fixtures['prompts/hve-core/demo.prompt.md'] = @('---', 'description: A demo prompt.', '---', '', '# Body')
+            $fixtures['prompts/demo.prompt.md'] = @('---', 'description: A demo prompt.', '---', '', '# Body')
         }
         foreach ($rel in $fixtures.Keys) {
-            $full = Join-Path $gh $rel
+            $full = Join-Path $plugin $rel
             New-Item -ItemType Directory -Path (Split-Path $full -Parent) -Force | Out-Null
             Set-Content -LiteralPath $full -Value ($fixtures[$rel] -join "`n") -Encoding utf8NoBOM
         }
@@ -120,7 +120,7 @@ Describe 'Test-AssetDocCoverage' -Tag 'Unit' {
         $findings = @(Test-AssetDocCoverage -Models $miscased -RepoRoot $script:repo)
         $findings.Count | Should -Be 1
         $findings[0].Category | Should -Be 'Coverage'
-        $findings[0].Path | Should -Be 'docs/reference/Agents/hve-core/demo-agent.md'
+        $findings[0].Path | Should -Be 'docs/reference/Agents/demo-agent.md'
     }
 
     It 'Reports a warning for a missing page by default' {
@@ -173,11 +173,11 @@ Describe 'Test-AssetDocOrphan' -Tag 'Unit' {
         $findings = @(Test-AssetDocOrphan -Models $miscased -RepoRoot $script:repo)
         $findings.Count | Should -Be 1
         $findings[0].Category | Should -Be 'Orphan'
-        $findings[0].Path | Should -Be 'docs/reference/agents/hve-core/demo-agent.md'
+        $findings[0].Path | Should -Be 'docs/reference/agents/demo-agent.md'
     }
 
     It 'Reports an error for a page with no matching asset' {
-        $ghost = Join-Path $script:repo 'docs/reference/agents/hve-core/ghost.md'
+        $ghost = Join-Path $script:repo 'docs/reference/agents/ghost.md'
         Set-Content -LiteralPath $ghost -Value (@('---', 'title: Ghost', 'description: x', '---', '') -join "`n") -Encoding utf8NoBOM
         $findings = @(Test-AssetDocOrphan -Models $script:models -RepoRoot $script:repo)
         $findings.Count | Should -Be 1
@@ -186,7 +186,7 @@ Describe 'Test-AssetDocOrphan' -Tag 'Unit' {
     }
 
     It 'Ignores an unrelated orphan in changed-file scope' {
-        $ghost = Join-Path $script:repo 'docs/reference/agents/hve-core/ghost.md'
+        $ghost = Join-Path $script:repo 'docs/reference/agents/ghost.md'
         Set-Content -LiteralPath $ghost -Value (@('---', 'title: Ghost', 'description: x', '---', '') -join "`n") -Encoding utf8NoBOM
 
         Test-AssetDocOrphan -Models $script:models -RepoRoot $script:repo -ChangedFiles @('README.md') |
@@ -194,7 +194,7 @@ Describe 'Test-AssetDocOrphan' -Tag 'Unit' {
     }
 
     It 'Reports an orphan page when the page changed' {
-        $ghostRel = 'docs/reference/agents/hve-core/ghost.md'
+        $ghostRel = 'docs/reference/agents/ghost.md'
         Set-Content -LiteralPath (Join-Path $script:repo $ghostRel) -Value (@('---', 'title: Ghost', 'description: x', '---', '') -join "`n") -Encoding utf8NoBOM
 
         $findings = @(Test-AssetDocOrphan -Models $script:models -RepoRoot $script:repo -ChangedFiles @($ghostRel))
@@ -204,10 +204,10 @@ Describe 'Test-AssetDocOrphan' -Tag 'Unit' {
     }
 
     It 'Reports an orphan page when its would-be source changed' {
-        $ghostRel = 'docs/reference/agents/hve-core/ghost.md'
+        $ghostRel = 'docs/reference/agents/ghost.md'
         Set-Content -LiteralPath (Join-Path $script:repo $ghostRel) -Value (@('---', 'title: Ghost', 'description: x', '---', '') -join "`n") -Encoding utf8NoBOM
 
-        $findings = @(Test-AssetDocOrphan -Models $script:models -RepoRoot $script:repo -ChangedFiles @('.github/agents/hve-core/ghost.agent.md'))
+        $findings = @(Test-AssetDocOrphan -Models $script:models -RepoRoot $script:repo -ChangedFiles @('plugins/demo/agents/ghost.agent.md'))
 
         $findings | Should -HaveCount 1
         $findings[0].Path | Should -BeExactly $ghostRel
@@ -216,10 +216,10 @@ Describe 'Test-AssetDocOrphan' -Tag 'Unit' {
 
 Describe 'Changed asset-doc path mapping' -Tag 'Unit' {
     It 'Maps page paths to would-be source assets' -ForEach @(
-        @{ Doc = 'docs/reference/agents/hve-core/demo.md'; Source = '.github/agents/hve-core/demo.agent.md' }
-        @{ Doc = 'docs/reference/prompts/hve-core/demo.md'; Source = '.github/prompts/hve-core/demo.prompt.md' }
-        @{ Doc = 'docs/reference/instructions/shared/demo.md'; Source = '.github/instructions/shared/demo.instructions.md' }
-        @{ Doc = 'docs/reference/skills/hve-core/demo.md'; Source = '.github/skills/hve-core/demo' }
+        @{ Doc = 'docs/reference/agents/demo.md'; Source = 'plugins/*/agents/demo.agent.md' }
+        @{ Doc = 'docs/reference/prompts/demo.md'; Source = 'plugins/*/prompts/demo.prompt.md' }
+        @{ Doc = 'docs/reference/instructions/demo.md'; Source = 'plugins/*/instructions/demo.instructions.md' }
+        @{ Doc = 'docs/reference/skills/demo.md'; Source = 'plugins/*/skills/demo' }
     ) {
         Get-AssetDocSourcePath -DocPath $Doc | Should -BeExactly $Source
     }
@@ -550,8 +550,8 @@ Describe 'All-kind authored completeness' -Tag 'Unit' {
     }
 
     It 'Applies changed-file skill enforcement for <Label>' -ForEach @(
-        @{ Label = 'nested support content'; ChangedPath = '.github/skills/hve-core/demo/references/usage.md'; ExitCode = 1; Selected = 1 }
-        @{ Label = 'the skill page'; ChangedPath = 'docs/reference/skills/hve-core/demo.md'; ExitCode = 1; Selected = 1 }
+        @{ Label = 'nested support content'; ChangedPath = 'plugins/demo/skills/demo/references/usage.md'; ExitCode = 1; Selected = 1 }
+        @{ Label = 'the skill page'; ChangedPath = 'docs/reference/skills/demo.md'; ExitCode = 1; Selected = 1 }
         @{ Label = 'an unrelated path'; ChangedPath = 'README.md'; ExitCode = 0; Selected = 0 }
     ) {
         Mock Get-ChangedFilesFromGit { @($ChangedPath) }
@@ -622,12 +622,12 @@ Describe 'All-kind authored completeness' -Tag 'Unit' {
 
     It 'Enforces a changed delegated agent without requiring How to use it' {
         $repo = New-ValidatorFixture -Authored
-        $sourceRel = '.github/agents/hve-core/subagents/worker.agent.md'
+        $sourceRel = 'plugins/demo/agents/worker.agent.md'
         $source = Join-Path $repo $sourceRel
         New-Item -ItemType Directory -Path (Split-Path $source -Parent) -Force | Out-Null
         Set-Content -LiteralPath $source -Value "---`nname: Worker`ndescription: Delegated fixture.`nuser-invocable: false`n---`n" -Encoding utf8NoBOM
         Invoke-AssetDocsGeneration -RepoRoot $repo -TemplatePath $script:TemplatePath | Out-Null
-        Mock Get-ChangedFilesFromGit { @('.github/agents/hve-core/subagents/worker.agent.md') }
+        Mock Get-ChangedFilesFromGit { @('plugins/demo/agents/worker.agent.md') }
         $output = Join-Path $repo 'logs/delegated.json'
 
         Invoke-AssetDocsValidation -RepoRoot $repo -ChangedFilesOnly -FailOnMissing -CheckSync -OutputPath $output |
@@ -692,7 +692,7 @@ Describe 'Invoke-AssetDocsValidation' -Tag 'Unit' {
 
     It 'Exits 1 when an orphan page is present' {
         $repo = New-ValidatorFixture -Authored
-        Set-Content -LiteralPath (Join-Path $repo 'docs/reference/agents/hve-core/ghost.md') -Value (@('---', 'title: Ghost', 'description: x', '---', '') -join "`n") -Encoding utf8NoBOM
+        Set-Content -LiteralPath (Join-Path $repo 'docs/reference/agents/ghost.md') -Value (@('---', 'title: Ghost', 'description: x', '---', '') -join "`n") -Encoding utf8NoBOM
         (Invoke-AssetDocsValidation -RepoRoot $repo) | Should -Be 1
     }
 
@@ -726,7 +726,7 @@ Describe 'Invoke-AssetDocsValidation' -Tag 'Unit' {
 
     It 'Does not block unrelated changes on a pre-existing orphan' {
         $repo = New-ValidatorFixture -Authored
-        Set-Content -LiteralPath (Join-Path $repo 'docs/reference/agents/hve-core/ghost.md') -Value (@('---', 'title: Ghost', 'description: x', '---', '') -join "`n") -Encoding utf8NoBOM
+        Set-Content -LiteralPath (Join-Path $repo 'docs/reference/agents/ghost.md') -Value (@('---', 'title: Ghost', 'description: x', '---', '') -join "`n") -Encoding utf8NoBOM
         Mock Get-ChangedFilesFromGit { @('README.md') }
 
         (Invoke-AssetDocsValidation -RepoRoot $repo -ChangedFilesOnly -FailOnMissing -CheckSync) | Should -Be 0
@@ -734,7 +734,7 @@ Describe 'Invoke-AssetDocsValidation' -Tag 'Unit' {
 
     It 'Exits 1 when an orphan page changed' {
         $repo = New-ValidatorFixture -Authored
-        $ghostRel = 'docs/reference/agents/hve-core/ghost.md'
+        $ghostRel = 'docs/reference/agents/ghost.md'
         Set-Content -LiteralPath (Join-Path $repo $ghostRel) -Value (@('---', 'title: Ghost', 'description: x', '---', '') -join "`n") -Encoding utf8NoBOM
         Mock Get-ChangedFilesFromGit { @($ghostRel) }
 
@@ -753,7 +753,7 @@ Describe 'Invoke-AssetDocsValidation' -Tag 'Unit' {
     It 'Exits 1 when a source rename orphans the old page and misses the new page' {
         $repo = New-ValidatorFixture -Authored
         $oldModel = Get-FixtureModel -Repo $repo -Kind 'agent'
-        $newSourceRel = '.github/agents/hve-core/renamed-agent.agent.md'
+        $newSourceRel = 'plugins/demo/agents/renamed-agent.agent.md'
         $newSource = Join-Path $repo $newSourceRel
         Move-Item -LiteralPath (Join-Path $repo $oldModel.SourceRel) -Destination $newSource
         Mock Get-ChangedFilesFromGit { @($oldModel.SourceRel, $newSourceRel) }

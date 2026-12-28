@@ -1,0 +1,32 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+name: Publisher Toolchain Digest
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  verify-digest:
+    name: Verify Committed Toolchain Digest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      # The same install as prepare-publisher, so the digest covers the archived tree.
+      - name: Install publisher toolchain
+        run: npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts
+
+      - name: Compare with committed digest
+        run: bash scripts/extension/publisher-toolchain-digest.sh scripts/extension/marketplace-publisher --expected scripts/extension/marketplace-publisher/toolchain.sha256

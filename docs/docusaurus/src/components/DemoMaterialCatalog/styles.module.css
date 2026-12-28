@@ -1,9 +1,12 @@
 .status {
-  min-height: 1.5rem;
+  min-height: 1.6rem;
+  color: var(--dim);
+  margin-bottom: 16px;
 }
 
 .tableWrapper {
   overflow-x: auto;
+  border-radius: 8px;
 }
 
 .tableWrapper table {
@@ -13,10 +16,10 @@
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 0.9rem;
+  gap: 8px 16px;
 }
 
 .unavailable {
-  color: var(--ifm-color-emphasis-700);
+  color: var(--dim);
   font-weight: 600;
 }

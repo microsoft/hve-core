@@ -1,15 +1,4 @@
----
-title: Agentic Workflow Runtime Scripts
-description: Trusted runtime support for compiled Agentic Workflows
-author: HVE Core Team
-ms.date: 2026-10-22
-ms.topic: reference
-keywords:
-  - agentic workflows
-  - powershell
-  - runtime
-estimated_reading_time: 2
----
+# Agentic Workflow Runtime Scripts
 
 Trusted scripts in this directory perform deterministic processing for
 compiled Agentic Workflows. They do not make semantic decisions assigned to

@@ -6,12 +6,12 @@
 #
 # A skill may vendor its own runtime dependencies next to the modules that
 # import them, so module resolution during tests needs those installs to have
-# happened. This runs in reusable workflows that grant id-token: write for
-# Codecov OIDC, which makes the install step a credential-bearing context:
+# happened. These installs run in read-only test jobs; Codecov OIDC belongs to
+# separate upload jobs that never restore or execute project dependencies:
 #
 #   * Installs use --ignore-scripts. A dependency lifecycle script would
-#     otherwise execute arbitrary code in a job that can mint an identity
-#     token, turning any transitive dependency into a token-exfiltration path.
+#     otherwise execute arbitrary code before the later tests, so the package
+#     set remains reviewable and install-only.
 #   * The number of installs is bounded. An unbounded walk lets a change that
 #     adds lockfiles expand CI execution without review.
 #   * The search root arrives in the environment rather than through workflow

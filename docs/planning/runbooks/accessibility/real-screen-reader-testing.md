@@ -1,15 +1,4 @@
----
-title: Real screen reader testing
-description: Shared guidance for human-led real assistive technology testing, evidence capture, and release gating.
-author: Microsoft
-ms.date: 2026-09-18
-ms.topic: how-to
-keywords:
-  - accessibility
-  - screen reader
-  - assistive technology
-  - runbook
----
+# Real screen reader testing
 
 ## Purpose
 
@@ -59,7 +48,7 @@ Set the two roots once per shell session:
 
 ```powershell
 $RepoRoot = (git rev-parse --show-toplevel)
-$SkillRoot = Join-Path $RepoRoot '.github/skills/accessibility/accessibility'
+$SkillRoot = Join-Path $RepoRoot 'plugins/trust-and-safety/skills/accessibility'
 ```
 
 Record the prior state before changing anything, so a later comparison can tell what this setup altered:
@@ -90,15 +79,15 @@ Before automated calibration, run the prerequisite-only probe. It starts no scre
 
 ```powershell
 Set-Location $SkillRoot
-uv run scripts/runtime_a11y/__main__.py run-calibration --config <path-to>/a11y-runtime.config.json --prerequisite-only
+uv run --locked scripts/runtime_a11y/__main__.py run-calibration --config <path-to>/a11y-runtime.config.json --prerequisite-only
 ```
 
 Paths passed to `--out` and `--run-root` are containment-checked against the repository root, not against your current directory. Pass them relative to `$RepoRoot`, or run the command from `$RepoRoot` with an explicit `--project`:
 
 ```powershell
 Set-Location $RepoRoot
-uv run --project .github/skills/accessibility/accessibility `
-  .github/skills/accessibility/accessibility/scripts/runtime_a11y/__main__.py run-calibration `
+uv run --locked --project plugins/trust-and-safety/skills/accessibility `
+  plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y/__main__.py run-calibration `
   --config docs/docusaurus/a11y-runtime.config.json `
   --prerequisite-only `
   --out .copilot-tracking/accessibility/local-runs/<date>/prereq.json
@@ -143,7 +132,7 @@ Omitting `--journey` authorizes only the journeys authored under `calibration.jo
 
 ```powershell
 Set-Location $SkillRoot
-uv run scripts/runtime_a11y/__main__.py run-calibration `
+uv run --locked scripts/runtime_a11y/__main__.py run-calibration `
   --config <path-to>/a11y-runtime.config.json `
   --journey screen-reader-integrity `
   --run-root <local-evidence-root>
@@ -161,7 +150,7 @@ After the integrity gate passes, start a new bounded run for the selected produc
 
 ```powershell
 Set-Location $SkillRoot
-uv run scripts/runtime_a11y/__main__.py run-all `
+uv run --locked scripts/runtime_a11y/__main__.py run-all `
   --config <path-to>/a11y-runtime.config.json `
   --probe probe-axe `
   --surface homepage `

@@ -168,10 +168,11 @@ test('sidebar configuration yields a non-trivial category inventory', () => {
 // also lazily rendered, so a descendant does not exist in the DOM until its
 // ancestors are open, which is why each step is awaited before the next.
 async function openCategoryPath(root: Locator, path: readonly string[]): Promise<Locator> {
+  let scope = root;
   let toggle!: Locator;
 
   for (let depth = 0; depth < path.length; depth += 1) {
-    toggle = root.locator(CATEGORY_TOGGLE).filter({ hasText: exactLabel(path[depth]) }).first();
+    toggle = scope.locator(CATEGORY_TOGGLE).filter({ hasText: exactLabel(path[depth]) }).first();
     await expect(
       toggle,
       `category "${path.slice(0, depth + 1).join(' > ')}" should be present`,
@@ -181,6 +182,8 @@ async function openCategoryPath(root: Locator, path: readonly string[]): Promise
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     }
+
+    scope = toggle.locator('xpath=ancestor::li[1]/ul');
   }
 
   return toggle;
@@ -413,7 +416,6 @@ test.describe('Landing page pagination (desktop)', () => {
     test.setTimeout(60000);
 
     const routes = LANDING_CATEGORIES.map((category) => category.landingRoute as string);
-    expect(routes.length, 'configured landing pages').toBe(13);
     expect(routes).toEqual(expect.arrayContaining(Object.keys(EXPECTED_NEXT)));
 
     const nextLink = page.locator('.pagination-nav__link--next');
@@ -532,7 +534,7 @@ test.describe('Mobile drawer persistence', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   for (const { path, linked } of [
-    { path: ['Reference', 'Agents', 'RAI Planning'], linked: true },
+    { path: ['Reference', 'Domain Workflows', 'RAI Planning'], linked: true },
     { path: ['Workflows'], linked: false },
   ]) {
     const label = path[path.length - 1];

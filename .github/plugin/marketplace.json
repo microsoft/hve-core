@@ -11,7 +11,7 @@
     {
       "name": "hve-core",
       "source": ".",
-      "description": "All HVE Core workflows, agents, skills, rules, and canvases. Choose this plugin instead of combining it with focused HVE plugins.",
+      "description": "Core HVE Core workflows, guard-isolated subagents, skills, rules, and canvases (excludes opt-in hve-experimentation, which can be installed alongside it). Do not combine with core focused plugins.",
       "version": "3.2.2",
       "author": {
         "name": "Microsoft",
@@ -31,8 +31,8 @@
     },
     {
       "name": "hve-base",
-      "source": "./.github/plugins/base",
-      "description": "Research, plan, implement, and review with RPI; build Copilot customizations with HVE Builder; review code with the RPI Workflow, Session Log, and Code Review canvases.",
+      "source": "./plugins/base",
+      "description": "Research, plan, implement, and review with RPI; build Copilot customizations with HVE Builder; set up HVE Core with HVE Setup; review code with the RPI Workflow, Session Log, and Code Review canvases.",
       "version": "3.2.2",
       "author": {
         "name": "Microsoft",
@@ -46,14 +46,15 @@
         "hve-base",
         "rpi",
         "hve-builder",
+        "hve-setup",
         "code-review",
         "canvases"
       ]
     },
     {
-      "name": "hve-sdlc",
-      "source": "./.github/plugins/sdlc",
-      "description": "Language coding standards, documentation authoring, root cause analysis, and Vally conformance testing. Pair with hve-base for RPI workflows and code review.",
+      "name": "hve-delivery",
+      "source": "./plugins/delivery",
+      "description": "Manage Git workflows, pull and merge requests, multi-platform backlogs (Azure DevOps, GitHub, Jira), documentation, and incident investigation and RCA.",
       "version": "3.2.2",
       "author": {
         "name": "Microsoft",
@@ -64,61 +65,18 @@
       "license": "MIT",
       "keywords": [
         "hve",
-        "sdlc",
-        "coding-standards",
-        "documentation",
-        "root-cause-analysis",
-        "vally"
-      ]
-    },
-    {
-      "name": "hve-project-planning",
-      "source": "./.github/plugins/project-planning",
-      "description": "Author and review ADRs, BRDs, PRDs, architecture diagrams, backlogs, SLOs, UX plans, and experiments, with Jira and GitLab workflows. Pair with hve-base for deeper research.",
-      "version": "3.2.2",
-      "author": {
-        "name": "Microsoft",
-        "url": "https://www.microsoft.com"
-      },
-      "homepage": "https://github.com/microsoft/hve-core",
-      "repository": "https://github.com/microsoft/hve-core",
-      "license": "MIT",
-      "keywords": [
-        "hve",
-        "project-planning",
-        "adr",
-        "brd",
-        "prd",
-        "architecture",
-        "backlog",
-        "jira",
-        "gitlab"
-      ]
-    },
-    {
-      "name": "hve-sdlc-git",
-      "source": "./.github/plugins/sdlc-git",
-      "description": "Set up Git, commit, merge, prepare GitHub pull requests, and manage GitHub backlog operations. Pair with hve-base for code review and RPI workflows.",
-      "version": "3.2.2",
-      "author": {
-        "name": "Microsoft",
-        "url": "https://www.microsoft.com"
-      },
-      "homepage": "https://github.com/microsoft/hve-core",
-      "repository": "https://github.com/microsoft/hve-core",
-      "license": "MIT",
-      "keywords": [
-        "hve",
+        "delivery",
         "git",
-        "github",
-        "pull-requests",
-        "backlog"
+        "backlog",
+        "documentation",
+        "investigation",
+        "root-cause-analysis"
       ]
     },
     {
-      "name": "hve-sdlc-azure-devops",
-      "source": "./.github/plugins/sdlc-azure-devops",
-      "description": "Plan and apply Azure Boards backlog changes, inspect Azure Pipelines builds, and prepare Azure Repos pull requests. Pair with hve-project-planning for requirements authoring.",
+      "name": "hve-planning",
+      "source": "./plugins/planning",
+      "description": "Author requirements (BRD/PRD/hypothesis/proposals/risk), architecture (ADRs, WAF reviews, C4, diagrams, SLOs, ISA-95, telemetry), Design Thinking, UX, data engineering, data science, AI evaluation, engagement reporting, and presentation media.",
       "version": "3.2.2",
       "author": {
         "name": "Microsoft",
@@ -129,16 +87,22 @@
       "license": "MIT",
       "keywords": [
         "hve",
-        "azure-devops",
-        "boards",
-        "pipelines",
-        "repos"
+        "planning",
+        "requirements",
+        "architecture",
+        "design-thinking",
+        "ux",
+        "data-engineering",
+        "data-science",
+        "ai-evaluation",
+        "engagement-reporting",
+        "media"
       ]
     },
     {
-      "name": "hve-sdlc-security",
-      "source": "./.github/plugins/sdlc-security",
-      "description": "Plan and review application security, software supply chain security (SSSC), privacy, Responsible AI, and accessibility. Pair with hve-base for code review.",
+      "name": "hve-trust-and-safety",
+      "source": "./plugins/trust-and-safety",
+      "description": "Plan and assess application security, software supply chain security (SSSC/VEX), privacy, Responsible AI, and accessibility using read-only guard-isolated subagents.",
       "version": "3.2.2",
       "author": {
         "name": "Microsoft",
@@ -149,13 +113,38 @@
       "license": "MIT",
       "keywords": [
         "hve",
+        "trust-and-safety",
         "security",
         "security-review",
         "sssc",
         "supply-chain",
+        "vex",
         "privacy",
         "responsible-ai",
         "accessibility"
+      ]
+    },
+    {
+      "name": "hve-experimentation",
+      "source": "./plugins/experimentation",
+      "description": "Opt-in experimental skills including Caveman prose mode, Copilot OpenTelemetry metrics, synthetic Design Thinking demo setup, and Mural board integration. Excluded from the default hve-core bundle.",
+      "version": "3.2.2",
+      "author": {
+        "name": "Microsoft",
+        "url": "https://www.microsoft.com"
+      },
+      "homepage": "https://github.com/microsoft/hve-core",
+      "repository": "https://github.com/microsoft/hve-core",
+      "license": "MIT",
+      "keywords": [
+        "hve",
+        "experimentation",
+        "experimental",
+        "opt-in",
+        "mural",
+        "otel",
+        "caveman",
+        "demo-setup"
       ]
     }
   ]

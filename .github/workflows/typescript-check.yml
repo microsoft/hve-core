@@ -76,6 +76,10 @@ jobs:
               echo '```text'
               cat typescript-check-output.txt
               echo '```'
+            elif grep -q "No TypeScript sources matched" typescript-check-output.txt; then
+              echo "ℹ️ **Status**: No TypeScript sources matched"
+              echo ""
+              echo "No TypeScript sources matched \`scripts/**/*.mts\` (no-work check)."
             else
               echo "✅ **Status**: Passed"
               echo ""

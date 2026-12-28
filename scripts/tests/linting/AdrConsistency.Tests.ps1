@@ -41,6 +41,34 @@ Describe 'Invoke-AdrConsistencyValidation pass fixtures' -Tag 'Unit' {
     }
 }
 
+Describe 'Invoke-AdrConsistencyValidation consolidated planner guidance' -Tag 'Unit' {
+    BeforeAll {
+        $script:PeerPlannerPassPath = Join-Path $script:FixtureRoot 'peer-planner-names' 'pass.md'
+        $script:PeerPlannerFailPath = Join-Path $script:FixtureRoot 'peer-planner-names' 'fail.md'
+    }
+
+    It 'accepts consolidated skill names without peer planner violations' {
+        $result = Invoke-AdrConsistencyValidation -Path $script:PeerPlannerPassPath -RepoRoot $script:RepoRoot
+
+        $result.Violations.Count | Should -Be 0
+        @($result.Violations | Where-Object { $_.ruleId -eq 'ADR-CONSISTENCY-004' }).Count | Should -Be 0
+    }
+
+    It 'guides authors to consolidated skills for non-canonical planner labels' {
+        $result = Invoke-AdrConsistencyValidation -Path $script:PeerPlannerFailPath -RepoRoot $script:RepoRoot
+        $hits = @($result.Violations | Where-Object { $_.ruleId -eq 'ADR-CONSISTENCY-004' })
+
+        $result.Violations.Count | Should -Be 1
+        $hits.Count | Should -Be 1
+        $message = $hits.message -join ' '
+        foreach ($skillName in @('security', 'responsible-ai', 'supply-chain', 'architecture')) {
+            $message | Should -Match ([regex]::Escape($skillName))
+        }
+        $message | Should -Match 'BRD Planner'
+        $message | Should -Match 'RPI Planner'
+    }
+}
+
 Describe 'Invoke-AdrConsistencyValidation affected component citations' -Tag 'Unit' {
     It 'accepts directory affected components cited in context' {
         $path = Join-Path $TestDrive 'directory-affected-component.md'

@@ -1,0 +1,35 @@
+[
+  {
+    "tag_name": "v3.4.0",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      { "name": "hve-core-3.4.0.vsix" },
+      { "name": "dependencies.spdx.json" }
+    ]
+  },
+  {
+    "tag_name": "prerelease-v3.5.1",
+    "draft": false,
+    "prerelease": true,
+    "assets": [
+      { "name": "hve-core-3.5.1.vsix" }
+    ]
+  },
+  {
+    "tag_name": "hve-core-v3.3.2",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      { "name": "hve-core-3.3.2.vsix" }
+    ]
+  },
+  {
+    "tag_name": "v3.3.1",
+    "draft": true,
+    "prerelease": false,
+    "assets": [
+      { "name": "hve-core-3.3.1.vsix" }
+    ]
+  }
+]

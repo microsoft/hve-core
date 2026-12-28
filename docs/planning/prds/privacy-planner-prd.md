@@ -3,9 +3,6 @@ prd_id: "PRD-2026-Q2-PRIVACY-PLANNER"
 title: "Privacy Planner PRD"
 description: "Product requirements for adding a first-class Privacy Planner, privacy-standards skill, and Privacy Reviewer to the hve-core planner family."
 author: "GitHub Copilot"
-ms.date: 2026-12-01
-ms.topic: concept
-sidebar_position: 2
 keywords: [prd, privacy, planner, privacy standards, data protection]
 tags: [project-planning, privacy, planner]
 status: "approved"

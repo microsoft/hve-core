@@ -55,21 +55,16 @@ network:
     - yarnpkg.com
 timeout-minutes: 15
 
-imports:
-  - ../agents/dependency-reviewer.agent.md
-
 checkout:
   sparse-checkout: |
     .github/copilot-instructions.md
-    .github/plugins/sdlc/instructions/coding-standards/
-    .github/plugins/sdlc/instructions/hve-core/
-    .github/instructions/hve-core/
-    .github/instructions/shared/
+    plugins/delivery/instructions/
+    .github/instructions/
     .devcontainer/
     .github/workflows/copilot-setup-steps.yml
     package.json
     package-lock.json
-    .github/plugins/
+    plugins/
     .github/skills/
 
 permissions:
@@ -121,7 +116,8 @@ For each dependency change, verify:
 
 * The license remains compatible with the project's MIT license.
 * GitHub Actions references use SHA pinning with a version comment.
-* No new dependencies were introduced (Dependabot bumps existing dependencies only).
+* No unnecessary or duplicate new dependencies were introduced (Dependabot bumps existing dependencies only; if a new dependency appears, assess necessity, active maintenance history, recent commits, and known security history).
+* Note any breaking changes or deprecations documented in the dependency's changelog or release notes, especially for major version bumps.
 * The bump does not introduce a known vulnerability (check Dependabot's own assessment).
 * Devcontainer and `copilot-setup-steps.yml` remain synchronized when both are affected.
 

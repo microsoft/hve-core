@@ -1,19 +1,10 @@
----
-title: "Method 7: High-Fidelity Prototypes"
-description: "Translate low-fidelity constraint discoveries into technically feasible implementations that validate whether user-validated solutions can be built and deployed."
-sidebar_position: 11
-author: Microsoft
-ms.date: 2026-09-28
-ms.topic: tutorial
-keywords: [design thinking, method-07, high-fidelity-prototypes]
-estimated_reading_time: 5
----
+# Method 7: High-Fidelity Prototypes
 
 ## What This Method Does
 
 Method 7 translates the constraint discoveries from Method 6 into technically feasible prototypes that prove solutions can work under real-world conditions. You build functional implementations with real data, test multiple technical approaches for systematic comparison, and document the trade-offs that inform user testing in Method 8.
 
-High-Fidelity Prototypes answer the question: can this actually be built and deployed? The focus is on technical proof and functional validation, not visual polish or production-ready interfaces. Method 7 follows three phases: translation planning, prototype construction, and specification drafting.
+High-Fidelity Prototypes answer the question: can this actually be built and deployed? The focus is on technical proof and functional validation, not visual polish or production-ready interfaces. Method 7 moves through translation planning, prototype construction, and specification drafting.
 
 ## When to Use
 
@@ -27,7 +18,7 @@ High-Fidelity Prototypes answer the question: can this actually be built and dep
 Method 7 is the **entry point to the Implementation Space**. The Implementation Space spans Methods 7 through 9 and focuses on proving that solutions work technically, validating them with users, and scaling them for deployment. Method 7 establishes technical feasibility, Method 8 gathers user evidence, and Method 9 handles iteration and rollout.
 
 > [!WARNING]
-> Focus on functional proof, not visual design. Over-engineering at this stage wastes resources on polish that user testing in Method 8 may invalidate. Build working systems, not finished products.
+> Test the working prototype under normal conditions rather than spending time on visual polish that user testing in Method 8 may change.
 
 ## Key Activities
 
@@ -41,9 +32,10 @@ Method 7 is the **entry point to the Implementation Space**. The Implementation 
 
 Review the constraint discovery log from Method 6. Identify the technical requirements each constraint implies and plan at least two implementation approaches.
 
-Use this prompt to begin technical prototyping:
+Use this prompt with `/design-thinking mode=coach` to begin technical prototyping:
 
 ```text
+/design-thinking mode=coach method=7
 Our low-fidelity testing revealed these constraints: [key constraints from Method 6].
 The concept requires [core functionality]. Help me identify 2-3 technical approaches
 that address these constraints, including trade-offs between performance, cost,
@@ -52,10 +44,10 @@ and integration complexity.
 
 When building High-Fidelity Prototypes:
 
-* Use real data, not simulated inputs
+* Use real data rather than simulated inputs
 * Test under actual environmental conditions (noise, lighting, workflow interruption)
 * Compare approaches systematically with consistent metrics
-* Document what fails and why, not just what succeeds
+* Document both failures and successes along with their causes
 
 ## Expected Outputs
 
@@ -69,19 +61,19 @@ When building High-Fidelity Prototypes:
 
 * Prototypes use real data and operate under actual environmental conditions
 * At least 2 to 3 distinct technical approaches were tested for comparison
-* Integration with existing systems is validated, not assumed
-* Documentation captures rejected approaches and their failure modes, not just the winning approach
+* Integration with existing systems is validated against real endpoints
+* Documentation captures rejected approaches and their failure modes alongside the selected approach
 * Focus remained on functional proof rather than visual polish or production readiness
 
 ## Next Method
 
-When you have functional prototypes validated under real conditions with documented trade-offs across multiple approaches, proceed to [Method 8: User Testing](method-08-test-validate.md) to conduct structured user testing with evidence-based evaluation.
+Once you have tested the working prototype under normal conditions and recorded tradeoffs and failures across approaches, proceed to [Method 8: User Testing](method-08-test-validate).
 
 ## Related Resources
 
-* [Method 6: Low-Fidelity Prototypes](method-06-lofi-prototypes.md)
-* [Method 8: User Testing](method-08-test-validate.md)
-* [Design Thinking Overview](README.md)
+* [Method 6: Low-Fidelity Prototypes](method-06-lofi-prototypes)
+* [Method 8: User Testing](method-08-test-validate)
+* [Design Thinking Overview](./)
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

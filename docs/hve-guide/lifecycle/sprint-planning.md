@@ -1,124 +1,117 @@
----
-title: "Stage 5: Sprint Planning"
-description: Organize work items into sprints and manage backlog priorities with AI-assisted planning
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-10-03
-ms.topic: how-to
-keywords:
-  - ai-assisted project lifecycle
-  - sprint planning
-  - backlog
-  - triage
-  - agile
-estimated_reading_time: 6
----
+# Stage 5: Sprint Planning
 
 ## Overview
 
-Sprint Planning organizes decomposed work items into actionable sprints. This stage covers backlog triage, work discovery, priority assignment, and sprint scoping using tracker-agnostic backlog management tools.
+Set the sprint goal and capacity, then review proposed priorities and assignments across Azure DevOps, GitHub Issues, or Jira with `/backlog`.
 
 ## When You Enter This Stage
 
-You enter Sprint Planning after completing [Stage 4: Decomposition](decomposition.md) with work items created and ready for prioritization.
+You enter Sprint Planning after completing [Stage 4: Decomposition](decomposition) with work items created and ready for prioritization.
 
 > [!NOTE]
-> Prerequisites: Work items exist in GitHub Issues or ADO. Repository has labels and milestones configured for sprint tracking.
+> Prerequisites: Work items exist in Azure DevOps, GitHub Issues, or Jira, with iterations, sprints, or milestones configured in the backing tracker.
 
 ## Available Tools
 
-| Tool                  | Type  | How to Invoke                      | Purpose                                                          |
-|-----------------------|-------|------------------------------------|------------------------------------------------------------------|
-| backlog-manager       | Agent | Select **backlog-manager** agent   | Manage the backlog end-to-end across ADO, GitHub, and Jira       |
-| backlog-plan discover | Skill | `/backlog-plan discover`           | Find candidate work items for sprint planning, read-only         |
-| backlog-plan triage   | Skill | `/backlog-plan triage`             | Classify and label unprocessed items, read-only                  |
-| backlog-plan sprint   | Skill | `/backlog-plan sprint`             | Create a sprint plan from backlog priorities, read-only          |
-| backlog-execute run   | Skill | `/backlog-execute run`             | Apply a reviewed handoff to the tracker                          |
-| backlog-execute add   | Skill | `/backlog-execute add`             | Add a single new item to the backlog                             |
-| backlog-management    | Skill | Auto-loaded by the Backlog Manager | Supplies backlog planning, triage, and story quality conventions |
+| Skill     | How to Invoke                 | Purpose                                                               |
+|-----------|-------------------------------|-----------------------------------------------------------------------|
+| `backlog` | `/backlog mode=plan discover` | Find candidate work items across Azure DevOps, GitHub, or Jira        |
+| `backlog` | `/backlog mode=plan triage`   | Propose labels, priorities, and assignments across trackers           |
+| `backlog` | `/backlog mode=plan sprint`   | Create a sprint plan from backlog priorities                          |
+| `backlog` | `/backlog mode=plan resume`   | Recover planning context from saved planning files                    |
+| `backlog` | `/backlog mode=groom`         | Assess GitHub issue health and prepare bounded writeback after review |
+| `backlog` | `/backlog mode=execute run`   | Apply a reviewed handoff to Azure DevOps, GitHub, or Jira             |
+| `backlog` | `/backlog mode=execute add`   | Add a single new item to the active tracker                           |
+
+Planning modes (`mode=plan`) are read-only and never change your tracker.
 
 ## Role-Specific Guidance
 
 TPMs lead Sprint Planning, balancing priorities across the backlog and coordinating with Tech Leads on technical sequencing. Tech Leads contribute capacity estimates and identify dependency chains.
 
-* [TPM Guide](../roles/tpm.md)
-* [Tech Lead Guide](../roles/tech-lead.md)
+* [TPM Guide](../roles/tpm)
+* [Tech Lead Guide](../roles/tech-lead)
 
 ## Starter Prompts
 
-### Issue Discovery
+### Work Item Discovery
 
-Survey the backlog for candidate work. Discovery is read-only and writes an analysis file you review before continuing:
+Survey the backlog for candidate work across Azure DevOps, GitHub, or Jira. Planning is read-only and writes an analysis file you review before continuing:
 
 ```text
-/backlog-plan discover
+/backlog mode=plan discover
 ```
 
-The workflow resolves your tracker, runs its preflight, and asks which discovery path fits. Supply search terms such as `authentication` and a target iteration such as `v2.4.0` when prompted, or point it at a requirements document such as `docs/architecture/prd-notifications.md`.
+Supply search terms such as `authentication` and a target sprint, iteration, or milestone when prompted, or point it at a requirements document such as `docs/architecture/prd-notifications.md`.
 
 ### Backlog Triage
 
-Classify untriaged items with label suggestions, iteration assignment, and duplicate detection:
+Triage is read-only. It proposes labels, priorities, and assignments, along with duplicate checks:
 
 ```text
-/backlog-plan triage
+/backlog mode=plan triage
 ```
 
-Triage is read-only. It writes a triage plan with its recommendations, and a separate execution pass applies them.
+Review the recommendations in `triage-plan.md`, then apply approved changes in a separate execution pass.
 
 ### Sprint Planning
 
-Build a prioritized sprint plan from a target iteration with capacity constraints and a sprint goal:
+Set the sprint goal and capacity, then review proposed priorities and assignments:
 
 ```text
-/backlog-plan sprint
+/backlog mode=plan sprint
 ```
 
 ### Backlog Execution
 
-Dry-run a reviewed handoff to preview item operations before committing changes:
+Dry-run a reviewed handoff to preview item operations before committing changes to Azure DevOps, GitHub, or Jira:
 
 ```text
-/backlog-execute run --dry-run
+/backlog mode=execute run --dry-run
 ```
 
 When the preview matches your intent, apply it:
 
 ```text
-/backlog-execute run
+/backlog mode=execute run
 ```
 
-Create a single new item conversationally, using repository templates where they exist:
+Use `/backlog mode=plan resume` to recover planning context. To continue an interrupted update, rerun `/backlog mode=execute run` with the reviewed handoff. It skips successful operations recorded in `handoff-logs.md`.
+
+Create a single new item conversationally, using repository or tracker templates where they exist:
 
 ```text
-/backlog-execute add
+/backlog mode=execute add
 ```
 
-### User Story Coaching
+### Backlog Grooming and Story Coaching
 
-Select **backlog-manager** agent to create a new story from a rough idea. The agent applies the story quality guidance in the `backlog-management` skill's story-quality reference:
+Invoke `/backlog mode=groom` for GitHub issue staleness and backlog health checks, or use `/backlog mode=plan` to draft or refine stories across Azure DevOps, GitHub Issues, and Jira:
 
 ```text
-I need a story for adding webhook notifications when deployment status changes. The platform team needs real-time alerts in their monitoring dashboard.
+/backlog mode=plan platform=ado I need a story for adding webhook notifications
+when deployment status changes. The platform team needs real-time alerts in
+their monitoring dashboard.
 ```
 
-Select **backlog-manager** agent to refine a vague existing story:
-
 ```text
-Help me refine this story: Title: Improve error handling, Description: Handle errors better, AC: Errors are handled
+/backlog mode=plan platform=jira Help me refine this story: Title: Improve
+error handling, Description: Handle errors better, AC: Errors are handled.
 ```
 
 ### Full Backlog Orchestration
 
-Select **backlog-manager** agent to coordinate triage and sprint planning end-to-end:
+Run triage and sprint planning read-only with `/backlog`, review the proposed priorities and assignments, and apply the reviewed handoff with `/backlog mode=execute run`:
 
 ```text
-Prepare the v2.4.0 milestone for sprint planning. Triage any needs-triage issues first, then build a prioritized sprint plan with a 15-issue capacity.
+/backlog mode=plan Prepare Sprint 24 for sprint planning. Propose labels,
+priorities, and assignments for unprocessed work items, then draft a sprint
+plan with a 15-item capacity.
 ```
 
 ## Stage Outputs and Next Stage
 
-Sprint Planning produces a scoped sprint with prioritized issues, assigned owners, and milestone targets. Transition to [Stage 6: Implementation](implementation.md) when the sprint is planned and work items are assigned.
+Sprint Planning produces a scoped sprint with prioritized work items, assigned owners, and iteration or milestone targets. Transition to [Stage 6: Implementation](implementation) when the sprint is planned and work items are assigned.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

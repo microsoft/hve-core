@@ -1,79 +1,56 @@
----
-title: Your First Research
-description: Use the rpi-research skill to investigate your own codebase
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-11-24
-ms.topic: tutorial
-keywords:
-  - getting started
-  - first research
-  - rpi research
-  - rpi workflow
-  - github copilot
-estimated_reading_time: 5
----
+# Research a question
+
+Run `/rpi phase=research` to investigate a question on its own. Planning can also request research when it needs more information.
 
 > [!NOTE]
-> Step 2 of 4 in the [Getting Started Journey](./).
-
-The RPI framework separates research from implementation. Before writing code,
-you gather evidence about the codebase. This exercise introduces the
-Research phase by itself, without the planning or implementation phases.
+> Optional exploration inside the [Getting Started Journey](./). Research gathers source-backed findings and stops without drafting a plan or modifying source files.
 
 ## Pick a Research Question
 
-Choose something you genuinely want to know about your codebase. Examples:
+Choose a question where the answer helps your active work. Examples:
 
 * "How are tests structured in this project?"
 * "What patterns does this codebase use for error handling?"
 * "What dependencies does the authentication module have?"
 
-Use a question where the answer would actually help you. Contrived exercises
-teach methodology; real questions teach methodology and produce useful output.
+Real questions produce reference notes you can reuse in later planning sessions.
 
-## Run the Research
+## Run the Research Phase
 
-1. Open GitHub Copilot Chat (`Ctrl+Alt+I` on Windows and Linux or
-  `Control+Command+I` on macOS).
-2. Type `/rpi-research` in the chat input. If you installed HVE Core as a
-  plugin, VS Code lists it as `/hve-core:rpi-research`.
-3. Type your question as a prompt.
+| Client                                 | How to invoke research                                                         |
+|----------------------------------------|--------------------------------------------------------------------------------|
+| Copilot CLI                            | `/rpi phase=research <question>`                                               |
+| GitHub Copilot App                     | Choose the `rpi` skill and start your request with `phase=research <question>` |
+| VS Code with All (`hve-core`) plugin   | `/hve-core:rpi phase=research <question>`                                      |
+| VS Code with focused `hve-base` plugin | `/hve-base:rpi phase=research <question>`                                      |
+| Repository copy in VS Code             | `/rpi phase=research <question>`                                               |
 
-The skill creates a dated research document at
-`.copilot-tracking/research/<YYYY-MM-DD>/<task-slug>-research.md` with findings,
-source references, decisions, and planning readiness. Completion time depends
-on the scope and available evidence.
+1. Open your client in your workspace (confirm your setup works via [First Interaction](./#first-interaction)).
+2. Send your question with `phase=research`, for example:
 
-## Read the Output
+   ```text
+   /rpi phase=research How are tests structured in this project?
+   ```
 
-Open the research document. Start with the Executive Summary, then read the
-findings. You'll find:
+The skill writes a dated research note at `.copilot-tracking/research/<YYYY-MM-DD>/<task-slug>-research.md` with findings, source references, open questions, and planning readiness, then stops before planning or implementation.
 
-* The skill cites source references for load-bearing facts.
-* Conclusions trace back to actual code through evidence-linked findings.
-* Areas where research was incomplete appear as remaining questions.
+## Read and Reuse the Output
 
-This is what evidence-led research looks like in RPI. Material conclusions
-should trace to sources, while incomplete findings remain explicit.
+Open the generated research note and start with the Executive Summary. Look for:
+
+* Source file references backing each load-bearing claim.
+* Conclusions traced directly to inspected code and configuration.
+* Open questions listed explicitly wherever evidence was incomplete.
 
 > [!NOTE]
-> Your first research document may feel verbose. That's intentional. Research
-> outputs are reference material for the planning phase, not finished prose.
-> Over time, you'll learn to scope questions tightly to get focused results.
+> Research documents are working reference material for planning rather than finished prose. Tighter questions produce shorter, more targeted findings.
 
-## What You Learned
+Give Copilot the saved research path when you start the plan with `/rpi phase=plan` or `/rpi phase=full`.
 
-* Researching before implementation reduces guesswork and rework.
-* RPI skills produce artifacts like research documents, not chat messages alone.
-* Artifacts carry context so the next phase builds on recorded evidence rather
-  than starting from scratch.
+## Next Steps
 
-## Next Step
-
-You've installed HVE Core, talked to an agent, and run your first research.
-The next step is a full Research, Plan, Implement cycle:
-[Your First Full Workflow](first-workflow).
+* Take a planning decision through implementation and review in [Your First Full Workflow](first-workflow)
+* Review phase flags and handoffs in the [RPI Skill Reference](../reference/skills/rpi)
 
 ---
 

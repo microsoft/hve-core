@@ -1,16 +1,4 @@
----
-title: Shared Library
-description: Shared utility scripts and modules used across hve-core automation
-author: HVE Core Team
-ms.date: 2026-10-24
-ms.topic: reference
-keywords:
-  - powershell
-  - utilities
-  - ci
-  - downloads
-estimated_reading_time: 3
----
+# Shared Library
 
 This directory contains shared utility scripts and modules used across the
 `hve-core` automation scripts.

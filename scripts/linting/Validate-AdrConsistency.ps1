@@ -146,7 +146,8 @@ function Resolve-AdrFiles {
                 })
         }
 
-        $changed = Get-ChangedFilesFromGit -BaseBranch $BaseBranch -FileExtensions @('*.md')
+        $changed = Get-ChangedFilesFromGit -BaseBranch $BaseBranch -FileExtensions @('*.md') -IncludeDeleted
+        $hasDeletedInScope = $false
         foreach ($file in $changed) {
             $full = if ([System.IO.Path]::IsPathRooted($file)) { $file } else { Join-Path -Path $RepoRoot -ChildPath $file }
             $absolute = [System.IO.Path]::GetFullPath($full)
@@ -165,7 +166,31 @@ function Resolve-AdrFiles {
                 }
                 if (-not $included) { continue }
             }
-            if (Test-Path -LiteralPath $full) { $null = $resolved.Add($full) }
+            if (Test-Path -LiteralPath $full) {
+                $null = $resolved.Add($full)
+            }
+            else {
+                $hasDeletedInScope = $true
+            }
+        }
+
+        # Validate every surviving ADR under target paths when any in-scope ADR
+        # was deleted or renamed away so broken lineage links are caught.
+        if ($hasDeletedInScope) {
+            $resolved.Clear()
+            foreach ($p in $Paths) {
+                $full = if ([System.IO.Path]::IsPathRooted($p)) { $p } else { Join-Path -Path $RepoRoot -ChildPath $p }
+                $absolute = [System.IO.Path]::GetFullPath($full)
+                if (-not $absolute.StartsWith($boundary, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+                if (-not (Test-Path -LiteralPath $full)) { continue }
+                if ((Get-Item -LiteralPath $full).PSIsContainer) {
+                    Get-ChildItem -LiteralPath $full -Recurse -Filter '*.md' -File |
+                        ForEach-Object { $null = $resolved.Add($_.FullName) }
+                }
+                else {
+                    $null = $resolved.Add($full)
+                }
+            }
         }
     }
     elseif ($Files) {

@@ -8,7 +8,7 @@
     {
       "noticeType": "professional-review-reminder",
       "shownAt": "2026-05-09T14:32:00Z",
-      "source": ".github/instructions/security/identity.instructions.md",
+      "source": "plugins/trust-and-safety/skills/security/references/frameworks/mcsb/02-identity-management.md",
       "details": { "phase": "phase4" }
     }
   ],

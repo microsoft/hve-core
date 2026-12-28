@@ -1,0 +1,15 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://example.invalid/vex/synthetic-001",
+  "author": "Synthetic Test Owner",
+  "timestamp": "2026-12-10T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": { "name": "CVE-2026-00001" },
+      "products": [{ "@id": "pkg:npm/example-parser@1.0.0" }],
+      "status": "under_investigation",
+      "action_statement": "Awaiting call-graph verification."
+    }
+  ]
+}

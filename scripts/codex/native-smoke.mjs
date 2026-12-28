@@ -31,13 +31,14 @@ export function observeAssembly(request, expected, childThread) {
 
 async function localProvider(projection) {
   const { catalog } = projection;
-  const skill = catalog.skills.find(item => item.name === 'rpi-plan');
-  const role = catalog.agents.find(item => item.name === 'RPI Agent');
+  const skill = catalog.phaseSkills.find(item => item.name === 'rpi-plan');
+  const role = catalog.agents.find(item => item.name === 'Privacy Control Assessor');
+  assert.ok(skill && role?.preloads.includes('privacy'), 'Expected the planning shortcut and a privacy-preloaded role.');
   const canonical = async file => (await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '').trim();
   const expected = { bridge: projection.bridge?.trim() ?? 'node "${CODEX_HOME:-$HOME/.codex}/.hve-codex/runtime/rules.mjs" --path',
-    skillMarker: `Read \`${skill.contentPath}\` and follow its body.`,
-    roleBody: await canonical('.github/plugins/base/agents/hve-core/rpi-agent.agent.md'),
-    preloadBody: await canonical('.github/plugins/base/skills/rpi/rpi/SKILL.md'),
+    skillMarker: 'Run only the requested RPI phase with `phase=plan`.',
+    roleBody: await canonical('plugins/trust-and-safety/agents/privacy-control-assessor.agent.md'),
+    preloadBody: await canonical('plugins/trust-and-safety/skills/privacy/SKILL.md'),
     childTask: `Return the word ready for ${randomUUID()}. Do not call tools.` };
   assert.ok(expected.roleBody && expected.preloadBody);
   const evidence = { bootstrap: false, explicitSkill: false, role: false, preload: false, requests: 0 };
@@ -203,8 +204,9 @@ async function main() {
     assert.ok(entry, 'Codex did not return the requested consumer.');
     assert.deepEqual(entry.errors, [], 'Native skill loader errors');
     const discovered = entry.skills.filter(skill => skill.name.startsWith('hve-'));
-    const expected = [...projection.catalog.skills.map(skill => `${skill.nativeName}:${skill.entryPath}`),
-      ...projection.catalog.agents.filter(agent => agent.roleSkill).map(agent => `${agent.roleSkill}:${agent.roleSkillPath}`)];
+    const expected = [...projection.catalog.skills, ...projection.catalog.phaseSkills].map(skill => `${skill.nativeName}:${skill.entryPath}`);
+    expected.push(
+      ...projection.catalog.agents.filter(agent => agent.roleSkill).map(agent => `${agent.roleSkill}:${agent.roleSkillPath}`));
     assert.deepEqual(discovered.map(skill => `${skill.name}:${relative(installation, skill.path)}`).sort(), expected.sort());
     assert.ok(discovered.every(skill => skill.enabled), 'Disabled HVE entry');
     await app.rpc('config/read', { cwd, includeLayers: true });

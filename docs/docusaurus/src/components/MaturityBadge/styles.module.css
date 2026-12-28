@@ -1,15 +1,12 @@
 .badgeWrapper {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  margin-left: auto;
-  padding: 0.125rem 0.5rem;
-  border-radius: 2px;
+  border-radius: 6px;
+  font-family: var(--ifm-font-family-monospace);
   font-size: 0.75rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03125rem;
-  line-height: 1rem;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
   flex-shrink: 0;
   position: relative;
   z-index: 20;
@@ -19,48 +16,51 @@
 .badgeLink {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  min-height: 24px;
+  padding: 2px 8px;
   color: inherit;
   text-decoration: none;
   pointer-events: auto;
   cursor: pointer;
-  border-radius: 2px;
+  border-radius: 6px;
 }
 
-.badgeLink:focus-visible {
-  outline: 2px solid var(--ifm-color-primary);
-  outline-offset: 2px;
+.badgeLink:hover {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .tooltip {
   position: absolute;
   top: 100%;
-  right: 0;
-  left: auto;
-  transform: translateY(0.5rem);
-  background: var(--ifm-color-emphasis-800, #333);
-  color: var(--ifm-color-emphasis-100, #fff);
-  padding: 0.5rem 0.75rem;
-  border-radius: 4px;
+  left: 0;
+  right: auto;
+  transform: translateY(8px);
+  background: var(--fg);
+  color: var(--bg);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-family: var(--ifm-font-family-base);
   font-size: 0.75rem;
   font-weight: 500;
-  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.45;
   white-space: normal;
   width: max-content;
-  max-width: min(15rem, 220px, calc(100vw - 2.5rem));
+  max-width: min(15rem, 220px, calc(100vw - 4rem));
   z-index: 10;
   pointer-events: auto;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.15s ease, visibility 0.15s ease, transform 0.15s ease;
 }
 
 .badgeWrapper:hover .tooltip,
 .badgeWrapper:focus-within .tooltip {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0.25rem);
+  transform: translateY(4px);
 }
 
 .tooltipDismissed,
@@ -68,17 +68,17 @@
 .badgeWrapper:focus-within .tooltipDismissed {
   opacity: 0;
   visibility: hidden;
-  transform: translateY(0.5rem);
+  transform: translateY(8px);
 }
 
 .tooltip::after {
   content: '';
   position: absolute;
   bottom: 100%;
-  right: 1rem;
-  left: auto;
+  left: 16px;
+  right: auto;
   border: 6px solid transparent;
-  border-bottom-color: var(--ifm-color-emphasis-800, #333);
+  border-bottom-color: var(--fg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -89,31 +89,32 @@
 
 .maturityBadgeMd {
   font-size: 0.875rem;
-  padding: 0.25rem 0.75rem;
-  line-height: 1.25rem;
 }
 
-.maturityIcon {
-  font-size: 1em;
-  line-height: 1;
-}
-
-.maturityStable {
-  background: #e6f6e6;
-  color: #006b00;
+.maturityBadgeMd .badgeLink {
+  padding: 4px 10px;
 }
 
 .maturityPreview {
-  background: #fff8e6;
-  color: #7a4f00;
+  background: #fff4d6;
+  color: #6e4500;
+  border: 1px solid #d9b65c;
+}
+
+:global([data-theme='dark']) .maturityPreview {
+  background: #2c2310;
+  color: #f7c96e;
+  border-color: #6b5323;
 }
 
 .maturityExperimental {
-  background: #eef9fd;
-  color: #005f73;
+  background: var(--soft);
+  color: var(--blue);
+  border: 1px solid var(--line);
 }
 
 .maturityUnknown {
-  background: #f0f0f0;
-  color: #666;
+  background: var(--wash);
+  color: var(--dim);
+  border: 1px solid var(--line);
 }

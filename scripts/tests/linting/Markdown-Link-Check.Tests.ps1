@@ -308,6 +308,24 @@ Describe 'Get-MarkdownTarget' -Tag 'Unit' {
                 $args -contains '--exclude-standard'
             } -Times 1 -Exactly
         }
+
+        It 'Includes tracked Markdown under focused plugin roots' {
+            $pluginMarkdown = Join-Path $script:TempDir 'plugins/base/skills/demo/SKILL.md'
+            New-Item -ItemType Directory -Path (Split-Path $pluginMarkdown -Parent) -Force | Out-Null
+            Set-Content -LiteralPath $pluginMarkdown -Value '# Demo' -Encoding UTF8
+            Mock git {
+                if ($args -contains 'rev-parse') {
+                    $global:LASTEXITCODE = 0
+                    return $script:TempDir
+                }
+                elseif ($args -contains 'ls-files') {
+                    $global:LASTEXITCODE = 0
+                    return @('plugins/base/skills/demo/SKILL.md')
+                }
+            }
+
+            Get-MarkdownTarget -InputPath $script:TempDir | Should -Contain $pluginMarkdown
+        }
     }
 
     Context 'Changed-files-only filtering' {

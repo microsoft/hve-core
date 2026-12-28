@@ -1,118 +1,107 @@
----
-title: Accessibility Reviewer
-description: Orchestrator agent that profiles a codebase, assesses applicable accessibility skills, verifies findings, and generates a consolidated WCAG, ARIA APG, COGA, Section 508, and EN 301 549 conformance report
-sidebar_position: 2
-sidebar_label: Accessibility Reviewer
-keywords:
-  - accessibility reviewer
-  - accessibility audit
-  - WCAG 2.2
-  - Section 508
-  - conformance report
-tags:
-  - agents
-  - accessibility
-author: Microsoft
-ms.date: 2026-10-02
-ms.topic: concept
-estimated_reading_time: 6
----
+# Accessibility Reviewer
 
-The Accessibility Reviewer is an orchestrator agent that audits a codebase against accessibility skills, verifies the findings, and produces a consolidated conformance report. It delegates to specialized subagents and supports audit, diff, and plan modes.
+Accessibility review runs through `/accessibility mode=review` (`hve-trust-and-safety` or `hve-core`). In VS Code with a plugin installed, invoke `/hve-core:accessibility mode=review` or `/hve-trust-and-safety:accessibility mode=review`. It profiles a codebase, evaluates applicable accessibility frameworks in isolated `general-purpose` subagents, verifies `FAIL` and `PARTIAL` findings before reporting, and writes a consolidated conformance report across `audit`, `diff`, and `plan` scopes.
 
-> A reviewer is only as useful as the findings it can defend. Every FAIL and PARTIAL finding passes through deep verification before it reaches the report.
+> Every `FAIL` and `PARTIAL` finding in `audit` and `diff` reviews passes through independent verification so the final report cites concrete evidence and respects method adequacy boundaries.
 
 ## Purpose
 
-* Profile the codebase to determine which accessibility skills apply.
-* Assess applicable skills (WCAG 2.2, ARIA APG, COGA, Section 508, EN 301 549) and collect findings.
-* Verify FAIL and PARTIAL findings through a deep verifier before reporting.
-* Generate a consolidated report with summary counts and a severity breakdown.
+* Profile the codebase to identify which accessibility framework references apply without bulk-loading unused framework files.
+* Assess applicable frameworks (`wcag-22`, `aria-apg`, `coga`, `section-508`, `en-301-549`, `graphics-aria-svg-aam`, and `at-announcement-model`) while enforcing cite-only handling for EN 301 549.
+* Distinguish static-decidable checks from interaction, announcement, adaptive-rendering, and faux-semantics classes that require runtime probes or human assistive-technology testing.
+* Produce a consolidated report with summary metrics, severity grouping, excluded framework reasons, and unchecked human-review checkboxes.
 
 ## When to Use
 
-| Scenario                                             | Recommended mode  |
-|------------------------------------------------------|-------------------|
-| Full review of an existing codebase                  | `audit` (default) |
-| Review only the surfaces touched by a set of changes | `diff`            |
-| Evaluate an accessibility plan document before build | `plan`            |
+| Scenario                                             | Recommended review scope |
+|------------------------------------------------------|--------------------------|
+| Full review of an existing codebase                  | `audit` (default)        |
+| Review only the surfaces touched by a set of changes | `diff`                   |
+| Evaluate an accessibility plan document before build | `plan`                   |
 
-## Modes and Inputs
+For runtime browser or screen-reader probes and design-intent checks, pair `mode=review` with `/accessibility mode=probe`, `/accessibility mode=coverage`, and `/accessibility mode=verify-intent`. See the [Accessibility skill reference](../../reference/skills/accessibility) for full options.
 
-:::table{caption="Review modes and the inputs each mode accepts"}
+## Review Scopes and Inputs
 
-| Mode    | Behavior                                                                      | Key inputs                           |
-|---------|-------------------------------------------------------------------------------|--------------------------------------|
-| `audit` | Profiles the full codebase, assesses applicable skills, and verifies findings | Optional path focus, skills override |
-| `diff`  | Assesses only the changed files, then verifies findings                       | Changed files                        |
-| `plan`  | Assesses a plan document and passes findings through without verification     | Plan document                        |
+:::table{caption="Review scopes and the inputs each scope accepts"}
+
+| Scope   | Behavior                                                                           | Key inputs                              |
+|---------|------------------------------------------------------------------------------------|-----------------------------------------|
+| `audit` | Profiles the full codebase, assesses applicable frameworks, and verifies findings  | Optional path focus, framework override |
+| `diff`  | Assesses changed files against applicable frameworks, then verifies findings       | Changed files                           |
+| `plan`  | Evaluates a plan document and passes findings through without runtime verification | Plan document                           |
 
 :::
 
-Additional inputs accepted across modes include an optional path focus, a skills-list override, a target skill (which fast-paths past the profiler), and a prior scan report.
+Additional inputs accepted across scopes include an optional path focus, a framework override list, a single target framework (which skips profiling), and a prior scan report.
+
+## Method Adequacy and Tier Graduation
+
+Review findings follow strict method adequacy rules mapped in `scripts/runtime_a11y/probe-criteria-map.json`:
+
+* Static analysis (`axe` and source inspection) decides only static-decidable structure (`1.1.1`, `1.4.3`, `2.4.2`, `3.1.1`, and accessible name presence).
+* Static analysis only informs interaction behavior (`2.1.1`, `2.1.2`, `2.4.3`, `2.4.7`, `2.4.11`), announcement correctness (`1.3.1`, `4.1.2`, `4.1.3`), adaptive rendering (`1.4.4`, `1.4.10`, `1.4.12`), and faux semantics (`1.3.1` and `2.4.3`), which require runtime probes or a human assistive-technology pass to decide.
+* Passing assistive-technology calibration proves harness readiness rather than product conformance.
+* Tier graduation (`riskClassification.tier` or `A11Y_TIER`) enforces core probes across every tier, keeps interaction, announcement, adaptive, and faux-semantics probes advisory at `basic`, ratchets them to blocking on new or changed surfaces at `standard` (default), and enforces blocking everywhere at `comprehensive`.
 
 ## The Pipeline
 
 ```mermaid
 flowchart LR
   accTitle: Accessibility Review Pipeline
-  accDescr: Review moves from setup through codebase profiling, applicable-skill assessment, finding verification, report generation, and summary computation.
+  accDescr: Review moves from setup through codebase profiling, scoped framework assessment in general-purpose subagents, finding verification, report generation, and summary computation.
   A["Setup"] --> B["Profile Codebase"]
-  B --> C["Assess Applicable Skills"]
+  B --> C["Scoped Framework<br/>Assessments"]
   C --> D["Verify Findings"]
   D --> E["Generate Report"]
   E --> F["Compute Summary"]
 ```
 
-| Step | Stage                    | What happens                                                                                                             |
-|------|--------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| 1    | Setup                    | Resolve mode, focus paths, and the skill set to assess                                                                   |
-| 2    | Profile Codebase         | The Codebase Profiler determines which skills apply; a supplied target skill bypasses this step                          |
-| 3    | Assess Applicable Skills | Each applicable skill produces findings; diff mode assesses only changed files, plan mode assesses the plan content      |
-| 4    | Verify Findings          | Audit and diff modes run the Finding Deep Verifier per skill for FAIL and PARTIAL findings; plan mode skips verification |
-| 5    | Generate Report          | The Report Generator produces the consolidated report from verified findings                                             |
-| 6    | Compute Summary          | A completion summary displays counts, assessed skills, the report path, and any excluded skills with reasons             |
+| Step | Stage                        | What happens                                                                                  |
+|------|------------------------------|-----------------------------------------------------------------------------------------------|
+| 1    | Setup                        | Resolve review scope (`audit`, `diff`, `plan`), focus paths, and framework set                |
+| 2    | Profile Codebase             | Determine which framework references apply unless a single target framework was supplied      |
+| 3    | Scoped Framework Assessments | Dispatch `general-purpose` subagents scoped to one `references/frameworks/<id>.md` file each  |
+| 4    | Verify Findings              | Verify `FAIL` and `PARTIAL` findings in `audit` and `diff` scopes (`plan` skips verification) |
+| 5    | Generate Report              | Assemble the consolidated conformance report with the verbatim review CAUTION notice          |
+| 6    | Compute Summary              | Print counts, assessed frameworks, report path, and any excluded frameworks with reasons      |
 
-## Subagents
+## Scoped Subagent Execution
 
-| Subagent                     | Responsibility                                                |
-|------------------------------|---------------------------------------------------------------|
-| Codebase Profiler            | Determines which accessibility skills apply to the codebase   |
-| Accessibility Skill Assessor | Assesses a single skill and produces findings                 |
-| Finding Deep Verifier        | Re-verifies FAIL and PARTIAL findings in audit and diff modes |
-| Report Generator             | Produces the consolidated conformance report                  |
+`/accessibility mode=review` does not require a dedicated custom `.agent.md` subagent. When evaluating multiple frameworks, the skill dispatches standard `general-purpose` subagents, each scoped to a single file under `references/frameworks/` along with `references/workflows/framework-assessment.md` and `references/license-posture.md`.
 
-If a subagent response is incomplete or malformed, the orchestrator retries once and then excludes that skill, recording the reason.
+This prevents bulk-loading the entire framework directory into a single context window. If a subagent response is incomplete or malformed, the workflow retries once and otherwise records that framework as excluded with the reason.
 
 ## Outputs
 
-The reviewer writes a consolidated report under `.copilot-tracking/accessibility/{{YYYY-MM-DD}}/`. Report filenames encode the review mode, repository slug, and date:
+Reports are written under `.copilot-tracking/accessibility/{{YYYY-MM-DD}}/`:
 
-* `accessibility-report-{{REPO}}-{{YYYYMMDD}}.md` for audit mode
-* `accessibility-report-diff-{{REPO}}-{{YYYYMMDD}}.md` for diff mode
-* `accessibility-plan-assessment-{{REPO}}-{{YYYYMMDD}}.md` for plan mode
+* `accessibility-report-{{REPO}}-{{YYYYMMDD}}.md` for `audit` scope
+* `accessibility-report-diff-{{REPO}}-{{YYYYMMDD}}.md` for `diff` scope
+* `accessibility-plan-assessment-{{REPO}}-{{YYYYMMDD}}.md` for `plan` scope
 
-The report includes summary counts, the list of assessed skills, a severity breakdown, and any excluded skills with reasons.
+Each report includes summary counts, assessed frameworks, severity groupings, method-adequacy boundaries, and any excluded frameworks with reasons.
 
 ## Cross-Planner Integration
 
-The reviewer's deterministic signals can be shared with the Security Planner's profiler and vice versa when both run in the same session. See [Cross-Planner Integration](../../getting-started/cross-planner-integration.md) for the full matrix.
+Deterministic profiling signals can be shared with `/security` when both run in the same planning or review cycle. See [Cross-Planner Integration](../../getting-started/cross-planner-integration) for the full matrix.
 
 ## Related Files
 
-| File type | Location                                                                          |
-|-----------|-----------------------------------------------------------------------------------|
-| Agent     | `.github/agents/accessibility/accessibility-reviewer.agent.md`                    |
-| Skill     | `.github/skills/accessibility/accessibility-coverage-matrix/SKILL.md`             |
-| Subagent  | `.github/agents/accessibility/subagents/accessibility-surface-inventory.agent.md` |
-| Skills    | `.github/skills/accessibility/`                                                   |
-| Reports   | `.copilot-tracking/accessibility/`                                                |
+| File type  | Location                                                                                                                                         |
+|------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| Skill      | [`/accessibility` reference](../../reference/skills/accessibility) (`plugins/trust-and-safety/skills/accessibility/SKILL.md`)                    |
+| Workflows  | `plugins/trust-and-safety/skills/accessibility/references/workflows/reviewer-orchestration.md`, `coverage-matrix.md`, and `surface-inventory.md` |
+| References | `plugins/trust-and-safety/skills/accessibility/references/`                                                                                      |
+| Reports    | `.copilot-tracking/accessibility/`                                                                                                               |
 
 ## Next Steps
 
 * [Accessibility Planner](accessibility-planner) for upstream framework selection and backlog handoff.
-* [Coverage matrix workflow](coverage-matrix) as a complementary runtime probe capability for accessibility coverage analysis.
-* [Accessibility Planner Quickstart](../../getting-started/accessibility-planner) for a five-minute walkthrough.
+* [Accessibility Coverage Matrix](coverage-matrix) for criterion-by-surface-by-method coverage tracking and runtime probes.
+* [Accessibility Planner Quickstart](../../getting-started/accessibility-planner) for a short guided walkthrough.
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

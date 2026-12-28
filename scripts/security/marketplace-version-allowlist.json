@@ -1,0 +1,134 @@
+{
+  "versions": [
+    {
+      "version": "3.3.101",
+      "vsixSha256": "166917ddc094b7452acec3ef1be36d543b69adcc38b46e4a415b244250869167",
+      "reason": "Legacy release hve-core-v3.3.101 attested by release-prerelease.yml at 0d4452b3. Marketplace contents match the attested release asset."
+    },
+    {
+      "version": "3.3.41",
+      "vsixSha256": "d9f857271a213dd04a94261c8f33eb2efbffd1acde0056083cbf30d67ac05bac",
+      "reason": "Legacy release hve-core-v3.3.41 attested by release-prerelease.yml at 62c97a74. Marketplace contents match the attested release asset."
+    },
+    {
+      "version": "3.3.27",
+      "vsixSha256": "acb2101db8070f2e3a8a1bb19694f2d20907a006125ec788f990c3f5a9ac11c0",
+      "reason": "Legacy release hve-core-v3.3.27 attested by release-prerelease.yml at 3cade0d7. Marketplace contents match the attested release asset."
+    },
+    {
+      "version": "3.3.10",
+      "vsixSha256": "d9dd5cb47e566986d052e92560ea4534800b9e7d39687a17a47fc32f5515cc76",
+      "reason": "Legacy release hve-core-v3.3.10 attested by release-prerelease.yml at 5da0c005. Marketplace contents match the attested release asset."
+    },
+    {
+      "version": "3.3.1",
+      "vsixSha256": "ab8065bd7277d0a97c95e643107b7874e09c430d5d907d5b5339d8d49227964b",
+      "reason": "Legacy release hve-core-v3.3.1 attested by release-prerelease.yml at 7d63c6d0. Marketplace contents match the attested release asset."
+    },
+    {
+      "version": "3.2.2",
+      "vsixSha256": "cae0506253a6cab88ede3043876df5de095a5812689ef6df1ce1d3430331d4ca",
+      "reason": "Legacy release hve-core-v3.2.2 attested by release-stable.yml at e69486a5. Marketplace contents match the attested release asset."
+    },
+    {
+      "version": "3.1.46",
+      "vsixSha256": "ca38ed61aac78da9fe3bec695188d1a732891453567eac12064e7df01e96d59a",
+      "reason": "Legacy release hve-core-v3.1.46 attested by prerelease-release.yml at eb45d693. Marketplace contents match the attested release asset."
+    },
+    {
+      "version": "3.0.2",
+      "vsixSha256": "4dbac8b3c42102351cd3ab6038cc8645f8ab687f16ef3b7a002db3b5c43b85bd",
+      "reason": "Legacy release hve-core-v3.0.2 attested by main.yml at 975e862d. Marketplace contents match the attested release asset."
+    },
+    {
+      "version": "3.0.1",
+      "vsixSha256": "62a7ab26921a7bd74fd7fe3e4ffb315fe43bd972205d2290f56c7c9ea1afc728",
+      "reason": "Legacy release hve-core-v3.0.1 attested by main.yml at 64102df5. Marketplace contents match the attested release asset."
+    },
+    {
+      "version": "3.0.0",
+      "vsixSha256": "9d64904fff64d7a4858abb7e23dbd6fb917f057978a39e2cfbde0d97a36f2d09",
+      "reason": "Legacy release hve-core-v3.0.0 attested by main.yml at 75b7ec16. Marketplace contents match the attested release asset."
+    },
+    {
+      "version": "2.3.10",
+      "vsixSha256": "962bf96652eccc1bb51f588c90087852be628e995c77cd14f1301a6103a5e45a",
+      "reason": "Pre-Release channel build of release hve-core-v2.3.10. Its contents match the attested Stable asset except for 11 Pre-Release-only GitHub backlog artifacts (1 agent, 5 instructions, 5 prompts) that match the source at the tag byte for byte, their package.json contributions, and the PreRelease manifest flag."
+    },
+    {
+      "version": "2.3.9",
+      "vsixSha256": "6f7a393893c4982ba400e0ca70d0aeb226b892a8d204df37f52f65021c4b8b3e",
+      "reason": "Pre-Release channel build of release hve-core-v2.3.9. Its contents match the attested Stable asset except for 11 Pre-Release-only GitHub backlog artifacts (1 agent, 5 instructions, 5 prompts) that match the source at the tag byte for byte, their package.json contributions, and the PreRelease manifest flag."
+    },
+    {
+      "version": "2.3.4",
+      "vsixSha256": "828d48b5438090deb6bf3017abd98765b5eb244605c5cded87e86a7317288193",
+      "reason": "Pre-Release channel build of release hve-core-v2.3.4. Its contents match the attested Stable asset except for 11 Pre-Release-only GitHub backlog artifacts (1 agent, 5 instructions, 5 prompts) that match the source at the tag byte for byte, their package.json contributions, and the PreRelease manifest flag."
+    },
+    {
+      "version": "2.2.0",
+      "vsixSha256": "b6ee1cce08b86b152c8006e29e96806749470a79bc15f3407ece0529d807db35",
+      "reason": "Legacy release hve-core-v2.2.0 attested by main.yml at a8cb5494. Marketplace contents match the attested release asset."
+    },
+    {
+      "version": "2.1.0",
+      "vsixSha256": "300683eae502de85606541accb0a35e6cf50b231087e529a3d65440bd5e657d5",
+      "reason": "Pre-Release channel build of release hve-core-v2.1.0. Its contents match the attested asset except that the changelog is omitted and the manifest sets the PreRelease flag."
+    },
+    {
+      "version": "2.0.1",
+      "vsixSha256": "366d6ad7d476b8c0ca548a2c3e36a3cfb2847088da3a4e82cc89da32dcc0f1e3",
+      "reason": "Legacy release hve-core-v2.0.1 attested by main.yml at 46129298. Marketplace contents match the attested release asset."
+    },
+    {
+      "version": "2.0.0",
+      "vsixSha256": "98db685e315c03f4f87acf4fdc062326b48309b8bdd25e06c1078ac58fc44d8f",
+      "reason": "Legacy release hve-core-v2.0.0 was created by the release bot before attestations existed. The release has no VSIX asset, and the Marketplace upload followed about six minutes later."
+    },
+    {
+      "version": "1.1.0",
+      "vsixSha256": "adce1bd8b55cb8dccfcd40441bde8043b6d81aff1958f7f5401f25f3ced71fe9",
+      "reason": "Pre-Release publish for release hve-core-v1.1.0, which has no package asset, so no attested package exists to compare against."
+    },
+    {
+      "version": "1.0.7",
+      "vsixSha256": "cf9f50973001106fc160b874eba7f2446b4f11fe825d3b41fbd83e1dce45c5f7",
+      "reason": "Published before the release pipeline existed. No GitHub release or attestation exists to compare against."
+    },
+    {
+      "version": "1.0.6",
+      "vsixSha256": "de93a088f6324a8a1a1cacc365a42794a8b7bb155d32679a672ce945fe83471f",
+      "reason": "Published before the release pipeline existed. No GitHub release or attestation exists to compare against."
+    },
+    {
+      "version": "1.0.5",
+      "vsixSha256": "ab26fb39315d5f4350ab17fe589aa9cde888973e98518594d2bb569246f8eda6",
+      "reason": "Published before the release pipeline existed. No GitHub release or attestation exists to compare against."
+    },
+    {
+      "version": "1.0.4",
+      "vsixSha256": "f3e7a9f2aff9ab339ba7ba1606f47b664f0fc428318c9981d3b9d4411f92f116",
+      "reason": "Published before the release pipeline existed. No GitHub release or attestation exists to compare against."
+    },
+    {
+      "version": "1.0.3",
+      "vsixSha256": "66a9aa2c20ae636cd13993b65eaf95a814890f982655999bd122a1176c349164",
+      "reason": "Published before the release pipeline existed. No GitHub release or attestation exists to compare against."
+    },
+    {
+      "version": "1.0.2",
+      "vsixSha256": "fad0b536475c66ac42d589d921ef92ac243c1a5781be006273f9f04ced840aa5",
+      "reason": "Published before the release pipeline existed. No GitHub release or attestation exists to compare against."
+    },
+    {
+      "version": "1.0.1",
+      "vsixSha256": "738e25248090819c77f7329145acbc4086ea9a07fa8727bf0696e2b448a0e07f",
+      "reason": "Published before the release pipeline existed. No GitHub release or attestation exists to compare against."
+    },
+    {
+      "version": "1.0.0",
+      "vsixSha256": "2630a8362b1d8079b8caf073cb69ad97e6f51c267fe89d49456ad753e9c357c8",
+      "reason": "Published before the release pipeline existed. No GitHub release or attestation exists to compare against."
+    }
+  ]
+}

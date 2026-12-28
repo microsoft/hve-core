@@ -216,7 +216,7 @@
         },
         "skillPath": {
           "type": "string",
-          "description": "Relative path to SKILL.md under .github/skills/accessibility/<id>/"
+          "description": "Relative path to SKILL.md under plugins/<pkg>/skills/accessibility/"
         },
         "level": {
           "type": ["string", "null"],

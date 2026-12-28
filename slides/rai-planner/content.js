@@ -1,4 +1,5 @@
-// Copyright (c) Microsoft Corporation. Licensed under the MIT License.
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
 (function () {
   'use strict';
   const commit = '7e2de1aa135133acc4e9592adffc220cad9bdfdf';

@@ -1,31 +1,13 @@
----
-title: Enterprise Artifact Hub
-description: Configure HVE Core to download tools, modules, and packages from internal mirrors or artifact proxies
-author: Microsoft
-ms.date: 2026-10-19
-ms.topic: how-to
-keywords:
-  - enterprise
-  - artifact hub
-  - mirror
-  - proxy
-  - package registry
-  - npm
-  - uv
-  - environment variables
-estimated_reading_time: 5
----
+# Enterprise Artifact Hub
+
+Optional setup for organizations running behind corporate firewalls or air-gapped networks that need to redirect release downloads, package indexes, PowerShell galleries, GitHub API calls, and DevContainer base images to internal mirrors.
+
+> [!NOTE]
+> Public GitHub environments do not need any of these settings. Every variable below falls back to its public default when unset, except `HVE_PSGALLERY_SOURCE_URL` which applies only to custom PowerShell galleries.
 
 ## Overview
 
-Organizations behind firewalls or air-gapped networks often cannot reach public
-services such as GitHub, PowerShell Gallery, npm, or PyPI. HVE Core uses `HVE_*`
-environment variables to redirect release downloads, PowerShell module installs,
-GitHub API calls, and the DevContainer base image. Standard package manager
-variables redirect npm, pip-compatible, and uv package installs.
-
-Each setting has a public default except the optional custom PowerShell Gallery
-source URL. Public GitHub environments therefore require no configuration.
+HVE Core uses `HVE_*` environment variables to redirect release downloads, PowerShell module installs, GitHub API calls, and the DevContainer base image. Standard package manager variables redirect npm, pip-compatible, and uv package installs.
 
 ## Environment Variables
 
@@ -36,33 +18,24 @@ The table lists the supported enterprise variables and their defaults.
 | `HVE_GITHUB_RELEASES_URL`  | `https://github.com`                           | Base URL for release binary downloads                    |
 | `HVE_GITHUB_API_URL`       | `https://api.github.com`                       | GitHub API base URL for security scripts                 |
 | `HVE_PSGALLERY_REPOSITORY` | `PSGallery`                                    | PowerShell repository name for module installs           |
-| `HVE_PSGALLERY_SOURCE_URL` | _(empty)_                                      | Source URL for custom PowerShell repository registration |
+| `HVE_PSGALLERY_SOURCE_URL` | *(empty)*                                      | Source URL for custom PowerShell repository registration |
 | `HVE_DEVCONTAINER_IMAGE`   | `mcr.microsoft.com/devcontainers/base:2-jammy` | Base image used to build the DevContainer                |
 | `NPM_CONFIG_REGISTRY`      | `https://registry.npmjs.org/`                  | Registry used by npm commands                            |
 | `PIP_INDEX_URL`            | `https://pypi.org/simple/`                     | Index used by pip-compatible commands                    |
 | `UV_DEFAULT_INDEX`         | `https://pypi.org/simple`                      | Index used by uv project commands such as `uv sync`      |
 
-The three package index variables are standard tool settings rather than
-HVE-specific settings. The DevContainer reads them from the host, passes them as
-Docker build arguments, and persists them under the same names inside the
-container.
+The package index variables (`NPM_CONFIG_REGISTRY`, `PIP_INDEX_URL`, and
+`UV_DEFAULT_INDEX`) are standard tool settings rather than HVE-specific
+settings. The DevContainer reads them from the host, passes them as Docker
+build arguments, and persists them under the same names inside the container.
 
 Affected files per variable:
 
-* `HVE_GITHUB_RELEASES_URL` :
-  `.devcontainer/scripts/on-create.sh`,
-  `.github/workflows/copilot-setup-steps.yml`
-* `HVE_GITHUB_API_URL` :
-  PowerShell scripts under `scripts/security/`
-* `HVE_PSGALLERY_REPOSITORY` and `HVE_PSGALLERY_SOURCE_URL` :
-  `.devcontainer/scripts/on-create.sh`,
-  `.github/workflows/copilot-setup-steps.yml`
-* `HVE_DEVCONTAINER_IMAGE` :
-  `.devcontainer/devcontainer.json`,
-  `.devcontainer/Dockerfile`
-* `NPM_CONFIG_REGISTRY`, `PIP_INDEX_URL`, and `UV_DEFAULT_INDEX` :
-  `.devcontainer/devcontainer.json`,
-  `.devcontainer/Dockerfile`
+* `HVE_GITHUB_RELEASES_URL`: `.devcontainer/scripts/on-create.sh`, `.github/workflows/copilot-setup-steps.yml`
+* `HVE_GITHUB_API_URL`: PowerShell scripts under `scripts/security/`
+* `HVE_PSGALLERY_REPOSITORY` and `HVE_PSGALLERY_SOURCE_URL`: `.devcontainer/scripts/on-create.sh`, `.github/workflows/copilot-setup-steps.yml`
+* `HVE_DEVCONTAINER_IMAGE`: `.devcontainer/devcontainer.json`, `.devcontainer/Dockerfile`
+* `NPM_CONFIG_REGISTRY`, `PIP_INDEX_URL`, and `UV_DEFAULT_INDEX`: `.devcontainer/devcontainer.json`, `.devcontainer/Dockerfile`
 
 ## DevContainer Configuration
 
@@ -72,7 +45,7 @@ Set the variables on your host machine before building the DevContainer. The
 in its `FROM` instruction.
 
 The npm, pip, and uv settings map to same-named Docker build arguments and
-environment variables. The remaining four `HVE_*` settings enter the container
+environment variables. The remaining `HVE_*` settings enter the container
 through `remoteEnv`. No repository changes are required.
 
 Export the variables in your shell profile:
@@ -209,4 +182,7 @@ After configuring the variables, confirm the setup works:
 5. When `HVE_PSGALLERY_SOURCE_URL` is set, check that `Register-PSRepository`
   succeeds and PowerShell modules install from the custom repository.
 
-🤖 _Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers._
+<!-- markdownlint-disable MD036 -->
+*🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
+then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-enable MD036 -->

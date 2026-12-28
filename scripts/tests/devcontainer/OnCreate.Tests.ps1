@@ -141,8 +141,6 @@ Describe 'on-create Python environment sync contract' -Tag 'Unit' {
 
             $content | Should -Match 'function sync_python_environments|sync_python_environments\(\)'
             $content | Should -Match 'BASH_SOURCE\[0\].*\$0'
-            $content | Should -Match 'sync_python_project "scripts/evals/moderation"'
-            $content | Should -Not -Match 'cd scripts/evals/moderation.*uv sync --locked'
         }
 
         It 'Makes the coding-agent setup call the shared sync function' {
@@ -175,7 +173,7 @@ Describe 'on-create Python environment sync contract' -Tag 'Unit' {
 
             New-TestPythonProject -Path (Join-Path $script:TestRepo '.github/skills/sample skill')
             New-TestPythonProject -Path (Join-Path $script:TestRepo '.github/hooks/shared/telemetry')
-            New-TestPythonProject -Path (Join-Path $script:TestRepo 'scripts/evals/moderation')
+            New-TestPythonProject -Path (Join-Path $script:TestRepo 'scripts/tools/pip-audit')
             New-TestPythonProject -Path (Join-Path $script:TestRepo 'plugins/generated/skill')
             New-TestPythonProject -Path (Join-Path $script:TestRepo 'node_modules/package')
 
@@ -186,7 +184,7 @@ Describe 'on-create Python environment sync contract' -Tag 'Unit' {
             $calls | Should -HaveCount 2
             ($calls -join "`n") | Should -Match 'sample skill\|sync --locked'
             ($calls -join "`n") | Should -Match 'hooks/shared/telemetry\|sync --locked'
-            ($calls -join "`n") | Should -Not -Match 'moderation|plugins/generated|node_modules'
+            ($calls -join "`n") | Should -Not -Match 'scripts/tools|plugins/generated|node_modules'
         }
 
         It 'Installs locked hashes through a custom default index without relocking' {

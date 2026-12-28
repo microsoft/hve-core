@@ -1,9 +1,4 @@
----
-title: HVE Core Codex bridge
-description: 'Installed-consumer routing for HVE skills, roles, resources, and scoped instructions'
----
-
-## HVE Core for Codex
+# HVE Core for Codex
 
 Use the installed HVE workflow to produce the requested result within the
 approved scope. Finish with evidence and any unverified requirements; stop and
@@ -25,11 +20,13 @@ missing.
   agent, or instruction filename.
   Read the returned `entryPath` to activate a skill, preserving host
   adaptations. Resolve its bundled links and scripts from `resourceRoot`.
-* Select interactive roles through `$hve-agent-<slug>`; delegate only bounded
-  work to the catalog's `nativeName` when Codex exposes that agent. Declared
+* Use `$hve-rpi` for the unified workflow. Explicit phase shortcuts such as
+  `$hve-rpi-plan` select only that phase and stop at its handoff.
+* Select interactive roles only when the catalog lists a `roleSkill`. Delegate
+  bounded work to the catalog's `nativeName` when Codex exposes that agent. Declared
   preloads are embedded in native roles. Honor explicit-only activation and
   do not treat reading a role as isolated execution.
-* Canonical artifact-read paths under `.github/` resolve beneath
+* Canonical artifact-read paths under `plugins/` resolve beneath
   `.hve-codex/content/`; paths describing the user's own files still mean the
   consumer. Original names in unchanged HVE text resolve through the catalog.
 * Codex owns the model, sandbox, approvals, and available tools. Canonical
@@ -38,7 +35,7 @@ missing.
   UI are not supplied by this adapter; use documented text fallbacks or report
   the gap. Do not install dependencies or execute bundled scripts merely
   because they were copied.
-* For HVE installation or updates, use the adapted `hve-core-installer` entry,
+* For HVE installation or updates, use the adapted `$hve-setup` entry,
   never the preserved Copilot installer workflow.
 
 ## Attribution

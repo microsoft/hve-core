@@ -1,32 +1,14 @@
----
-title: Copilot OpenTelemetry Metrics
-description: Capture GitHub Copilot Chat OpenTelemetry signals on your own machine in a local Grafana stack, or across an organization through Azure
-sidebar_position: 11
-author: Microsoft
-ms.date: 2026-12-02
-ms.topic: how-to
-keywords:
-  - opentelemetry
-  - otel
-  - grafana
-  - prometheus
-  - tempo
-  - metrics
-  - observability
-  - token usage
-  - azure monitor
-estimated_reading_time: 18
----
+# Copilot OpenTelemetry Metrics
 
-GitHub Copilot Chat can export traces, metrics, and events over OpenTelemetry. Point it at a collector you run yourself and you get a measured view of your own agent sessions: which models you use, how long calls take, which tools run most, how many tokens you burn, and how much of that is cache.
+Optional telemetry setup from the opt-in `hve-experimentation` plugin (`copilot-otel-metrics`). GitHub Copilot Chat can export traces, metrics, and events over OpenTelemetry so you can measure models, latency, tool calls, token usage, and prompt-cache reads against a local Collector and Grafana LGTM stack or an Azure Monitor fleet collector.
 
-Everything up to [Configuring this for an organization](#configuring-this-for-an-organization) runs on one machine, in two containers, and sends nothing anywhere. You do not need an administrator to try it. The sections after that cover pushing the same configuration to a fleet and collecting it in Azure, which does need one.
+Everything up to [Configuring this for an organization](#configuring-this-for-an-organization) runs on one machine using the local Collector and LGTM containers and sends nothing off-host. You do not need an administrator to try it. The sections after that cover pushing the same configuration to a fleet and collecting it in Azure, which does require an administrator.
 
-:::tip Let the skill do it
-The [`copilot-otel-metrics` skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/copilot-otel-metrics/SKILL.md) walks this guide for you.
-Invoke it explicitly with `/copilot-otel-metrics`; it does not activate on its own.
+:::tip Let the skill walk you through setup
+The [`copilot-otel-metrics` skill](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/copilot-otel-metrics/SKILL.md) lives in the opt-in `hve-experimentation` plugin (excluded from the default `hve-core` bundle).
+Invoke it explicitly with `/copilot-otel-metrics` because it does not activate automatically.
 
-It has four modes, and you can name one directly or describe what you want and let it pick:
+Name a mode directly or describe what you want and let the skill pick:
 
 | Mode               | Ask for it when you want to                            |
 |--------------------|--------------------------------------------------------|
@@ -51,7 +33,7 @@ If you are unsure whether a policy applies to you, run **Developer: Policy Diagn
 
 ## What Copilot emits
 
-Three signal types, each answering a different kind of question.
+Copilot emits metrics, traces, and events, each answering a different kind of question.
 
 | Signal  | Examples                                                     | Good for                                      |
 |---------|--------------------------------------------------------------|-----------------------------------------------|
@@ -81,7 +63,7 @@ graph LR
 
 ## Start the stack
 
-Two containers. The Grafana OTel-LGTM image bundles Grafana, Prometheus, Tempo, and Loki with the datasources pre-provisioned. In front of it sits an OpenTelemetry Collector that decides what is allowed to reach any of them.
+The Grafana OTel-LGTM image bundles Grafana, Prometheus, Tempo, and Loki with the datasources pre-provisioned. In front of it sits an OpenTelemetry Collector that decides what is allowed to reach any of them.
 
 The Collector is not decoration. It is the only OTLP listener published on your machine, and LGTM's own OTLP ports are deliberately unmapped. If both listened, any local process could write straight past the filter, and binding to loopback would not help, because everything on your machine is already on loopback.
 
@@ -129,7 +111,7 @@ services:
       - copilot-otel
     environment:
       # This image enables anonymous Grafana access with the Admin role and
-      # hides the login form. All three flags are required: disabling anonymous
+      # hides the login form. All of these flags are required: disabling anonymous
       # access without restoring the login form leaves no way in.
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_AUTH_DISABLE_LOGIN_FORM: "false"
@@ -205,17 +187,17 @@ processors:
 
 The allow-list is not the whole story, and the difference is worth knowing before you rely on it. It governs **attributes**, plus a map-valued log body. It does not reach span names, span status messages, span event names, log event names, trace state, non-map log bodies, severity text, metric metadata, span links, or metric exemplars.
 A second `transform/scrub` processor closes the ones nothing in the shipped dashboards reads: it replaces span names outside the `invoke_agent.*` family, span status messages, span event names, log event names, severity text, non-map log bodies, and metric descriptions and units with `[redacted]`, and clears trace state.
-So the `chat`, `execute_tool`, and `execute_hook` span names and the event names in the table near the top of this page describe what the extension emits; on the shipped stack they are stored as `[redacted]`.
+The extension emits the `chat`, `execute_tool`, and `execute_hook` span names and event names listed above. The bundled Collector stores them as `[redacted]`.
 
-Three things still reach the store unfiltered, and they are recorded as gaps rather than described away:
+These residual carriers remain unfiltered and are recorded as gaps:
 
-* **The `invoke_agent.*` span-name family and metric names**, because dashboard queries match on them. A span name is composed by the emitter, so this is the residual worth watching.
-* **Span link attributes and metric exemplar attributes**, because this Collector distribution offers no way to reach them. OTTL has no `spanlink` context, refuses to index `links`, and silently ignores an assignment to `datapoint.exemplars`.
-* **Instrumentation scope name and version, and the resource and scope schema URLs**, because they are expected to carry library identity rather than content. That is an expectation about a well-behaved emitter, not a control: nothing filters these fields, so anything placed in them is stored.
+* Dashboard queries use `invoke_agent.*` span names and metric names. Because the emitter composes span names, monitor this field.
+* Span link attributes and metric exemplar attributes remain unfiltered because this Collector distribution cannot reach them. OTTL has no `spanlink` context, refuses to index `links`, and silently ignores an assignment to `datapoint.exemplars`.
+* Instrumentation scope names, versions, and schema URLs remain unfiltered. Nothing strips values placed in these fields.
 
-None of that is inferred from reading the configuration. `tests/test_collector_carriers.py` starts the pinned Collector, sends a distinct marker through each of 28 carriers, and records what survives, with a paired control run proving each marker is visible when nothing filters it. The recorded map is asserted, so a change that opens a carrier fails the test suite.
+`tests/test_collector_carriers.py` starts the pinned Collector, sends a distinct marker through each tested carrier, and verifies what survives alongside a paired unfiltered control run. A change that opens a carrier fails the test suite.
 
-That direction is the whole point. A delete-list removes the content attributes someone already knows about; it passes through the one a future extension release adds. An allow-list drops anything it has not been told to keep, so an unfamiliar attribute is a dropped attribute rather than a stored one. The full file is in the skill's examples directory.
+An allow-list drops new attributes by default. A delete-list retains them until you exclude them. The full configuration lives in the skill's examples directory.
 
 ```bash
 export COPILOT_OTEL_GRAFANA_USER=admin
@@ -226,11 +208,11 @@ docker compose up -d
 ```
 
 The password is read rather than typed inline so it does not land in the terminal scrollback or the shell history file.
-In PowerShell, `Read-Host -AsSecureString` serves the same purpose, but it returns a `SecureString` that has to be converted before it can go into an environment variable; the skill's `references/local-stack.md` shows the full form. A Compose `.env` file reaches the containers but not the bundled Python helpers, which read the same two variables from the environment of the shell that runs them.
+In PowerShell, `Read-Host -AsSecureString` serves the same purpose, returning a `SecureString` that must be converted before assignment to an environment variable. The skill's `references/local-stack.md` shows the full form. A Compose `.env` file reaches the containers but not the bundled Python helpers, which read the same two variables from the environment of the shell that runs them.
 
 Several details in that file are deliberate:
 
-* Grafana credentials are required and have no default. The LGTM image otherwise enables anonymous access with the Admin role and hides the login form, which would leave every panel and every stored prompt fragment readable by anything that can reach port 3000. The `${VAR:?message}` form fails the `up` when a variable is unset; it does not make Grafana adopt the value.
+* Grafana credentials are required and have no default. The LGTM image otherwise enables anonymous access with the Admin role and hides the login form, which would leave every panel and every stored prompt fragment readable by anything that can reach port 3000. The `${VAR:?message}` form fails the `up` when a variable is unset, though it does not by itself make Grafana adopt the value.
 * Grafana's database is on its own volume. Grafana reads `GF_SECURITY_ADMIN_USER` and `GF_SECURITY_ADMIN_PASSWORD` only when it creates `grafana.db`, so `copilot-otel-grafana-db` is mounted over `/data/grafana/data` and is deliberately not `external`. Without it, a stack started on a reused `copilot-otel-data` volume would keep whatever password its existing database carries, possibly the image default `admin`/`admin`.
   `verify.py` reports whether that default still authenticates. Grafana users and dashboards live on this volume.
 * The Collector runs with a 512 MB memory limit, a read-only root filesystem, every capability dropped, and `no-new-privileges`.
@@ -242,12 +224,12 @@ Several details in that file are deliberate:
 
 The filter decides what is stored. It does not change what the extension emits, so content attributes still leave the editor and still cross the loopback hop in plaintext before the Collector drops them.
 
-Two artifacts in this guide are not copy-pasteable. The dashboard is roughly 24 kilobytes of JSON, and the Collector configuration is shown above only as an excerpt. The compose file bind-mounts `./otel-collector-local.yaml`, so the Collector cannot start without the complete file: Docker creates an empty directory at that path instead. Take both from the skill rather than from this page.
+The dashboard (roughly 24 kilobytes of JSON) and the full Collector configuration (shown above only as an excerpt) are not copy-pasteable. The compose file bind-mounts `./otel-collector-local.yaml`, so the Collector cannot start without the complete file: Docker creates an empty directory at that path instead. Take both from the skill rather than from this page.
 Runnable copies of the compose file, the full Collector configuration, the dashboard, and the helper scripts live in the
-[copilot-otel-metrics skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/copilot-otel-metrics/SKILL.md),
-whose [examples directory](https://github.com/microsoft/hve-core/tree/main/.github/skills/experimental/copilot-otel-metrics/examples)
-holds [the Collector configuration](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/copilot-otel-metrics/examples/otel-collector-local.yaml)
-and [the dashboard JSON](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/copilot-otel-metrics/examples/dashboards/copilot-otel.json)
+[copilot-otel-metrics skill](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/copilot-otel-metrics/SKILL.md),
+whose [examples directory](https://github.com/microsoft/hve-core/tree/main/plugins/experimentation/skills/copilot-otel-metrics/examples)
+holds [the Collector configuration](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/copilot-otel-metrics/examples/otel-collector-local.yaml)
+and [the dashboard JSON](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/copilot-otel-metrics/examples/dashboards/copilot-otel.json)
 to import into Grafana. The compose YAML above is the shipped `compose.yaml` without its header comment.
 
 ## Turn on export
@@ -272,14 +254,13 @@ If your build declares them `scope: application`, they resolve from the **defaul
 Run **Preferences: Open Application Settings (JSON)** from the command palette and VS Code opens the global file. That target is correct either way, so it is the safe place to write when you are unsure. If you run both stable and Insiders you have two of these files, and only the one belonging to the build you are testing counts.
 
 <details>
-<summary>All seven settings, and the environment variables that override them</summary>
+<summary>Supported settings and the environment variables that override them</summary>
 
-Three keys turn export on. The other four tune it. Every name below is prefixed with `github.copilot.chat.otel.`.
+The first keys turn export on, and the remaining keys tune it. Every name below is prefixed with `github.copilot.chat.otel.`.
 
 Verified against GitHub Copilot Chat 0.52.0.
-An earlier revision of this page listed eleven settings, adding `protocol`, `headers`, `serviceName`, and `resourceAttributes`, verified against build `0.59.2026072702` where all eleven were application-scoped.
-Both observations were accurate for their own build, which is the real lesson: this surface moves with the extension.
-Writing a key your build does not declare gives you a setting that is silently inert, so check your own installed extension before using any of them.
+Build `0.59.2026072702` also supported application-level `protocol`, `headers`, `serviceName`, and `resourceAttributes` settings.
+Check your installed extension before using a key, because unrecognized settings are silently ignored.
 
 | Setting                  | Type    | Default                   | Sets what                                                              |
 |--------------------------|---------|---------------------------|------------------------------------------------------------------------|
@@ -287,9 +268,9 @@ Writing a key your build does not declare gives you a setting that is silently i
 | `exporterType`           | string  | `"otlp-http"`             | One of `otlp-grpc`, `otlp-http`, `console`, `file`                     |
 | `otlpEndpoint`           | string  | `"http://localhost:4318"` | Where the data goes                                                    |
 | `captureContent`         | boolean | `false`                   | Prompts, responses, system instructions, and tool definitions on spans |
-| `maxAttributeSizeChars`  | integer | `0`                       | Truncation limit in characters; `0` disables truncation                |
-| `outfile`                | string  | `""`                      | JSON-lines output path; setting it forces the `file` exporter          |
-| `dbSpanExporter.enabled` | boolean | `false`                   | Local SQLite span exporter; turning it on turns OTel on                |
+| `maxAttributeSizeChars`  | integer | `0`                       | Truncation limit in characters (`0` disables truncation)               |
+| `outfile`                | string  | `""`                      | JSON-lines output path (setting it forces the `file` exporter)         |
+| `dbSpanExporter.enabled` | boolean | `false`                   | Local SQLite span exporter (turning it on turns OTel on)               |
 
 Resolution order is enterprise policy, then environment variable, then user setting, then default. A setting that looks like it was ignored is usually losing to a policy or a stray environment variable rather than failing to write.
 
@@ -300,14 +281,14 @@ Resolution order is enterprise policy, then environment variable, then user sett
 | `otlpEndpoint`          | `OTEL_EXPORTER_OTLP_ENDPOINT`           |
 | `maxAttributeSizeChars` | `COPILOT_OTEL_MAX_ATTRIBUTE_SIZE_CHARS` |
 
-That second table is the practical route for a devcontainer or a CI runner, where editing a global settings file is awkward. `exporterType`, `outfile`, and `dbSpanExporter.enabled` declared no environment variable in the build inspected for this page, so those three come from settings or policy. Check your own installed extension before relying on either table.
+That second table is the practical route for a devcontainer or a CI runner, where editing a global settings file is awkward. `exporterType`, `outfile`, and `dbSpanExporter.enabled` declared no environment variable in the build inspected for this page, so they come from settings or policy. Check your own installed extension before relying on either table.
 
 </details>
 
-Leave `captureContent` alone. Enabling it writes input and output messages, system instructions, and tool definitions into span attributes; the setting description marks it as containing potentially sensitive data.
+Leave `captureContent` alone. Enabling it writes input and output messages, system instructions, and tool definitions into span attributes, and the setting description marks it as containing potentially sensitive data.
 
 > [!IMPORTANT]
-> Leaving it alone is not the same as capturing nothing. With `captureContent` disabled I observed six attributes carrying plaintext content on spans, including your full prompt text. See [Check what your store actually holds](#check-what-your-store-actually-holds) before deciding this is fine for your machine.
+> Leaving it alone is not the same as capturing nothing. With `captureContent` disabled I still observed plaintext content attributes on spans, including your full prompt text. See [Check what your store actually holds](#check-what-your-store-actually-holds) before deciding this is fine for your machine.
 
 ## Confirm data is actually landing
 
@@ -324,7 +305,7 @@ If that returns metric names, export is working. If it returns an empty list, re
 
 This is the single most useful thing to understand about Copilot's telemetry, and it is not obvious from the documentation.
 
-**Metrics carry model, provider, tool name, and token type.** They do not carry the custom agent you selected. Only two metrics carry any agent dimension at all, `copilot_chat.agent.invocation.duration` and `copilot_chat.agent.turn.count`, and their `gen_ai_agent_name` label holds the agent *surface* such as `GitHub Copilot Chat`.
+**Metrics carry model, provider, tool name, and token type.** They do not carry the custom agent you selected. Only `copilot_chat.agent.invocation.duration` and `copilot_chat.agent.turn.count` carry an agent dimension, and their `gen_ai_agent_name` label holds the agent *surface* such as `GitHub Copilot Chat`.
 
 **Traces carry everything else.** The `invoke_agent` span holds the custom agent name, the agent type, token counts, cache breakdown, and premium usage units.
 
@@ -349,7 +330,7 @@ The agent metrics that do exist are still worth watching. Turn count in particul
 Metric names translate from the OTel names by turning dots into underscores, appending `_total` to monotonic counters, and appending a unit suffix when the emitter declares one.
 
 :::warning Verify these names against your own store
-The queries below worked against one build on the date in this page's frontmatter. The translation rule is a rule of thumb, not a guarantee: `gen_ai.client.operation.duration` is emitted with no unit, so its histogram is `gen_ai_client_operation_duration_bucket` and *not* `..._seconds_bucket`. Assuming the suffix produces an empty panel and no error.
+The queries below worked against the extension build verified for this page. The tested build emits `gen_ai.client.operation.duration` without a unit. Query `gen_ai_client_operation_duration_bucket`. Adding `_seconds` returns an empty panel.
 :::
 
 Token totals over rolling windows:
@@ -404,7 +385,7 @@ Which custom agent ran, with turn counts:
   | select(span.copilot_chat.mode_name, span.github.copilot.agent.type, span.copilot_chat.turn_count)
 ```
 
-![Custom agent activity showing RPI Agent sessions](../docusaurus/static/img/otel/custom-agent-traces.png)
+![Earlier RPI Agent sessions in a recorded trace.](../docusaurus/static/img/otel/custom-agent-traces.png)
 
 Tokens attributed to that agent:
 
@@ -429,7 +410,7 @@ Comparing those last two panels is the most valuable thing on the dashboard. Acr
 
 ## The helper scripts
 
-Five small Python scripts sit beside the dashboard in the skill's [examples directory](https://github.com/microsoft/hve-core/tree/main/.github/skills/experimental/copilot-otel-metrics/examples). They use only the standard library, so there is nothing to install, and each answers a question this page raises but cannot answer for your machine.
+Small Python helper scripts sit beside the dashboard in the skill's [examples directory](https://github.com/microsoft/hve-core/tree/main/plugins/experimentation/skills/copilot-otel-metrics/examples). They use only the standard library, so there is nothing to install, and each answers a question this page raises but cannot answer for your machine.
 
 | Script                  | Answers                                                                     |
 |-------------------------|-----------------------------------------------------------------------------|
@@ -439,7 +420,7 @@ Five small Python scripts sit beside the dashboard in the skill's [examples dire
 | `validate_dashboard.py` | Does every panel in this dashboard return data                              |
 | `settings_upsert.py`    | Performs the assisted, backed-up, schema-checked settings write             |
 
-All five import `_input_policy.py`, a sixth file in the same directory that holds their shared endpoint and path rules. Download it alongside them and keep it in the same directory, or every one of them fails at import:
+These helpers import `_input_policy.py` from the same directory for their shared endpoint and path rules. Download it alongside them and keep it in the same directory, or each helper fails at import:
 
 ```bash
 python3 verify.py
@@ -459,7 +440,7 @@ python3 baseline.py diff      # after enabling export and reloading
 
 ## Things that look broken but are not
 
-Three behaviours cost me time, and all three are working as designed.
+These behaviours cost me time, and each is working as designed.
 
 An OTLP endpoint returning `200 {"partialSuccess":{}}` tells you the payload was accepted for processing, not that it was stored. Always confirm against Prometheus or Tempo.
 
@@ -509,10 +490,10 @@ curl -s --get http://localhost:3200/api/search \
 Tempo search returns nothing without explicit `start` and `end`, which is easy to mistake for a clean store. `copilot_chat.user_request` is not on the shipped allow-list, so on the shipped stack this should return no traces. If it returns any, the allow-list was widened or something wrote to the store directly, and the command returns your own prompt text. Do not paste its output into a shared log, an issue, a pull request, or a chat transcript.
 
 > [!WARNING]
-> With content capture disabled I still observed six attributes populated in plaintext on spans: `copilot_chat.user_request`, `gen_ai.input.messages`,
-> `gen_ai.output.messages`, `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`, and `gen_ai.system_instructions`.
-> A seventh, `copilot_chat.reasoning_content`, was present but marked `[encrypted]`. **The extension emits these regardless of the setting.**
-> The Collector's allow-list is what keeps them out of the store: none of them is allowed, so they are dropped before Prometheus or Tempo sees them. That covers these seven, which are attributes. It does not cover every carrier: the `invoke_agent.*` span names and metric names reach storage unfiltered because dashboard queries read them, and span links and metric exemplars reach it because no processor in this distribution can address them.
+> With content capture disabled I still observed plaintext attributes on spans: `copilot_chat.user_request`, `gen_ai.input.messages`,
+> `gen_ai.output.messages`, `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`, and `gen_ai.system_instructions`,
+> along with `copilot_chat.reasoning_content` marked `[encrypted]`. **The extension emits these regardless of the setting.**
+> The Collector's allow-list is what keeps them out of the store: none of them is allowed, so they are dropped before Prometheus or Tempo sees them. That covers these span attributes. It does not cover every carrier: the `invoke_agent.*` span names and metric names reach storage unfiltered because dashboard queries read them, and span links and metric exemplars reach it because no processor in this distribution can address them.
 > What the filter cannot change is that they leave the editor and cross the loopback hop in plaintext, so anything reading the OTLP port directly still sees them.
 > The volume itself is unencrypted and `docker compose down` preserves it deliberately, so any local user with Docker or filesystem access can read whatever
 > survived filtering. It stops being a local question entirely the moment `otlpEndpoint` points at a shared or hosted collector. Treat both the endpoint and the volume as sensitive.
@@ -540,13 +521,13 @@ Settings are delivered through the `telemetry` block in Copilot managed settings
 The endpoint is the per-workstation agent-host relay, not the fleet receiver, and the block sets no `headers`. The relay (`examples/azure/agent-host-relay/` in the skill) adds the fleet credential on its upstream hop, so no fleet credential is distributed through managed settings.
 `protocol` must be `otlp-http`, because the relay has no gRPC listener. Deploy and verify the relay on every workstation **before** distributing this block: once it applies, a workstation without a healthy relay sends nothing, and nothing queues it.
 
-Three delivery channels are available. The highest-precedence channel that supplies any managed settings wins outright rather than merging with the others. An organization that sets one value by MDM and expects the rest to arrive from a file gets only the MDM value.
+Managed settings support these delivery channels. The highest-precedence channel that supplies any managed settings wins outright rather than merging with the others. An organization that sets one value by MDM and expects the rest to arrive from a file gets only the MDM value.
 
 | Precedence | Channel        | Location                                                                                                                                                                                  |
 |------------|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Highest    | Native MDM     | macOS managed preferences for `com.github.copilot`; Windows `HKLM\SOFTWARE\Policies\GitHubCopilot`                                                                                        |
+| Highest    | Native MDM     | macOS managed preferences for `com.github.copilot`, Windows `HKLM\SOFTWARE\Policies\GitHubCopilot`                                                                                        |
 | Middle     | Server-managed | `copilot/managed-settings.json` on the GitHub enterprise or organization                                                                                                                  |
-| Lowest     | File-based     | macOS `/Library/Application Support/GitHubCopilot/managed-settings.json`; Windows `%ProgramFiles%\GitHubCopilot\managed-settings.json`; Linux `/etc/github-copilot/managed-settings.json` |
+| Lowest     | File-based     | macOS `/Library/Application Support/GitHubCopilot/managed-settings.json`, Windows `%ProgramFiles%\GitHubCopilot\managed-settings.json`, Linux `/etc/github-copilot/managed-settings.json` |
 
 :::warning Channel paths and precedence change
 These paths and the precedence rule were current for VS Code 1.128. Confirm against [Manage AI settings in enterprise environments](https://code.visualstudio.com/docs/enterprise/ai-settings) before a rollout, and have one developer run **Developer: Policy Diagnostics** to confirm what actually applies on a real device.
@@ -580,7 +561,7 @@ The collector is also where the useful controls live. It is the only place you c
 
 ### Which Grafana
 
-Two products can chart this, and the cheaper one is usually the right one.
+Azure offers separate Grafana products for charting this telemetry, and the free portal option is usually the right starting point.
 
 **Azure Monitor dashboards with Grafana** renders Grafana dashboards inside the Azure portal at no cost and with no setup. Microsoft's own comparison names it the first choice when the only data you want is Azure Monitor data, which is exactly this scenario. It is also the option you can deploy as code, because those dashboards are ordinary Azure resources of type `Microsoft.Dashboard/dashboards`.
 
@@ -616,28 +597,28 @@ None of these get invented for you, and the skill stops rather than substituting
 * Region, which has to match between the resource group and the dashboard.
 * Resource naming, which usually follows a convention you already have.
 * The environment the deployment serves. It has no default, because the templates are deployed once per environment.
-* The principal that gets `Monitoring Reader`, plus `Monitoring Data Reader` where Prometheus data is involved. Only the Bicep and Terraform routes can assign it; with `deploy.sh`, grant it separately.
-* Retention, which is a cost decision rather than a default. It applies to the Log Analytics workspace; the Application Insights `App*` tables keep their own retention unless you configure them separately.
+* The principal that gets `Monitoring Reader`, plus `Monitoring Data Reader` where Prometheus data is involved. Only the Bicep and Terraform routes can assign it. With `deploy.sh`, grant it separately.
+* Retention. Choose a retention period based on cost. Retention applies to the Log Analytics workspace, and you must set retention separately for Application Insights `App*` tables.
 * The fleet ingest token and the TLS certificate and key paths for the collector, which come from your secret store and are never generated.
 
 ### What gets generated
 
-| Artifact                             | Produces                                                                                                    |
-|--------------------------------------|-------------------------------------------------------------------------------------------------------------|
-| `otel-collector-config.yaml`         | A collector pipeline exporting to Application Insights, stripping content attributes before they bill       |
-| `main.bicep`                         | Log Analytics workspace, Application Insights, and a `Microsoft.Dashboard/dashboards` dashboard             |
-| `main.tf` and its companions         | The same resources through the AzureRM and AzAPI providers                                                  |
-| `deploy.sh`                          | The Azure CLI equivalent, for operators who would rather not adopt an IaC toolchain                         |
-| `dashboards/copilot-otel-azure.json` | A Grafana dashboard querying Log Analytics in KQL                                                           |
-| `agent-host-relay/`                  | A per-workstation loopback collector that adds the fleet credential upstream; deployed to every workstation |
+| Artifact                             | Produces                                                                                                     |
+|--------------------------------------|--------------------------------------------------------------------------------------------------------------|
+| `otel-collector-config.yaml`         | A collector pipeline exporting to Application Insights, stripping content attributes before they bill        |
+| `main.bicep`                         | Log Analytics workspace, Application Insights, and a `Microsoft.Dashboard/dashboards` dashboard              |
+| `main.tf` and its companions         | The same resources through the AzureRM and AzAPI providers                                                   |
+| `deploy.sh`                          | The Azure CLI equivalent, for operators who would rather not adopt an IaC toolchain                          |
+| `dashboards/copilot-otel-azure.json` | A Grafana dashboard querying Log Analytics in KQL                                                            |
+| `agent-host-relay/`                  | A per-workstation loopback collector that adds the fleet credential upstream and deploys to each workstation |
 
-Two details will save you a support round trip. `backend.tf` is deliberately missing from the Terraform: remote state belongs to your repository, not to a generated template. And `deploy.sh` checks for the `application-insights` CLI extension and exits if it is absent rather than installing it, because installing an extension changes your CLI rather than your subscription.
+These details will save you a support round trip. `backend.tf` is deliberately missing from the Terraform: remote state belongs to your repository, not to a generated template. And `deploy.sh` checks for the `application-insights` CLI extension and exits if it is absent rather than installing it, because installing an extension changes your CLI rather than your subscription.
 
 Verify every API and provider version against current documentation at deploy time. Do not trust one because a template already contains it.
 
 ### The Azure dashboard is a different dashboard
 
-The local dashboard and the Azure one share a subject and nothing else. The local one queries Prometheus and Tempo in PromQL and TraceQL; the Azure one queries Log Analytics in KQL, where Copilot spans arrive as `dependencies` rows with their attributes under `customDimensions`. Panels do not port between them, so import the one that matches your backend.
+Local panels use PromQL and TraceQL against Prometheus and Tempo. Azure panels use KQL to query `dependencies` rows and `customDimensions` in Log Analytics. Panels do not port between them, so import the dashboard that matches your backend.
 
 It needs Grafana 10.0 or later and the Azure Monitor datasource, which both products bundle. Microsoft also publishes a prebuilt Copilot dashboard for Azure Managed Grafana at `aka.ms/amg/dash/gh-copilot`. Treat that as an alternative rather than an equivalent, since its panels have not been compared against the generated one.
 
@@ -647,7 +628,7 @@ If what you actually want is seat-level adoption across the organization, the Gi
 
 ## Stopping and repeating
 
-Two teardown paths, and the difference matters:
+Teardown depends on whether you want to keep or discard history:
 
 ```bash
 # Stop the stack, keep all history
@@ -664,11 +645,11 @@ To stop exporting, set `github.copilot.chat.otel.enabled` to `false` and reload 
 
 ## Related reading
 
-* The [copilot-otel-metrics skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/copilot-otel-metrics/SKILL.md) walks this guide for you and generates the local stack, both dashboards, and the Azure collector and infrastructure templates. It is invoked explicitly and never activates on its own.
-* The skill's [examples directory](https://github.com/microsoft/hve-core/tree/main/.github/skills/experimental/copilot-otel-metrics/examples) holds runnable copies of everything on this page: the compose file, the Collector configuration, both dashboards, the helper scripts, and the [Azure templates](https://github.com/microsoft/hve-core/tree/main/.github/skills/experimental/copilot-otel-metrics/examples/azure) with their own deploy guide.
+* The [copilot-otel-metrics skill](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/copilot-otel-metrics/SKILL.md) walks this guide for you and generates the local stack, both dashboards, and the Azure collector and infrastructure templates. It is invoked explicitly and never activates on its own.
+* The skill's [examples directory](https://github.com/microsoft/hve-core/tree/main/plugins/experimentation/skills/copilot-otel-metrics/examples) holds runnable copies of everything on this page: the compose file, the Collector configuration, both dashboards, the helper scripts, and the [Azure templates](https://github.com/microsoft/hve-core/tree/main/plugins/experimentation/skills/copilot-otel-metrics/examples/azure) with their own deploy guide.
 * [Monitor agent usage with OpenTelemetry](https://code.visualstudio.com/docs/agents/guides/monitoring-agents) is the upstream reference for signal names and settings.
 * [Manage AI settings in enterprise environments](https://code.visualstudio.com/docs/enterprise/ai-settings) documents the managed settings channels in full.
-* [Visualize Azure Monitor data with Grafana](https://learn.microsoft.com/azure/azure-monitor/visualize/visualize-grafana-overview) compares the two Grafana products in Microsoft's own words.
+* [Visualize Azure Monitor data with Grafana](https://learn.microsoft.com/azure/azure-monitor/visualize/visualize-grafana-overview) compares the Azure Grafana options in Microsoft's own words.
 * [OTel GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/gen-ai/) define the `gen_ai.*` attribute namespace.
 
 <!-- markdownlint-disable MD036 -->

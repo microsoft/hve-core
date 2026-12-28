@@ -54,7 +54,7 @@ function Invoke-MarkdownTableFormatter {
 
     Push-Location $repoRoot
     try {
-        $gitOutput = & git ls-files -z --cached --others --exclude-standard -- '*.md'
+        $gitOutput = & git ls-files -z --cached --others --exclude-standard -- '*.md' '*.mdx'
         if ($LASTEXITCODE -ne 0) {
             [System.Console]::Error.WriteLine('git ls-files failed; not running inside a git checkout?')
             $script:MarkdownTableFormatterExitCode = 2
@@ -84,7 +84,7 @@ function Invoke-MarkdownTableFormatter {
             Set-Content -Path $tempList.FullName -Value $files -Encoding utf8
 
             $nodeScript = @'
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import pkg from 'markdown-table-formatter/lib/markdown-table-formatter.js';
 const { MarkdownTableFormatter } = pkg;
 
@@ -94,12 +94,110 @@ const files = readFileSync(process.env.MTF_FILE_LIST, 'utf8')
 const check = process.env.MTF_CHECK === '1';
 const verbose = process.env.MTF_VERBOSE === '1';
 
-const formatter = new MarkdownTableFormatter({ check });
-const result = await formatter.run(files, { verbose });
-for (const updated of result.updates) {
+const mdFiles = files.filter((file) => !file.toLowerCase().endsWith('.mdx'));
+const mdxFiles = files.filter((file) => file.toLowerCase().endsWith('.mdx'));
+
+// Shield JSX comments, ESM import/export lines, and JSX component blocks outside
+// fenced code blocks so table formatting cannot alter JSX syntax in MDX files.
+function formatMdxText(source) {
+    const placeholders = [];
+    const stash = (value) => {
+        const token = `<!--MDX_JSX_SHIELD_${placeholders.length}-->`;
+        placeholders.push(value);
+        return token;
+    };
+
+    const segments = [];
+    const fenceRe = /^( {0,3}(?:`{3,}|~{3,}))/;
+    const lines = source.split(/(\r?\n)/);
+    let inFence = false;
+    let fenceChar = '';
+    let fenceLen = 0;
+    let buffer = '';
+
+    const flushProse = () => {
+        if (!buffer) {
+            return;
+        }
+        let masked = buffer.replace(/\{\/\*[\s\S]*?\*\/\}/g, stash);
+        masked = masked.replace(
+            /<([A-Z][A-Za-z0-9._]*)\b[^>]*>[\s\S]*?<\/\1>/g,
+            stash,
+        );
+        masked = masked.replace(/<[A-Z][A-Za-z0-9._]*\b[^>]*\/>/g, stash);
+        masked = masked.replace(/^(?:import|export)\s+[^\r\n]+/gm, stash);
+        segments.push(masked);
+        buffer = '';
+    };
+
+    for (let i = 0; i < lines.length; i += 2) {
+        const line = lines[i];
+        const eol = lines[i + 1] ?? '';
+        const match = line.match(fenceRe);
+        if (match) {
+            const marker = match[1].trimStart();
+            if (!inFence) {
+                flushProse();
+                inFence = true;
+                fenceChar = marker[0];
+                fenceLen = marker.length;
+                segments.push(line + eol);
+                continue;
+            }
+            if (
+                marker[0] === fenceChar &&
+                marker.length >= fenceLen &&
+                line.trim() === fenceChar.repeat(marker.length)
+            ) {
+                inFence = false;
+                segments.push(line + eol);
+                continue;
+            }
+        }
+        if (inFence) {
+            segments.push(line + eol);
+        } else {
+            buffer += line + eol;
+        }
+    }
+    flushProse();
+
+    const formatted = MarkdownTableFormatter.formatText(segments.join(''));
+    return formatted.replace(
+        /<!--MDX_JSX_SHIELD_(\d+)-->/g,
+        (_, index) => placeholders[Number(index)],
+    );
+}
+
+const updates = [];
+let status = 0;
+
+if (mdFiles.length > 0) {
+    const formatter = new MarkdownTableFormatter({ check });
+    const result = await formatter.run(mdFiles, { verbose });
+    updates.push(...result.updates);
+    if (result.status !== 0) {
+        status = result.status;
+    }
+}
+
+for (const file of mdxFiles) {
+    const original = readFileSync(file, 'utf8');
+    const formatted = formatMdxText(original);
+    if (formatted !== original) {
+        updates.push(file);
+        if (!check) {
+            writeFileSync(file, formatted, 'utf8');
+        } else {
+            status = 1;
+        }
+    }
+}
+
+for (const updated of updates) {
     console.log(`${check ? 'needs-format' : 'formatted'}: ${updated}`);
 }
-process.exit(result.status);
+process.exit(status);
 '@
 
             $env:MTF_FILE_LIST = $tempList.FullName

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 296" width="1200" height="296" role="img" aria-label="HVE Core: Hypervelocity Engineering. Engineered to accelerate · Grounded in open standards · Secure by default · Built in the open.">
+  <title>HVE Core: Hypervelocity Engineering</title>
+  <defs>
+    <linearGradient id="bg-grad-light" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5f9ff"/>
+      <stop offset="50%" stop-color="#edf4fd"/>
+      <stop offset="100%" stop-color="#e6effb"/>
+    </linearGradient>
+    <radialGradient id="glow-light" cx="36%" cy="42%" r="40%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="chev-grad-light" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="52%" stop-color="#065ec0"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <clipPath id="card-clip-light">
+      <rect x="0" y="0" width="1200" height="296" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#card-clip-light)">
+    <rect x="0" y="0" width="1200" height="296" fill="url(#bg-grad-light)"/>
+    <g>
+      <line x1="-180" y1="310" x2="-5" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="-132" y1="310" x2="43" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="-84" y1="310" x2="91" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="-36" y1="310" x2="139" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="12" y1="310" x2="187" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="60" y1="310" x2="235" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="108" y1="310" x2="283" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="156" y1="310" x2="331" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="204" y1="310" x2="379" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="252" y1="310" x2="427" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="300" y1="310" x2="475" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="348" y1="310" x2="523" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="396" y1="310" x2="571" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="444" y1="310" x2="619" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="492" y1="310" x2="667" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="540" y1="310" x2="715" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="588" y1="310" x2="763" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="636" y1="310" x2="811" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="684" y1="310" x2="859" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="732" y1="310" x2="907" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="780" y1="310" x2="955" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="828" y1="310" x2="1003" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="876" y1="310" x2="1051" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="924" y1="310" x2="1099" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="972" y1="310" x2="1147" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="1020" y1="310" x2="1195" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="1068" y1="310" x2="1243" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="1116" y1="310" x2="1291" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="1164" y1="310" x2="1339" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="1212" y1="310" x2="1387" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="1260" y1="310" x2="1435" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="1308" y1="310" x2="1483" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+      <line x1="1356" y1="310" x2="1531" y2="-14" stroke="#c5d7ee" stroke-width="1.15" opacity="0.52"/>
+    </g>
+    <rect x="0" y="0" width="1200" height="296" fill="url(#glow-light)"/>
+  </g>
+  <rect x="1" y="1" width="1198" height="294" rx="21" fill="none" stroke="#cfdceb" stroke-width="1.6"/>
+
+  <!-- Centered HVE Core mark and wordmark -->
+  <g transform="translate(78, 0)">
+    <path d="M 232 54 L 296 116 L 232 178" fill="none" stroke="url(#chev-grad-light)" stroke-width="16.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+    <path d="M 276 54 L 340 116 L 276 178" fill="none" stroke="url(#chev-grad-light)" stroke-width="16.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+    <path d="M 320 54 L 384 116 L 320 178" fill="none" stroke="url(#chev-grad-light)" stroke-width="16.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+    <text x="424" y="128" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="86" font-weight="800" letter-spacing="-2.2" fill="#0f172a">HVE Core</text>
+    <text x="429" y="168" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="22" font-weight="600" letter-spacing="2.4" fill="#334155">HYPERVELOCITY ENGINEERING</text>
+  </g>
+
+  <!-- Centered tagline -->
+  <text x="600" y="246" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="19.5" font-weight="600" font-style="italic" letter-spacing="0.1" fill="#182331" text-anchor="middle">Engineered to accelerate · Grounded in open standards · Secure by default · Built in the open</text>
+</svg>

@@ -1,0 +1,23 @@
+{
+  "signers": [
+    {
+      "signerWorkflow": "microsoft/hve-core/.github/workflows/extension-provenance-signer.yml",
+      "digests": [
+        "3b36a825662603c0d564eb0f3b98ce5ba53857da",
+        "fc6017fd30d827d1fcc2182235709190435a44f3",
+        "a2f0596280bff57996c534091194cbc92e73a472",
+        "041f28a0af66d86ff76556c16b1698de967b6b87",
+        "9cbb31b7c6968ef290a7af4580ca0891c73de9dd",
+        "d207737d82bba708cddb794a1c22a719f02dca1b",
+        "c9690686c886f925e614c781f5b8d1d937fb934b"
+      ]
+    },
+    {
+      "signerWorkflow": "microsoft/hve-core/.github/workflows/extension-provenance-signer.yml",
+      "digests": [
+        "c9690686c886f925e614c781f5b8d1d937fb934b"
+      ],
+      "profile": "recovery"
+    }
+  ]
+}

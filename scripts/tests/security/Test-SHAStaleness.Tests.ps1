@@ -126,6 +126,7 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
 
     Context 'Non-retryable errors' {
         It 'Returns null on non-rate-limit errors' {
+            Mock Write-Error {} -ModuleName SecurityHelpers
             Mock Invoke-RestMethod -ModuleName SecurityHelpers {
                 throw [System.Exception]::new('Network error')
             }
@@ -225,7 +226,7 @@ Describe 'Get-ToolStaleness' -Tag 'Integration', 'RequiresNetwork' {
 
     Context 'Missing manifest' {
         It 'Handles missing manifest gracefully' {
-            $result = Get-ToolStaleness -ManifestPath 'TestDrive:/nonexistent/manifest.json'
+            $result = Get-ToolStaleness -ManifestPath 'TestDrive:/nonexistent/manifest.json' -WarningAction SilentlyContinue
             $result | Should -BeNullOrEmpty
         }
     }
@@ -385,7 +386,7 @@ Describe 'Get-PSModuleStaleness' -Tag 'Unit' {
 
         It 'Captures errors when PSGallery throws' {
             Mock Invoke-RestMethod { throw 'network down' }
-            $result = @(Get-PSModuleStaleness -ManifestPath $script:TempManifest)
+            $result = @(Get-PSModuleStaleness -ManifestPath $script:TempManifest -WarningAction SilentlyContinue)
             $result[0].Error | Should -Match 'network down'
             $result[0].LatestVersion | Should -BeNullOrEmpty
         }
@@ -402,7 +403,7 @@ Describe 'Get-PSModuleStaleness' -Tag 'Unit' {
 
     Context 'Missing manifest' {
         It 'Handles missing manifest gracefully' {
-            $result = Get-PSModuleStaleness -ManifestPath 'TestDrive:/nonexistent/manifest.json'
+            $result = Get-PSModuleStaleness -ManifestPath 'TestDrive:/nonexistent/manifest.json' -WarningAction SilentlyContinue
             $result | Should -BeNullOrEmpty
         }
     }
@@ -412,7 +413,7 @@ Describe 'Get-PSModuleStaleness' -Tag 'Unit' {
             $manifestPath = Join-Path $TestDrive 'malformed-name.json'
             @{ psModules = @(@{ version = '1.0.0'; notes = 'missing name' }) } |
                 ConvertTo-Json -Depth 10 | Set-Content -Path $manifestPath
-            $result = @(Get-PSModuleStaleness -ManifestPath $manifestPath)
+            $result = @(Get-PSModuleStaleness -ManifestPath $manifestPath -WarningAction SilentlyContinue)
             $result[0].Module  | Should -Be '<unnamed>'
             $result[0].IsStale | Should -BeNullOrEmpty
             $result[0].Error   | Should -Match 'name'
@@ -422,7 +423,7 @@ Describe 'Get-PSModuleStaleness' -Tag 'Unit' {
             $manifestPath = Join-Path $TestDrive 'malformed-ver.json'
             @{ psModules = @(@{ name = 'SomeModule'; notes = 'missing version' }) } |
                 ConvertTo-Json -Depth 10 | Set-Content -Path $manifestPath
-            $result = @(Get-PSModuleStaleness -ManifestPath $manifestPath)
+            $result = @(Get-PSModuleStaleness -ManifestPath $manifestPath -WarningAction SilentlyContinue)
             $result[0].Module  | Should -Be 'SomeModule'
             $result[0].IsStale | Should -BeNullOrEmpty
             $result[0].Error   | Should -Match 'version'
@@ -432,6 +433,7 @@ Describe 'Get-PSModuleStaleness' -Tag 'Unit' {
 
 Describe 'Main Script Execution' {
     BeforeAll {
+        Mock Write-Warning {}
         # The script reads the repository manifest; count the tools it checks through GitHub Releases.
         $script:GitHubToolCount = @((Get-Content -Raw (Join-Path $PSScriptRoot '../../security/tool-checksums.json') | ConvertFrom-Json).tools | Where-Object { -not $_.registry }).Count
 

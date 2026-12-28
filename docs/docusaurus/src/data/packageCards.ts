@@ -3,20 +3,18 @@
 import { labelRegistry } from './labelRegistry';
 
 export type PackageMaturity =
-  | typeof labelRegistry.stable
   | typeof labelRegistry.preview
   | typeof labelRegistry.experimental;
 
 export type PackageContentKind =
   | 'agents'
-  | 'prompts'
   | 'instructions'
-  | 'skills';
+  | 'skills'
+  | 'canvases';
 
 export interface PackageContentSummary {
   kind: PackageContentKind;
   label: string;
-  count: number;
   href: string;
 }
 
@@ -24,8 +22,7 @@ export interface PackageCardData {
   name: string;
   title: string;
   description: string;
-  artifacts: number;
   contents: PackageContentSummary[];
-  maturity: PackageMaturity;
+  maturity?: PackageMaturity;
   href: string;
 }

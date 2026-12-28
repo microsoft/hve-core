@@ -1,0 +1,587 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1700" width="2400" height="1700" role="img" aria-label="HVE Core Consolidated Architecture, Hardening, and Vally 0.23.0 Block Diagram Poster">
+  <title>HVE Core: Consolidated Architecture &amp; Hardening Poster</title>
+  <defs>
+    <pattern id="dotgrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#cbd5e1"/>
+    </pattern>
+    <marker id="arr-base" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#64748b"/>
+    </marker>
+    <marker id="arr-exp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#d97706"/>
+    </marker>
+    <marker id="arr-plan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="arr-sec" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="2400" height="1700" rx="0" fill="#f8fafc"/>
+  <rect x="0" y="0" width="2400" height="1700" fill="url(#dotgrid)" opacity="0.65"/>
+  <rect x="24" y="20" width="2352" height="1660" rx="18" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="44" y="34" width="2312" height="114" rx="14" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1.2"/>
+  <rect x="64" y="52" width="48" height="48" rx="12" fill="#2563eb"/>
+  <path d="M77 65h9.5v22H77V65zm13.5 0h9.5v9H90.5V65zm0 13h9.5V87H90.5v-9z" fill="#ffffff"/>
+  <text x="126" y="73" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="800" fill="#1d4ed8" text-anchor="start">HVE CORE</text>
+  <rect x="210" y="56" width="184" height="21" rx="10.5" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="302.0" y="69.86" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" font-weight="700" fill="#1d4ed8" text-anchor="middle">FLAT plugins/ LAYOUT</text>
+  <text x="126" y="105" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="27.5" font-weight="800" fill="#0f172a" text-anchor="start">Consolidated Architecture, Hardening &amp; Vally 0.23.0 Block Diagram</text>
+  <text x="126" y="131" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.8" font-weight="500" fill="#334155" text-anchor="start">microsoft/hve-core  ·  Flat Plugins  ·  Model-Invocable &amp; Explicit Skills  ·  Isolated Subagents  ·  Live Canvases  ·  Scoped Rules  ·  Offline Vally Evals</text>
+  <rect x="1554" y="44" width="188" height="49" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <text x="1648" y="67" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="17.5" font-weight="800" fill="#1d4ed8" text-anchor="middle">Flat plugins/</text>
+  <text x="1648" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="600" fill="#334155" text-anchor="middle">Focused &amp; All Bundles</text>
+  <rect x="1752" y="44" width="188" height="49" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+  <text x="1846" y="67" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="17.5" font-weight="800" fill="#b91c1c" text-anchor="middle">Isolated .agent</text>
+  <text x="1846" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="600" fill="#334155" text-anchor="middle">Hard tools: Allowlists</text>
+  <rect x="1950" y="44" width="188" height="49" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.2"/>
+  <text x="2044" y="67" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="17.5" font-weight="800" fill="#047857" text-anchor="middle">Scoped Rules</text>
+  <text x="2044" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="600" fill="#334155" text-anchor="middle">applyTo File Globs</text>
+  <rect x="2148" y="44" width="188" height="49" rx="10" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.2"/>
+  <text x="2242" y="67" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="17.5" font-weight="800" fill="#4338ca" text-anchor="middle">Auto / Slash*</text>
+  <text x="2242" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="600" fill="#334155" text-anchor="middle">Explicit Opt-In Safety</text>
+  <rect x="1554" y="101" width="782" height="36" rx="9" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1566" y="123" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="800" fill="#475569" text-anchor="start">LEGEND:</text>
+  <rect x="1628" y="109" width="134" height="20" rx="10.0" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="1695.0" y="122.255" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.3" font-weight="700" fill="#92400e" text-anchor="middle">* /slash only</text>
+  <rect x="1768" y="109" width="146" height="20" rx="10.0" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1841.0" y="122.255" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.3" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <rect x="1920" y="109" width="158" height="20" rx="10.0" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="1999.0" y="122.255" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.3" font-weight="700" fill="#0f172a" text-anchor="middle">[!] isolated .agent</text>
+  <rect x="2084" y="109" width="106" height="20" rx="10.0" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="2137.0" y="122.255" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.3" font-weight="700" fill="#1d4ed8" text-anchor="middle">live canvas</text>
+  <rect x="2196" y="109" width="130" height="20" rx="10.0" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-dasharray="4 2"/>
+  <text x="2261.0" y="122.255" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.3" font-weight="700" fill="#92400e" text-anchor="middle">opt-in / dashed</text>
+  <rect x="44" y="162" width="684" height="136" rx="13" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <rect x="44" y="162" width="684" height="28" rx="12" fill="#0f172a"/>
+  <rect x="44" y="178" width="684" height="12" rx="0" fill="#0f172a"/>
+  <text x="60" y="180" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.0" font-weight="700" fill="#ffffff" text-anchor="start">1. ENTRY &amp; INVOCATION SURFACES  (Copilot App · Copilot CLI · VS Code Harness)</text>
+  <rect x="58" y="198" width="322" height="90" rx="9" fill="#dbeafe" stroke="#60a5fa" stroke-width="1.1"/>
+  <text x="70" y="217" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="800" fill="#1e40af" text-anchor="start">Model-Invocable Core Skills</text>
+  <text x="70" y="233" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="700" fill="#334155" text-anchor="start">disable-model-invocation: unset / false</text>
+  <text x="70" y="249" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">Callable via natural language, /slash, &amp; skill()</text>
+  <text x="70" y="264" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">in coordinators &amp; general-purpose subagents.</text>
+  <text x="70" y="279" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="600" fill="#1e40af" text-anchor="start">Descriptions guide skill selection.</text>
+  <rect x="392" y="198" width="322" height="90" rx="9" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.1"/>
+  <text x="404" y="217" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="800" fill="#92400e" text-anchor="start">Explicit /slash-Only Skills*</text>
+  <text x="404" y="233" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="700" fill="#334155" text-anchor="start">disable-model-invocation: true</text>
+  <text x="404" y="249" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">Strictly blocks skill() for parent &amp; subagents.</text>
+  <text x="404" y="264" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">Only investigation* (+ &lt;Base dir&gt; view path)</text>
+  <text x="404" y="279" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="600" fill="#92400e" text-anchor="start">and opt-in hve-experimentation skills.</text>
+  <rect x="746" y="162" width="652" height="136" rx="13" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <rect x="746" y="162" width="652" height="28" rx="12" fill="#0f172a"/>
+  <rect x="746" y="178" width="652" height="12" rx="0" fill="#0f172a"/>
+  <text x="762" y="180" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#ffffff" text-anchor="start">2. FLAT ROOT plugins/ LAYOUT &amp; INSTALL CONTRACT  (marketplace.json + plugin.json)</text>
+  <text x="762" y="210" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.9" font-weight="700" fill="#1d4ed8" text-anchor="start">Flat paths: plugins/&lt;pkg&gt;/{skills/&lt;name&gt;/SKILL.md, instructions/*.md, agents/*.agent.md}</text>
+  <text x="762" y="228" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.2" font-weight="700" fill="#0f172a" text-anchor="start">Install: /plugin marketplace add microsoft/hve-core  -&gt;  /plugin install hve-core@hve-core</text>
+  <text x="762" y="246" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">• marketplace.json points cleanly to ./plugins/&lt;pkg&gt;. Pick All OR focused plugins, never both.</text>
+  <text x="762" y="263" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">• Root plugin.json aggregates the core plugins and acts as sole source for the VS Code VSIX.</text>
+  <text x="762" y="281" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="600" fill="#92400e" text-anchor="start">• Opt-in ./plugins/experimentation is excluded from default hve-core and VSIX. Install separately.</text>
+  <rect x="1416" y="162" width="940" height="136" rx="13" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.4"/>
+  <rect x="1416" y="162" width="940" height="28" rx="12" fill="#2563eb"/>
+  <rect x="1416" y="178" width="940" height="12" rx="0" fill="#2563eb"/>
+  <text x="1432" y="180" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#ffffff" text-anchor="start">3. LIVE INTERACTIVE COPILOT CANVASES  (plugins/base/extensions/{name}/extension.mjs)</text>
+  <rect x="1430" y="198" width="298" height="90" rx="9" fill="#ffffff" stroke="#93c5fd" stroke-width="1.1"/>
+  <text x="1442" y="217" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.6" font-weight="800" fill="#1d4ed8" text-anchor="start">RPI Workflow</text>
+  <text x="1442" y="232" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#475569" text-anchor="start">hve-core-rpi-workflow</text>
+  <text x="1442" y="249" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">Plan/Impl/Review/Follow-up rail,</text>
+  <text x="1442" y="263" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">Before/After map, task board,</text>
+  <text x="1442" y="277" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">decisions &amp; Preferences drawer.</text>
+  <rect x="1738" y="198" width="298" height="90" rx="9" fill="#ffffff" stroke="#93c5fd" stroke-width="1.1"/>
+  <text x="1750" y="217" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.6" font-weight="800" fill="#1d4ed8" text-anchor="start">Code Review</text>
+  <text x="1750" y="232" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#475569" text-anchor="start">hve-core-code-review</text>
+  <text x="1750" y="249" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">Read-only immutable snapshot,</text>
+  <text x="1750" y="263" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">file coverage, vector findings,</text>
+  <text x="1750" y="277" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">PR threads &amp; user feedback.</text>
+  <rect x="2046" y="198" width="298" height="90" rx="9" fill="#ffffff" stroke="#93c5fd" stroke-width="1.1"/>
+  <text x="2058" y="217" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.6" font-weight="800" fill="#1d4ed8" text-anchor="start">Session Log</text>
+  <text x="2058" y="232" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#475569" text-anchor="start">hve-core-session-log</text>
+  <text x="2058" y="249" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">Live timeline of prompt rebuilds,</text>
+  <text x="2058" y="263" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">tool calls, hooks, compactions,</text>
+  <text x="2058" y="277" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">and nested subagent trees.</text>
+  <line x1="386" y1="298" x2="386" y2="314" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-base)"/>
+  <line x1="1072" y1="298" x2="1072" y2="324" stroke="#64748b" stroke-width="2" marker-end="url(#arr-slate)"/>
+  <path d="M1072,306 L2110,306 L2110,313" stroke="#d97706" stroke-width="1.8" fill="none" stroke-dasharray="6 3" marker-end="url(#arr-exp)"/>
+  <line x1="1425" y1="298" x2="1425" y2="324" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arr-base)"/>
+  <text x="1438" y="321" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.6" font-weight="600" fill="#1d4ed8" text-anchor="start">hosted at plugins/base/extensions/ · live-synced by rpi &amp; code-review</text>
+  <rect x="44" y="328" width="1806" height="810" rx="15" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.8"/>
+  <rect x="62" y="315" width="816" height="25" rx="12.5" fill="#0f172a"/>
+  <text x="470" y="331.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="700" fill="#ffffff" text-anchor="middle">hve-core ("All" Default Bundle) · Core Plugins · Auto &amp; Explicit Skills · Isolated Subagents · Live Canvases · Scoped Rules</text>
+  <rect x="60" y="350" width="562" height="366" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <rect x="60" y="350" width="562" height="32" rx="11" fill="#2563eb"/>
+  <rect x="60" y="370" width="562" height="12" rx="0" fill="#2563eb"/>
+  <text x="74" y="371" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="14.5" font-weight="800" fill="#ffffff" text-anchor="start">hve-base</text>
+  <text x="608" y="371" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.3" font-weight="600" fill="#ffffff" text-anchor="end">./plugins/base · Skills · Canvases · Rules</text>
+  <rect x="72" y="390" width="538" height="59" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.1"/>
+  <rect x="72" y="390" width="4" height="59" rx="2" fill="#2563eb"/>
+  <text x="84" y="408" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">rpi</text>
+  <rect x="507" y="395" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="555.0" y="406.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="84" y="424" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Plan-first lifecycle (Plan/Impl/Review/Follow-up) + optional levers</text>
+  <text x="84" y="438" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Optional: Challenge, Research, Critique, Refine · Standalone: Walkthrough</text>
+  <rect x="72" y="454" width="538" height="59" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.1"/>
+  <rect x="72" y="454" width="4" height="59" rx="2" fill="#2563eb"/>
+  <text x="84" y="472" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">code-review</text>
+  <rect x="507" y="459" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="555.0" y="470.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="84" y="488" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Functional-first review on an immutable snapshot + parallel general-purpose</text>
+  <text x="84" y="502" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">tasks · vector-tagged findings · opt-in non-functional vectors · Code Review canvas</text>
+  <rect x="72" y="518" width="538" height="59" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.1"/>
+  <rect x="72" y="518" width="4" height="59" rx="2" fill="#2563eb"/>
+  <text x="84" y="536" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">hve-builder</text>
+  <rect x="507" y="523" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="555.0" y="534.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="84" y="552" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Author, improve, refactor, review &amp; validate Copilot skills/agents/instructions</text>
+  <text x="84" y="566" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Enforces lean skill boundaries, flat plugins/ schemas &amp; Vally 0.23.0 evals</text>
+  <rect x="72" y="582" width="538" height="59" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.1"/>
+  <rect x="72" y="582" width="4" height="59" rx="2" fill="#2563eb"/>
+  <text x="84" y="600" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">hve-setup</text>
+  <rect x="507" y="587" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="555.0" y="598.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="84" y="616" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Hardened setup &amp; upgrades: SHA-256 digests, reviewed quarantine, exclusive</text>
+  <text x="84" y="630" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">no-replace creation &amp; transactional rollback across PS &amp; Bash scripts</text>
+  <rect x="72" y="650" width="538" height="56" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.1"/>
+  <text x="84" y="667" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" font-weight="800" fill="#1d4ed8" text-anchor="start">Scoped Instructions + Extension Host (plugins/base/):</text>
+  <text x="84" y="683" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="400" fill="#334155" text-anchor="start">instructions/{copilot-tracking, copilot-tracking-location, hve-builder}</text>
+  <text x="84" y="698" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="400" fill="#475569" text-anchor="start">extensions/{rpi-workflow, code-review, session-log}/extension.mjs</text>
+  <rect x="60" y="728" width="562" height="398" rx="12" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+  <rect x="60" y="728" width="562" height="32" rx="11" fill="#047857"/>
+  <rect x="60" y="748" width="562" height="12" rx="0" fill="#047857"/>
+  <text x="74" y="749" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="14.5" font-weight="800" fill="#ffffff" text-anchor="start">hve-delivery</text>
+  <text x="608" y="749" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.3" font-weight="600" fill="#ffffff" text-anchor="end">./plugins/delivery · Skills · Subagent · Rules</text>
+  <rect x="72" y="768" width="538" height="56" rx="7" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.1"/>
+  <rect x="72" y="768" width="4" height="56" rx="2" fill="#059669"/>
+  <text x="84" y="786" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">git-workflow</text>
+  <rect x="507" y="773" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="555.0" y="784.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="84" y="802" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Git setup, Conventional Commits, branch merge/rebase, GitHub &amp; ADO PRs,</text>
+  <text x="84" y="816" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Azure Pipelines builds, GitLab MRs/pipelines &amp; PR reference XML scripts</text>
+  <rect x="72" y="829" width="538" height="56" rx="7" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.1"/>
+  <rect x="72" y="829" width="4" height="56" rx="2" fill="#059669"/>
+  <text x="84" y="847" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">backlog</text>
+  <rect x="507" y="834" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="555.0" y="845.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="84" y="863" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Multi-platform ADO, GitHub &amp; Jira planning, PRD decomposition, grooming</text>
+  <text x="84" y="877" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">&amp; isolated execution · autonomy tiers · mandatory dry-run &amp; sanitization</text>
+  <rect x="72" y="890" width="538" height="56" rx="7" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.1"/>
+  <rect x="72" y="890" width="4" height="56" rx="2" fill="#059669"/>
+  <text x="84" y="908" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">documentation</text>
+  <rect x="507" y="895" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="555.0" y="906.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="84" y="924" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Audit coverage, detect code-to-doc drift, local-safe validate, author docs</text>
+  <text x="84" y="938" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">&amp; configure spell-checking with accessibility &amp; sensitivity checks</text>
+  <rect x="72" y="951" width="538" height="56" rx="7" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.1"/>
+  <rect x="72" y="951" width="4" height="56" rx="2" fill="#059669"/>
+  <text x="84" y="969" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">investigation*</text>
+  <rect x="507" y="956" width="96" height="17" rx="8.5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="555.0" y="967.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#92400e" text-anchor="middle">/slash only</text>
+  <text x="84" y="985" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Core /slash-only skill: SRE triage, falsifiable RCA &amp; postmortems</text>
+  <text x="84" y="999" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Passes &lt;Base directory&gt; paths to subagents · Vally RCA eval contracts</text>
+  <rect x="72" y="1014" width="538" height="48" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  <rect x="82" y="1021" width="74" height="17" rx="8.5" fill="#0f172a"/>
+  <text x="119.0" y="1032.58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#ffffff" text-anchor="middle">SUBAGENT</text>
+  <text x="164" y="1034" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.6" font-weight="800" fill="#0f172a" text-anchor="start">Investigation Evidence Collector</text>
+  <rect x="452" y="1021" width="148" height="17" rx="8.5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="526.0" y="1032.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#0f172a" text-anchor="middle">tools: read, search</text>
+  <text x="82" y="1052" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">plugins/delivery/agents/evidence-collector.agent.md · Redacts PII/secrets into E-nnn.</text>
+  <rect x="72" y="1068" width="538" height="48" rx="8" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.1"/>
+  <text x="84" y="1084" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="800" fill="#047857" text-anchor="start">Path-Scoped Instructions (legacy language coding-standards rules retired):</text>
+  <text x="84" y="1102" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="400" fill="#334155" text-anchor="start">instructions/{backlog-guardrails, markdown, writing-style}.instructions.md</text>
+  <rect x="638" y="350" width="610" height="776" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <rect x="638" y="350" width="610" height="32" rx="11" fill="#4f46e5"/>
+  <rect x="638" y="370" width="610" height="12" rx="0" fill="#4f46e5"/>
+  <text x="652" y="371" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="14.5" font-weight="800" fill="#ffffff" text-anchor="start">hve-planning</text>
+  <text x="1234" y="371" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.3" font-weight="600" fill="#ffffff" text-anchor="end">./plugins/planning · Skills · Subagent · Rule</text>
+  <rect x="650" y="390" width="586" height="58" rx="7" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.1"/>
+  <rect x="650" y="390" width="4" height="58" rx="2" fill="#4f46e5"/>
+  <text x="662" y="408" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">requirements</text>
+  <rect x="1133" y="395" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1181.0" y="406.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="662" y="424" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Outcome hypotheses, meeting intake, BRDs, PRDs, RFP proposals &amp; risk registers</text>
+  <text x="662" y="438" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">ISO 29148, GWT, MoSCoW &amp; RACI references · fresh-context BRD/PRD review -&gt; RPI</text>
+  <rect x="650" y="453" width="586" height="58" rx="7" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.1"/>
+  <rect x="650" y="453" width="4" height="58" rx="2" fill="#4f46e5"/>
+  <text x="662" y="471" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">architecture</text>
+  <rect x="1133" y="458" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1181.0" y="469.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="662" y="487" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">ADRs, Well-Architected reviews, C4 models, cloud/IaC/ERD diagrams, SLOs &amp; OTel</text>
+  <text x="662" y="501" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Bundled templates &amp; isolated Python CLIs (scripts/adr/, scripts/diagrams/)</text>
+  <rect x="650" y="516" width="586" height="58" rx="7" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.1"/>
+  <rect x="650" y="516" width="4" height="58" rx="2" fill="#4f46e5"/>
+  <text x="662" y="534" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">design-thinking</text>
+  <rect x="1133" y="521" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1181.0" y="532.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="662" y="550" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Design Thinking for HVE (Think/Speak/Empower), curriculum &amp; customer cards</text>
+  <text x="662" y="564" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Method guides · FigJam/Figma Design export · validated space handoff into RPI</text>
+  <rect x="650" y="579" width="586" height="58" rx="7" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.1"/>
+  <rect x="650" y="579" width="4" height="58" rx="2" fill="#4f46e5"/>
+  <text x="662" y="597" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">ux-design</text>
+  <rect x="1133" y="584" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1181.0" y="595.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="662" y="613" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Independent UX moment coaching (framing/critique/advocacy) &amp; UX artifacts</text>
+  <text x="662" y="627" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">User needs, journeys, wireframes, inclusion &amp; handoff · Figma/Mural export</text>
+  <rect x="650" y="642" width="586" height="58" rx="7" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.1"/>
+  <rect x="650" y="642" width="4" height="58" rx="2" fill="#4f46e5"/>
+  <text x="662" y="660" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">data-engineering</text>
+  <rect x="1133" y="647" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1181.0" y="658.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="662" y="676" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">DS_CATALOG_V1 catalogs, Bronze/Silver/Gold DataOps, tests &amp; drift observability</text>
+  <text x="662" y="690" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">User-gated synth-data (SYNTHETIC_DATA_OPERATION_V1) · Python validators</text>
+  <rect x="650" y="705" width="586" height="58" rx="7" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.1"/>
+  <rect x="650" y="705" width="4" height="58" rx="2" fill="#4f46e5"/>
+  <text x="662" y="723" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">data-science</text>
+  <rect x="1133" y="710" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1181.0" y="721.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="662" y="739" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">DS coaching, validated feasibility studies -&gt; PRD handoff, EDA dashboards &amp; ML</text>
+  <text x="662" y="753" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Problem-class framing &amp; Minimum Viable Experiment (MVE) design guides</text>
+  <rect x="650" y="768" width="586" height="58" rx="7" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.1"/>
+  <rect x="650" y="768" width="4" height="58" rx="2" fill="#4f46e5"/>
+  <text x="662" y="786" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">ai-evaluation</text>
+  <rect x="1133" y="773" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1181.0" y="784.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="662" y="802" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Evaluation dataset design &amp; validation for AI systems, agents &amp; RAG assistants</text>
+  <text x="662" y="816" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Scoping interviews, difficulty/user distributions, sample review &amp; metrics</text>
+  <rect x="650" y="831" width="586" height="58" rx="7" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.1"/>
+  <rect x="650" y="831" width="4" height="58" rx="2" fill="#4f46e5"/>
+  <text x="662" y="849" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">engagement-reporting</text>
+  <rect x="1133" y="836" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1181.0" y="847.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="662" y="865" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Source-grounded internal/external weekly status reports via WorkIQ &amp; boards</text>
+  <text x="662" y="879" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Inline/isolated review, optional multi-critic Council &amp; Outlook HTML drafts</text>
+  <rect x="650" y="894" width="586" height="58" rx="7" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.1"/>
+  <rect x="650" y="894" width="4" height="58" rx="2" fill="#4f46e5"/>
+  <text x="662" y="912" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">presentation-media-production</text>
+  <rect x="1133" y="899" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1181.0" y="910.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="662" y="928" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">HTML slides, Playwright capture, Azure TTS, FFmpeg video/GIF &amp; L100-L400 demos</text>
+  <text x="662" y="942" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Bundled reveal.js templates, scripts &amp; isolated pyproject.toml toolchains</text>
+  <rect x="650" y="963" width="586" height="86" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  <rect x="660" y="972" width="74" height="17" rx="8.5" fill="#0f172a"/>
+  <text x="697.0" y="983.58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#ffffff" text-anchor="middle">SUBAGENT</text>
+  <text x="742" y="985" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="800" fill="#0f172a" text-anchor="start">Engagement Report Outlook Drafter</text>
+  <text x="1224" y="985" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.2" font-weight="400" fill="#475569" text-anchor="end">agents/outlook-drafter.agent.md</text>
+  <rect x="660" y="996" width="320" height="17" rx="8.5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="820.0" y="1007.4" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.4" font-weight="700" fill="#0f172a" text-anchor="middle">tools: read, WorkIQ-Mail-MCP-Server/CreateDraftMessage</text>
+  <rect x="986" y="996" width="166" height="17" rx="8.5" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1"/>
+  <text x="1069.0" y="1007.4" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.4" font-weight="700" fill="#4338ca" text-anchor="middle">skills: engagement-reporting</text>
+  <rect x="1158" y="996" width="68" height="17" rx="8.5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="1192.0" y="1007.4" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.4" font-weight="700" fill="#334155" text-anchor="middle">Low · fast</text>
+  <text x="660" y="1033" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">Confined to reports/. Verifies dual approvals &amp; HTML &lt;table&gt;. Never sends email.</text>
+  <rect x="650" y="1057" width="586" height="59" rx="8" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.1"/>
+  <text x="662" y="1076" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.2" font-weight="800" fill="#4338ca" text-anchor="start">Scoped Instruction:  plugins/planning/instructions/telemetry-overlay.instructions.md</text>
+  <text x="662" y="1096" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">Applies OpenTelemetry vocabulary across ADR, PRD, DT, security, privacy, RAI &amp; code-review.</text>
+  <rect x="1264" y="350" width="570" height="776" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <rect x="1264" y="350" width="570" height="32" rx="11" fill="#dc2626"/>
+  <rect x="1264" y="370" width="570" height="12" rx="0" fill="#dc2626"/>
+  <text x="1278" y="371" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="14.0" font-weight="800" fill="#ffffff" text-anchor="start">hve-trust-and-safety</text>
+  <text x="1820" y="371" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.3" font-weight="600" fill="#ffffff" text-anchor="end">Skills · Subagents · Rule</text>
+  <rect x="1276" y="390" width="546" height="58" rx="7" fill="#ffffff" stroke="#fca5a5" stroke-width="1.1"/>
+  <rect x="1276" y="390" width="4" height="58" rx="2" fill="#dc2626"/>
+  <text x="1288" y="408" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">security</text>
+  <rect x="1719" y="395" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1767.0" y="406.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="1288" y="424" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">AppSec planning, STRIDE/TM7, drift correlation &amp; GH code-scanning</text>
+  <text x="1288" y="438" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">OWASP (Top10/LLM/Agentic/MCP/CICD/Infra), MCSB &amp; MIT Containers</text>
+  <rect x="1276" y="453" width="546" height="58" rx="7" fill="#ffffff" stroke="#fca5a5" stroke-width="1.1"/>
+  <rect x="1276" y="453" width="4" height="58" rx="2" fill="#dc2626"/>
+  <text x="1288" y="471" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">supply-chain</text>
+  <rect x="1719" y="458" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1767.0" y="469.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="1288" y="487" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">SSSC posture (OpenSSF Scorecard, SLSA, Sigstore, SBOM) &amp; OpenVEX v0.2.0</text>
+  <text x="1288" y="501" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Fail-closed vulnerability triage: unverified reachability -&gt; under_investigation</text>
+  <rect x="1276" y="516" width="546" height="58" rx="7" fill="#ffffff" stroke="#fca5a5" stroke-width="1.1"/>
+  <rect x="1276" y="516" width="4" height="58" rx="2" fill="#dc2626"/>
+  <text x="1288" y="534" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">privacy</text>
+  <rect x="1719" y="521" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1767.0" y="532.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="1288" y="550" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Privacy planning, data mapping, DPIA gates, PbD control reviews &amp; retention</text>
+  <text x="1288" y="564" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">GDPR/CCPA crosswalks · strict zero-PII quoting &amp; zero-legal-ruling contract</text>
+  <rect x="1276" y="579" width="546" height="58" rx="7" fill="#ffffff" stroke="#fca5a5" stroke-width="1.1"/>
+  <rect x="1276" y="579" width="4" height="58" rx="2" fill="#dc2626"/>
+  <text x="1288" y="597" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">responsible-ai</text>
+  <rect x="1719" y="584" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1767.0" y="595.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="1288" y="613" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">RAI planning, NIST AI RMF 1.0, EU AI Act screening &amp; AI STRIDE</text>
+  <text x="1288" y="627" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Defensive governance findings only · ISO/IEC paraphrase license posture</text>
+  <rect x="1276" y="642" width="546" height="58" rx="7" fill="#ffffff" stroke="#fca5a5" stroke-width="1.1"/>
+  <rect x="1276" y="642" width="4" height="58" rx="2" fill="#dc2626"/>
+  <text x="1288" y="660" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">accessibility</text>
+  <rect x="1719" y="647" width="96" height="17" rx="8.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1767.0" y="658.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
+  <text x="1288" y="676" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">WCAG 2.2, ARIA APG, COGA, Section 508 &amp; EN 301 549 reviews &amp; coverage</text>
+  <text x="1288" y="690" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Direct general-purpose checks · locked @axe-core/cli &amp; Chrome/NVDA probes</text>
+  <rect x="1276" y="709" width="546" height="340" rx="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <rect x="1276" y="709" width="546" height="26" rx="9" fill="#0f172a"/>
+  <rect x="1276" y="725" width="546" height="10" rx="0" fill="#0f172a"/>
+  <text x="1288" y="726" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" font-weight="700" fill="#ffffff" text-anchor="start">READ-ONLY SUBAGENTS  (plugins/trust-and-safety/agents/ · tools: read, search, skill)</text>
+  <rect x="1286" y="743" width="526" height="54" rx="7" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1296" y="760" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.4" font-weight="800" fill="#0f172a" text-anchor="start">Security Framework Assessor</text>
+  <rect x="1520" y="748" width="168" height="17" rx="8.5" fill="#fef2f2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="1604.0" y="759.58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#b91c1c" text-anchor="middle">skills: security</text>
+  <rect x="1694" y="748" width="108" height="17" rx="8.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="1748.0" y="759.58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#334155" text-anchor="middle">Med-High</text>
+  <text x="1296" y="777" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">Evaluates an assigned framework (owasp-*, mcsb, container) read-only. No exploit payloads.</text>
+  <text x="1296" y="790" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="400" fill="#475569" text-anchor="start">user-invocable: false  ·  omit disable-model-invocation  ·  untrusted files = inert data</text>
+  <rect x="1286" y="803" width="526" height="54" rx="7" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1296" y="820" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.4" font-weight="800" fill="#0f172a" text-anchor="start">Security Finding Verifier</text>
+  <rect x="1520" y="808" width="168" height="17" rx="8.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="1604.0" y="819.58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#334155" text-anchor="middle">no skill preload</text>
+  <rect x="1694" y="808" width="108" height="17" rx="8.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="1748.0" y="819.58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#334155" text-anchor="middle">High · LC</text>
+  <text x="1296" y="837" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">Fresh-context check of FAIL/PARTIAL across security, RAI &amp; SSSC verdicts.</text>
+  <text x="1296" y="850" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="400" fill="#475569" text-anchor="start">user-invocable: false  ·  omit disable-model-invocation  ·  untrusted files = inert data</text>
+  <rect x="1286" y="863" width="526" height="54" rx="7" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1296" y="880" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.4" font-weight="800" fill="#0f172a" text-anchor="start">CVE Reachability Assessor</text>
+  <rect x="1520" y="868" width="168" height="17" rx="8.5" fill="#fef2f2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="1604.0" y="879.58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#b91c1c" text-anchor="middle">skills: supply-chain</text>
+  <rect x="1694" y="868" width="108" height="17" rx="8.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="1748.0" y="879.58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#334155" text-anchor="middle">High · LC</text>
+  <text x="1296" y="897" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">Traces lockfiles &amp; call graphs for OpenVEX v0.2.0. Fails closed when unverified.</text>
+  <text x="1296" y="910" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="400" fill="#475569" text-anchor="start">user-invocable: false  ·  omit disable-model-invocation  ·  untrusted files = inert data</text>
+  <rect x="1286" y="923" width="526" height="54" rx="7" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1296" y="940" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.4" font-weight="800" fill="#0f172a" text-anchor="start">Privacy Control Assessor</text>
+  <rect x="1520" y="928" width="168" height="17" rx="8.5" fill="#fef2f2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="1604.0" y="939.58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#b91c1c" text-anchor="middle">skills: privacy</text>
+  <rect x="1694" y="928" width="108" height="17" rx="8.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="1748.0" y="939.58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#334155" text-anchor="middle">Med-High</text>
+  <text x="1296" y="957" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">Read-only PbD/retention technical review. Never echoes PII or legal verdicts.</text>
+  <text x="1296" y="970" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="400" fill="#475569" text-anchor="start">user-invocable: false  ·  omit disable-model-invocation  ·  untrusted files = inert data</text>
+  <rect x="1286" y="983" width="526" height="54" rx="7" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1296" y="1000" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.4" font-weight="800" fill="#0f172a" text-anchor="start">RAI Governance Assessor</text>
+  <rect x="1520" y="988" width="168" height="17" rx="8.5" fill="#fef2f2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="1604.0" y="999.58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#b91c1c" text-anchor="middle">skills: responsible-ai</text>
+  <rect x="1694" y="988" width="108" height="17" rx="8.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="1748.0" y="999.58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="700" fill="#334155" text-anchor="middle">High · LC</text>
+  <text x="1296" y="1017" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">Evaluates an assigned RAI framework defensively. Never emits harmful probes.</text>
+  <text x="1296" y="1030" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="400" fill="#475569" text-anchor="start">user-invocable: false  ·  omit disable-model-invocation  ·  untrusted files = inert data</text>
+  <rect x="1276" y="1057" width="546" height="59" rx="8" fill="#ffffff" stroke="#fca5a5" stroke-width="1.1"/>
+  <text x="1288" y="1076" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.2" font-weight="800" fill="#b91c1c" text-anchor="start">Scoped Instruction:  instructions/vex-standards.instructions.md</text>
+  <text x="1288" y="1096" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">Guardrail pointer on **/security/vex/** routing edits to supply-chain VEX rules.</text>
+  <rect x="1868" y="328" width="488" height="484" rx="14" fill="#fffbeb" stroke="#92400e" stroke-width="1.8" stroke-dasharray="8 5"/>
+  <rect x="1884" y="315" width="344" height="25" rx="12.5" fill="#92400e"/>
+  <text x="2056" y="331.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.0" font-weight="800" fill="#ffffff" text-anchor="middle">OPT-IN ONLY · EXCLUDED FROM DEFAULT &amp; VSIX</text>
+  <text x="1886" y="362" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="16.0" font-weight="800" fill="#92400e" text-anchor="start">hve-experimentation</text>
+  <text x="2338" y="362" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.6" font-weight="700" fill="#92400e" text-anchor="end">Explicit-Only Skills</text>
+  <text x="1886" y="380" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.7" font-weight="600" fill="#334155" text-anchor="start">Path: ./plugins/experimentation  ·  hve-experimentation@hve-core</text>
+  <text x="1886" y="397" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="400" fill="#475569" text-anchor="start">No subagents, instructions, or canvases · All disable-model-invocation: true</text>
+  <rect x="1884" y="412" width="456" height="90" rx="7" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
+  <rect x="1884" y="412" width="4" height="90" rx="2" fill="#d97706"/>
+  <text x="1896" y="430" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">caveman*</text>
+  <rect x="2237" y="417" width="96" height="17" rx="8.5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="2285.0" y="428.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#92400e" text-anchor="middle">/slash only</text>
+  <text x="1896" y="446" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Ultra-compressed prose style (lite | full | ultra | wenyan | off)</text>
+  <text x="1896" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Reduces output tokens with auto-clarity pauses on safety/code.</text>
+  <text x="1896" y="487" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" font-weight="600" fill="#92400e" text-anchor="start">Modes: lite · full · ultra · wenyan · off</text>
+  <rect x="1884" y="509" width="456" height="90" rx="7" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
+  <rect x="1884" y="509" width="4" height="90" rx="2" fill="#d97706"/>
+  <text x="1896" y="527" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">copilot-otel-metrics*</text>
+  <rect x="2237" y="514" width="96" height="17" rx="8.5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="2285.0" y="525.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#92400e" text-anchor="middle">/slash only</text>
+  <text x="1896" y="543" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Copilot OpenTelemetry capture: VS Code export settings, local</text>
+  <text x="1896" y="557" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Grafana dashboard stack, or Azure org collector &amp; IaC templates.</text>
+  <text x="1896" y="584" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="600" fill="#92400e" text-anchor="start">Modes: local-setup · local-stack · org-distribution · azure-capture</text>
+  <rect x="1884" y="606" width="456" height="90" rx="7" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
+  <rect x="1884" y="606" width="4" height="90" rx="2" fill="#d97706"/>
+  <text x="1896" y="624" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">demo-setup*</text>
+  <rect x="2237" y="611" width="96" height="17" rx="8.5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="2285.0" y="622.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#92400e" text-anchor="middle">/slash only</text>
+  <text x="1896" y="640" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Repeatable HVE Core demo builder simulating Design Thinking</text>
+  <text x="1896" y="654" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">Coach persona workshops &amp; scaffolding hi-fi prototypes.</text>
+  <text x="1896" y="681" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" font-weight="600" fill="#92400e" text-anchor="start">Includes: Persona Brief + Demo Video Script templates</text>
+  <rect x="1884" y="703" width="456" height="90" rx="7" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
+  <rect x="1884" y="703" width="4" height="90" rx="2" fill="#d97706"/>
+  <text x="1896" y="721" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="700" fill="#0f172a" text-anchor="start">mural*</text>
+  <rect x="2237" y="708" width="96" height="17" rx="8.5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="2285.0" y="719.65" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#92400e" text-anchor="middle">/slash only</text>
+  <text x="1896" y="737" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="400" fill="#334155" text-anchor="start">Mural workspace, room, board &amp; widget automation via Python</text>
+  <text x="1896" y="751" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#475569" text-anchor="start">REST CLI with OAuth, writeback hygiene &amp; SECURITY.md.</text>
+  <text x="1896" y="778" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" font-weight="600" fill="#92400e" text-anchor="start">Pairs with: design-thinking · ux-design · responsible-ai</text>
+  <rect x="1868" y="828" width="488" height="310" rx="14" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="1884" y="815" width="306" height="24" rx="12" fill="#334155"/>
+  <text x="2037" y="831" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="700" fill="#ffffff" text-anchor="middle">REPO-MAINTAINER-ONLY (.github/ ROOT)</text>
+  <text x="1886" y="856" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="800" fill="#0f172a" text-anchor="start">Excluded from Plugin &amp; VSIX Distribution</text>
+  <text x="1886" y="872" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#475569" text-anchor="start">Active only inside microsoft/hve-core contributor sessions.</text>
+  <rect x="1884" y="882" width="456" height="56" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1896" y="899" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.0" font-weight="800" fill="#0f172a" text-anchor="start">Maintainer Skills (.github/skills/)</text>
+  <text x="1896" y="915" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="400" fill="#334155" text-anchor="start">• setup-local-dev: live local plugin setup across VS Code &amp; CLI</text>
+  <text x="1896" y="929" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="400" fill="#334155" text-anchor="start">• session-log-canvas-update: sync Session Log to SDK schema</text>
+  <rect x="1884" y="945" width="456" height="56" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1896" y="962" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.0" font-weight="800" fill="#0f172a" text-anchor="start">Repo Workflow Agents (.github/agents/)</text>
+  <text x="1896" y="978" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="400" fill="#334155" text-anchor="start">• agentic-workflows (gh-aw)  ·  Backlog Grooming (advisory)</text>
+  <text x="1896" y="992" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="400" fill="#334155" text-anchor="start">• Issue Triage Agent (classify, label &amp; assess issue readiness)</text>
+  <rect x="1884" y="1008" width="456" height="118" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1896" y="1025" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.0" font-weight="800" fill="#0f172a" text-anchor="start">Repo Governance Instructions (.github/instructions/)</text>
+  <text x="1896" y="1043" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="400" fill="#334155" text-anchor="start">• ci-owned-validation · workflows (Actions pinning &amp; runners)</text>
+  <text x="1896" y="1059" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="400" fill="#334155" text-anchor="start">• dependency-feeds (public registries) · python-skills (uv/ruff)</text>
+  <text x="1896" y="1075" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="400" fill="#334155" text-anchor="start">• skill-security-model (per-skill STRIDE SECURITY.md rules)</text>
+  <text x="1896" y="1091" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="400" fill="#334155" text-anchor="start">• content-policy-citation · licensing-posture (standards)</text>
+  <text x="1896" y="1107" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="400" fill="#334155" text-anchor="start">• docusaurus-edits (docs site) · pull-request (PR mapping)</text>
+  <line x1="600" y1="1138" x2="600" y2="1162" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr-plan)"/>
+  <line x1="1550" y1="1138" x2="1550" y2="1162" stroke="#dc2626" stroke-width="2" marker-end="url(#arr-sec)"/>
+  <text x="614" y="1154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="700" fill="#4338ca" text-anchor="start">Default path (ordinary parallel / fresh-context work · dynamic live model routing)</text>
+  <text x="1564" y="1154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="700" fill="#b91c1c" text-anchor="start">Rare isolation path (restricted subagent tools)</text>
+  <rect x="44" y="1166" width="1144" height="278" rx="14" fill="#ffffff" stroke="#4f46e5" stroke-width="1.6"/>
+  <rect x="44" y="1166" width="1144" height="30" rx="13" fill="#4f46e5"/>
+  <rect x="44" y="1184" width="1144" height="12" rx="0" fill="#4f46e5"/>
+  <text x="60" y="1185" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.4" font-weight="800" fill="#ffffff" text-anchor="start">PATH A: DEFAULT EXECUTION (PROGRESSIVE DISCLOSURE + general-purpose SUBAGENTS)</text>
+  <rect x="60" y="1206" width="258" height="86" rx="9" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <text x="71" y="1225" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.8" font-weight="800" fill="#1d4ed8" text-anchor="start">1. Lean SKILL.md Router</text>
+  <text x="71" y="1243" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">Compact router · Mode table</text>
+  <text x="71" y="1259" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">Strict non-preload boundary:</text>
+  <text x="71" y="1275" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">never bulk-reads inactive modes</text>
+  <line x1="318" y1="1249" x2="341" y2="1249" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr-plan)"/>
+  <rect x="345" y="1206" width="258" height="86" rx="9" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.2"/>
+  <text x="356" y="1225" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.8" font-weight="800" fill="#4338ca" text-anchor="start">2. Selective Assets</text>
+  <text x="356" y="1243" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">Active mode ONLY:</text>
+  <text x="356" y="1259" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">references/, templates/,</text>
+  <text x="356" y="1275" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">or deterministic scripts/ CLI</text>
+  <line x1="603" y1="1249" x2="626" y2="1249" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr-plan)"/>
+  <rect x="630" y="1206" width="258" height="86" rx="9" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.2"/>
+  <text x="641" y="1225" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.8" font-weight="800" fill="#047857" text-anchor="start">3. general-purpose Task</text>
+  <text x="641" y="1243" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">Fresh-context Critique,</text>
+  <text x="641" y="1259" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">Review, Refine, Code Review</text>
+  <text x="641" y="1275" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">&amp; Accessibility slices (no custom .agent)</text>
+  <line x1="888" y1="1249" x2="911" y2="1249" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr-plan)"/>
+  <rect x="915" y="1206" width="258" height="86" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="926" y="1225" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.8" font-weight="800" fill="#0f172a" text-anchor="start">4. Tool-Driven Routing</text>
+  <text x="926" y="1243" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">Dynamic live model selection:</text>
+  <text x="926" y="1259" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">explicit live same-family model,</text>
+  <text x="926" y="1275" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">reasoning_effort, context_tier</text>
+  <rect x="60" y="1302" width="548" height="130" rx="9" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1.1"/>
+  <text x="74" y="1321" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.8" font-weight="800" fill="#0f172a" text-anchor="start">Durable .copilot-tracking/ Workspace (Gitignored)</text>
+  <text x="74" y="1339" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#334155" text-anchor="start">• rpi-sessions/&lt;date&gt;/&lt;session&gt;/&lt;task&gt;-state.json (resumable state)</text>
+  <text x="74" y="1356" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">• research/ (C#/W#/Q#) · plans/ (Pxx/Pxx-Txx) · challenges/ · walkthroughs/</text>
+  <text x="74" y="1373" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">• changes/ · reviews/plans/ (PC-xxx) · reviews/logs/ (RV/RF/RD/FD)</text>
+  <text x="74" y="1394" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="700" fill="#1d4ed8" text-anchor="start">Rule: Never cite .copilot-tracking/ paths in production code, comments, or commits.</text>
+  <text x="74" y="1413" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="400" fill="#475569" text-anchor="start">Parent verifies every subagent citation before writing canonical IDs or verdicts.</text>
+  <rect x="624" y="1302" width="548" height="130" rx="9" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1.1"/>
+  <text x="638" y="1321" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.8" font-weight="800" fill="#0f172a" text-anchor="start">Universal Execution &amp; Harness Invocation Invariants</text>
+  <text x="638" y="1339" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">• user-words-only Plan Approval: direct user chat or canvas-confirmed items only.</text>
+  <text x="638" y="1356" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">• Harness skill() Rule: disable-model-invocation: true blocks skill() for parents &amp;</text>
+  <text x="638" y="1372" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">  subagents. investigation* passes &lt;Base directory&gt; paths for view reads.</text>
+  <text x="638" y="1393" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="400" fill="#334155" text-anchor="start">• Human-Only Checkboxes &amp; Dry-Run First: external mutations confirm first.</text>
+  <text x="638" y="1413" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="700" fill="#4338ca" text-anchor="start">• Subagents inherit zero custom instructions. Rules come from body, prompt, or skills.</text>
+  <rect x="1212" y="1166" width="1144" height="278" rx="14" fill="#ffffff" stroke="#dc2626" stroke-width="1.6"/>
+  <rect x="1212" y="1166" width="1144" height="30" rx="13" fill="#dc2626"/>
+  <rect x="1212" y="1184" width="1144" height="12" rx="0" fill="#dc2626"/>
+  <text x="1228" y="1185" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.4" font-weight="800" fill="#ffffff" text-anchor="start">PATH B: RARE ISOLATION-FIRST .agent.md SUBAGENTS (RESTRICTED SUBAGENT TOOLS)</text>
+  <rect x="1228" y="1206" width="258" height="74" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="1238" y="1223" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.5" font-weight="800" fill="#0f172a" text-anchor="start">1. Owning Skill</text>
+  <text x="1238" y="1239" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">Profiles scope &amp; picks live</text>
+  <text x="1238" y="1253" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">same-family model. Never</text>
+  <text x="1238" y="1267" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">reads owasp-* inline</text>
+  <line x1="1486" y1="1243" x2="1509" y2="1243" stroke="#dc2626" stroke-width="2" marker-end="url(#arr-sec)"/>
+  <rect x="1513" y="1206" width="258" height="74" rx="9" fill="#fef2f2" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="1523" y="1223" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.5" font-weight="800" fill="#b91c1c" text-anchor="start">2. Restricted Subagent Boundary</text>
+  <text x="1523" y="1239" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">user-invocable: false</text>
+  <text x="1523" y="1253" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">omit disable-model-invocation</text>
+  <text x="1523" y="1267" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">untrusted files = inert data</text>
+  <line x1="1771" y1="1243" x2="1794" y2="1243" stroke="#dc2626" stroke-width="2" marker-end="url(#arr-sec)"/>
+  <rect x="1798" y="1206" width="258" height="74" rx="9" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.3"/>
+  <text x="1808" y="1223" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.5" font-weight="800" fill="#92400e" text-anchor="start">3. Hard tools: Allowlist</text>
+  <text x="1808" y="1239" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">Read-only (read, search, skill)</text>
+  <text x="1808" y="1253" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">Draft-only (CreateDraftMessage)</text>
+  <text x="1808" y="1267" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">No edit · no shell · no ask_user</text>
+  <line x1="2056" y1="1243" x2="2079" y2="1243" stroke="#dc2626" stroke-width="2" marker-end="url(#arr-sec)"/>
+  <rect x="2083" y="1206" width="258" height="74" rx="9" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.3"/>
+  <text x="2093" y="1223" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.5" font-weight="800" fill="#047857" text-anchor="start">4. Parent Synthesis</text>
+  <text x="2093" y="1239" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">Receives structured, clean</text>
+  <text x="2093" y="1253" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">findings, redacted E-nnn, or</text>
+  <text x="2093" y="1267" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="400" fill="#334155" text-anchor="start">draft status &amp; writes report</text>
+  <rect x="1228" y="1288" width="1112" height="146" rx="8" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1.1"/>
+  <rect x="1228" y="1288" width="1112" height="20" rx="7" fill="#0f172a"/>
+  <rect x="1228" y="1298" width="1112" height="10" rx="0" fill="#0f172a"/>
+  <text x="1240" y="1301.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#ffffff" text-anchor="start">SUBAGENT (plugins/*/agents/*.agent.md)</text>
+  <text x="1480" y="1301.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#ffffff" text-anchor="start">PLUGIN</text>
+  <text x="1636" y="1301.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#ffffff" text-anchor="start">EXACT tools: ALLOWLIST</text>
+  <text x="2018" y="1301.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#ffffff" text-anchor="start">ROUTING HINT</text>
+  <text x="2160" y="1301.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#ffffff" text-anchor="start">PRIMARY GUARD</text>
+  <text x="1240" y="1322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.8" font-weight="700" fill="#0f172a" text-anchor="start">Security Framework Assessor</text>
+  <text x="1480" y="1322" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#b91c1c" text-anchor="start">hve-trust-and-safety</text>
+  <text x="1636" y="1322" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="400" fill="#334155" text-anchor="start">read, search, skill (security)</text>
+  <text x="2018" y="1322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#334155" text-anchor="start">Med-High / LC</text>
+  <text x="2160" y="1322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start">Scoped framework, no exploits</text>
+  <rect x="1230" y="1328.0" width="1108" height="17" rx="0" fill="#ffffff"/>
+  <text x="1240" y="1339.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.8" font-weight="700" fill="#0f172a" text-anchor="start">Security Finding Verifier</text>
+  <text x="1480" y="1339.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#b91c1c" text-anchor="start">hve-trust-and-safety</text>
+  <text x="1636" y="1339.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="400" fill="#334155" text-anchor="start">read, search, skill</text>
+  <text x="2018" y="1339.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#334155" text-anchor="start">High / xhigh + LC</text>
+  <text x="2160" y="1339.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start">Confirm/disprove FAILs</text>
+  <text x="1240" y="1357.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.8" font-weight="700" fill="#0f172a" text-anchor="start">CVE Reachability Assessor</text>
+  <text x="1480" y="1357.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#b91c1c" text-anchor="start">hve-trust-and-safety</text>
+  <text x="1636" y="1357.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="400" fill="#334155" text-anchor="start">read, search, skill (supply-chain)</text>
+  <text x="2018" y="1357.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#334155" text-anchor="start">High / xhigh + LC</text>
+  <text x="2160" y="1357.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start">Fail-closed OpenVEX</text>
+  <rect x="1230" y="1363.0" width="1108" height="17" rx="0" fill="#ffffff"/>
+  <text x="1240" y="1374.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.8" font-weight="700" fill="#0f172a" text-anchor="start">Privacy Control Assessor</text>
+  <text x="1480" y="1374.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#b91c1c" text-anchor="start">hve-trust-and-safety</text>
+  <text x="1636" y="1374.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="400" fill="#334155" text-anchor="start">read, search, skill (privacy)</text>
+  <text x="2018" y="1374.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#334155" text-anchor="start">Med-High / LC</text>
+  <text x="2160" y="1374.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start">Zero-PII, no legal ruling</text>
+  <text x="1240" y="1392.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.8" font-weight="700" fill="#0f172a" text-anchor="start">RAI Governance Assessor</text>
+  <text x="1480" y="1392.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#b91c1c" text-anchor="start">hve-trust-and-safety</text>
+  <text x="1636" y="1392.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="400" fill="#334155" text-anchor="start">read, search, skill (responsible-ai)</text>
+  <text x="2018" y="1392.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#334155" text-anchor="start">High + LC</text>
+  <text x="2160" y="1392.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start">Defensive governance only</text>
+  <rect x="1230" y="1398.0" width="1108" height="17" rx="0" fill="#ffffff"/>
+  <text x="1240" y="1409.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.8" font-weight="700" fill="#0f172a" text-anchor="start">Investigation Evidence Collector</text>
+  <text x="1480" y="1409.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#047857" text-anchor="start">hve-delivery</text>
+  <text x="1636" y="1409.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="400" fill="#334155" text-anchor="start">read, search</text>
+  <text x="2018" y="1409.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#334155" text-anchor="start">Low-Med (fast)</text>
+  <text x="2160" y="1409.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start">Log/PII/secret redaction</text>
+  <text x="1240" y="1427.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.8" font-weight="700" fill="#0f172a" text-anchor="start">Engagement Report Outlook Drafter</text>
+  <text x="1480" y="1427.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#4338ca" text-anchor="start">hve-planning</text>
+  <text x="1636" y="1427.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">read, WorkIQ-Mail-MCP-Server/CreateDraftMessage</text>
+  <text x="2018" y="1427.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#334155" text-anchor="start">Low (fast)</text>
+  <text x="2160" y="1427.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start">Draft-only, never sends</text>
+  <rect x="44" y="1458" width="2312" height="190" rx="14" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.6"/>
+  <rect x="44" y="1458" width="2312" height="30" rx="13" fill="#0f172a"/>
+  <rect x="44" y="1476" width="2312" height="12" rx="0" fill="#0f172a"/>
+  <text x="60" y="1478" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.4" font-weight="800" fill="#ffffff" text-anchor="start">HARDENING, SUPPLY-CHAIN GATES &amp; ISOLATED VALLY 0.23.0 OFFLINE EVAL SUITE</text>
+  <rect x="56" y="1498" width="562" height="138" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.3"/>
+  <rect x="56" y="1498" width="562" height="4" rx="2" fill="#2563eb"/>
+  <text x="68" y="1519" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" font-weight="800" fill="#1d4ed8" text-anchor="start">1. Safe hve-setup Upgrades</text>
+  <rect x="422" y="1506" width="186" height="18" rx="9.0" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="515.0" y="1518.15" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#1d4ed8" text-anchor="middle">PS + Bash Parity</text>
+  <text x="68" y="1541" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• SHA-256 digest-aware upgrades detect local edits</text>
+  <text x="68" y="1560" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Reviewed quarantine prevents silent file loss</text>
+  <text x="68" y="1579" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Exclusive no-replace creation guards user files</text>
+  <text x="68" y="1598" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Transactional rollback recovers failed runs</text>
+  <text x="68" y="1617" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• PowerShell and Bash setup scripts</text>
+  <rect x="631" y="1498" width="562" height="138" rx="10" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.3"/>
+  <rect x="631" y="1498" width="562" height="4" rx="2" fill="#4f46e5"/>
+  <text x="643" y="1519" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" font-weight="800" fill="#4338ca" text-anchor="start">2. Release &amp; VSIX Integrity</text>
+  <rect x="997" y="1506" width="186" height="18" rx="9.0" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1"/>
+  <text x="1090.0" y="1518.15" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#4338ca" text-anchor="middle">Archive Verified · OIDC</text>
+  <text x="643" y="1541" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Merge-ReleasePromotion.ps1 source reconciliation</text>
+  <text x="643" y="1560" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Test-ExtensionArchiveMembership.ps1 (-ReleaseMode)</text>
+  <text x="643" y="1579" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Every VSIX file checked vs blobs, XML &amp; bytes</text>
+  <text x="643" y="1598" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Subscription-free OIDC publish + Linux x64 digests</text>
+  <text x="643" y="1617" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Hourly marketplace-release-watch.yml monitor</text>
+  <rect x="1206" y="1498" width="562" height="138" rx="10" fill="#ffffff" stroke="#fca5a5" stroke-width="1.3"/>
+  <rect x="1206" y="1498" width="562" height="4" rx="2" fill="#dc2626"/>
+  <text x="1218" y="1519" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" font-weight="800" fill="#b91c1c" text-anchor="start">3. CI &amp; Supply-Chain Gates</text>
+  <rect x="1572" y="1506" width="186" height="18" rx="9.0" fill="#fef2f2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="1665.0" y="1518.15" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#b91c1c" text-anchor="middle">Audited npm Roots</text>
+  <text x="1218" y="1541" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Pre-install osv-lockfile-gate &amp; SHA-256 PS hashes</text>
+  <text x="1218" y="1560" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• NUL-safe pre-matrix Select-ChangedWork.ps1</text>
+  <text x="1218" y="1579" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Deterministic Test-ArtifactNotices.ps1 gate</text>
+  <text x="1218" y="1598" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Isolated id-token: write Codecov upload jobs</text>
+  <text x="1218" y="1617" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Locked @axe-core/cli scanner across audited npm roots</text>
+  <rect x="1781" y="1498" width="562" height="138" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.3"/>
+  <rect x="1781" y="1498" width="562" height="4" rx="2" fill="#059669"/>
+  <text x="1793" y="1519" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" font-weight="800" fill="#047857" text-anchor="start">4. Isolated Vally 0.23.0 Evals</text>
+  <rect x="2147" y="1506" width="186" height="18" rx="9.0" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="2240.0" y="1518.15" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.0" font-weight="700" fill="#047857" text-anchor="middle">evals/ · Zero PR Secrets</text>
+  <text x="1793" y="1541" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Pinned @microsoft/vally-cli@0.23.0 via evals.yml</text>
+  <text x="1793" y="1560" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Offline baseline eval specs run on pull requests</text>
+  <text x="1793" y="1579" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Catalog + investigation RCA deterministic fixtures</text>
+  <text x="1793" y="1598" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Local stdio JSON-RPC MCP double + Node contract tests</text>
+  <text x="1793" y="1617" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="400" fill="#334155" text-anchor="start">• Clean split from maintainer-only ci:eval:pilot</text>
+  <text x="44" y="1668" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.3" font-weight="500" fill="#475569" text-anchor="start">Source: microsoft/hve-core · Derived from marketplace.json, plugin.json, plugins/* manifests, scripts/, and evals/.</text>
+  <text x="2356" y="1668" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.3" font-weight="600" fill="#475569" text-anchor="end">Self-contained SVG Poster · 2400 × 1700 · Zoom &amp; Print Ready</text>
+</svg>

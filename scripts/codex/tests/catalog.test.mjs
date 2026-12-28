@@ -28,7 +28,11 @@ test('every manifest member has a deterministic, portable projection', async () 
   assert.match(bridge, /preserved Copilot installer workflow/);
   assert.doesNotMatch(bridge, /## Attribution|Crafted with precision/);
   assert.ok(!files.has('AGENTS.md') && !files.has('.hve-codex/install-state.json'));
-  for (const skill of catalog.skills) {
+  const setup = lookupArtifact(catalog, 'skill', 'hve-setup');
+  assert.equal(setup.nativeName, 'hve-setup');
+  assert.match(files.get(setup.entryPath).content.toString(), /npm run codex:install/);
+  assert.ok(![...files.keys()].some(path => path.startsWith('.hve-codex/content/plugins/experimentation/')));
+  for (const skill of [...catalog.skills, ...catalog.phaseSkills]) {
     assert.ok(files.has(skill.contentPath) && files.has(skill.entryPath));
     const policy = parseYaml(files.get(`${dirname(skill.entryPath)}/agents/openai.yaml`).content.toString());
     assert.equal(policy.policy.allow_implicit_invocation, !skill.explicitOnly);
@@ -48,22 +52,43 @@ test('every manifest member has a deterministic, portable projection', async () 
   }
 });
 
+test('explicit RPI shortcuts select only phases declared by the unified skill', () => {
+  const { catalog, files } = buildProjection({ sourceRoot: root });
+  const rpi = catalog.skills.find(skill => skill.name === 'rpi');
+  const workflow = files.get(rpi.entryPath).content.toString();
+  assert.match(workflow, /mode: manual.*active_phase: Plan.*status: active.*session_status: stopped/u);
+  assert.match(workflow, /next_action.*direct approval/u);
+  const phases = rpi.metadata['argument-hint'].match(/phase=\{([^}]+)\}/u)[1].split('|').filter(phase => phase !== 'full');
+  assert.deepEqual(catalog.phaseSkills.map(item => item.phase).sort(), phases.sort());
+  for (const phase of phases) {
+    const suffix = { critique: 'plan-critique', challenge: 'challenger' }[phase] ?? phase;
+    const item = lookupArtifact(catalog, 'skill', `rpi-${suffix}`);
+    assert.equal(item.contentPath, rpi.contentPath);
+    assert.equal(item.resourceRoot, rpi.resourceRoot);
+    assert.equal(item.phase, phase);
+    assert.ok(files.get(item.entryPath).content.toString().includes(`phase=${phase}`));
+    assert.doesNotMatch(files.get(item.entryPath).content.toString(), /session_status/u);
+    assert.equal(parseYaml(files.get(`${dirname(item.entryPath)}/agents/openai.yaml`).content.toString()).policy.allow_implicit_invocation, false);
+  }
+});
+
 test('canonical references resolve in a detached consumer; invalid declarations are rejected', async (context) => {
   const temporary = await mkdtemp(join(tmpdir(), 'hve-catalog-'));
   context.after(() => rm(temporary, { recursive: true, force: true }));
   const sourceRoot = join(temporary, 'source');
   const targetRoot = join(temporary, 'consumer');
   await Promise.all([mkdir(sourceRoot), mkdir(targetRoot)]);
-  const skillRoot = '.github/skills/demo';
-  const rolePath = '.github/plugins/base/agents/demo/reader.agent.md';
-  const rulePath = '.github/instructions/demo/code.instructions.md';
+  const skillRoot = 'plugins/demo/skills';
+  const rolePath = 'plugins/base/agents/reader.agent.md';
+  const rulePath = 'plugins/demo/instructions/code.instructions.md';
   const source = async (path, text) => {
     const file = join(sourceRoot, path);
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, text);
   };
   const role = '---\nname: Demo Reader\ndescription: Check a demo\nskills: [reader]\n---\nRead the selected topic.';
-  await source('plugin.json', JSON.stringify({ name: 'demo', version: '1', skills: [`${skillRoot}/start`, `${skillRoot}/reader`], agents: [rolePath], rules: [rulePath], extensions: [] }));
+  const manifest = { name: 'demo', version: '1', skills: [`${skillRoot}/start`, `${skillRoot}/reader`], agents: [rolePath], rules: [rulePath], extensions: [] };
+  await source('plugin.json', JSON.stringify(manifest));
   await source(`${skillRoot}/start/SKILL.md`, '---\nname: start\ndescription: Start a demo\n---\nActivate reader. Delegate to Demo Reader.');
   await source(`${skillRoot}/reader/SKILL.md`, '---\nname: reader\ndescription: Read a topic\n---\nRead [topic](topic.md).');
   await source(`${skillRoot}/reader/topic.md`, 'Installed topic.');
@@ -74,6 +99,11 @@ test('canonical references resolve in a detached consumer; invalid declarations 
   const projection = buildProjection({ sourceRoot });
   assert.equal(projection.catalog.agents[0].contentPath, `.hve-codex/content/${rolePath}`);
   await installProjection({ targetRoot, projection });
+  for (const path of ['.github/skills/demo', 'plugins/demo/agents/start', 'plugins/demo/skills', 'plugins/demo/skills/start/nested']) {
+    await source('plugin.json', JSON.stringify({ ...manifest, skills: [path] }));
+    assert.throws(() => buildProjection({ sourceRoot }), /package-scoped skills/);
+  }
+  await source('plugin.json', JSON.stringify(manifest));
   await source(rolePath, role.replace('[reader]', '[unknown]'));
   assert.throws(() => buildProjection({ sourceRoot }), /preload/);
   const longDescription = 'Describe the task. '.repeat(52).trim();

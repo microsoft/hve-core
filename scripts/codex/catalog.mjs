@@ -149,9 +149,8 @@ function memberPaths(manifest, kind) {
   for (const value of values) {
     safePath(value);
     const parts = value.split('/');
-    const index = parts[1] === 'plugins' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(parts[2]) ? 3 : 1;
-    if (parts[0] !== '.github' || parts[index] !== directory
-        || parts.length - index - 1 < (kind === 'extensions' ? 1 : 2)
+    if (parts[0] !== 'plugins' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(parts[1])
+      || parts[2] !== directory || parts.length !== (kind === 'extensions' ? 3 : 4)
         || parts.some((part) => CACHE_PARTS.has(part))) {
       throw new Error(`Expected a package-scoped ${kind} path: ${value}`);
     }
@@ -225,7 +224,7 @@ function hostGuidance(personal) {
       : 'Resolve all paths from the installed consumer root containing `.hve-codex/catalog.json`.',
     `Use \`${selector} --name "<original-name>"\` for unchanged HVE skill, agent, or instruction names; activate the returned entryPath and resolve bundled resources from resourceRoot.`,
     `Before reading or editing task files, select their rules with \`${selector} --path <consumer-relative-path>\` (repeat --path for several files) and read each returned contentPath.`,
-    'Canonical artifact reads under `.github/` map beneath `.hve-codex/content/`; work products and user-file edits remain in the consumer.',
+    'Canonical artifact reads under `plugins/` map beneath `.hve-codex/content/`; work products and user-file edits remain in the consumer.',
     'Codex owns model selection, sandbox, approvals, and available tools. Canonical tool configuration is opaque metadata, not equivalent permissions.',
     'Copilot canvas UI is unavailable; use an authored text fallback. External tools, MCP services, credentials, and script dependencies are not provisioned.',
     'Stop and report missing prerequisites or authorization instead of claiming completion. Do not run scripts or install dependencies merely because they are bundled.',
@@ -247,10 +246,21 @@ function installerBody() {
   ].join('\n\n');
 }
 
+const rpiPhases = {
+  research: 'research', plan: 'plan', 'plan-critique': 'critique', implement: 'implement',
+  review: 'review', refine: 'refine', challenger: 'challenge', walkthrough: 'walkthrough',
+};
+
 function skillEntry(skill, personal) {
+  const goal = skill.phase
+    ? `Run only the requested RPI phase with \`phase=${skill.phase}\`. Keep the user's task and options. Stop at this phase's handoff; do not advance to another phase.`
+    : `Carry out the ${skill.name} workflow within the requested scope. Completion requires its stated outputs and validation evidence.`;
+  const handoff = skill.name === 'rpi'
+    ? '\n\nFor a multi-phase request that stops before implementation, follow the orchestration reference. After the Plan gates pass, persist `mode: manual`, `active_phase: Plan`, `status: active` and `session_status: stopped`. Set `next_action` to wait for direct approval of this plan. Do not mark the task completed or start implementation on a generic resume.'
+    : '';
   const body = skill.adaptation === 'codex-installer'
     ? installerBody()
-    : `# ${skill.nativeName}\n\n## Goal\n\nCarry out the ${skill.name} workflow within the requested scope. Completion requires its stated outputs and validation evidence.\n\n## Load the workflow\n\nRead \`${skill.contentPath}\` and follow its body. Its original frontmatter is provenance, not Codex configuration. Resolve bundled links and scripts from \`${skill.resourceRoot}\`.`;
+    : `# ${skill.nativeName}\n\n## Goal\n\n${goal}${handoff}\n\n## Load the workflow\n\nRead \`${skill.contentPath}\` and follow its body. Its original frontmatter is provenance, not Codex configuration. Resolve bundled links and scripts from \`${skill.resourceRoot}\`.`;
   return markdown({ name: skill.nativeName, description: skill.description }, `${body}\n\n## Host boundaries\n\n${hostGuidance(personal)}`);
 }
 
@@ -337,26 +347,32 @@ export function buildProjection({ sourceRoot, scope = 'project' } = {}) {
     },
     contentRoot: CONTENT_ROOT,
     runtimePath: RUNTIME_PATH,
-    skills: [], agents: [], rules: [], extensions: [],
+    skills: [], phaseSkills: [], agents: [], rules: [], extensions: [],
     lookup: { skills: {}, agents: {}, rules: {} },
     limits: HOST_LIMITS.map((limit) => ({ ...limit })),
   };
   function record(kind, entry) {
     if (Object.hasOwn(catalog.lookup[kind], entry.name)) throw new Error(`Duplicate original ${kind} name: ${entry.name}`);
     if (['__proto__', 'constructor', 'prototype'].includes(entry.name)) throw new Error(`Unsafe original name: ${entry.name}`);
-    catalog[kind].push(entry);
+    catalog[entry.phase ? 'phaseSkills' : kind].push(entry);
     catalog.lookup[kind][entry.name] = {
       name: entry.name, nativeName: entry.nativeName ?? null, entryPath: entry.entryPath,
       contentPath: entry.contentPath, resourceRoot: entry.resourceRoot,
+      ...(entry.phase ? { phase: entry.phase } : {}),
       ...(kind === 'agents' ? { roleSkill: entry.roleSkill, roleSkillPath: entry.roleSkillPath, preloads: entry.preloads } : {}),
     };
+  }
+  function addSkill(entry) {
+    record('skills', entry);
+    add(entry.entryPath, skillEntry(entry, personal));
+    add(`${posix.dirname(entry.entryPath)}/agents/openai.yaml`, stringify({ policy: { allow_implicit_invocation: !entry.explicitOnly } }));
   }
   for (const root of members.skills) {
     const path = `${root}/SKILL.md`;
     const { metadata, body } = frontmatter(source.read(path).content, path);
     text(metadata.name, `skill name in ${path}`, 60);
-    const name = alias(`hve-${metadata.name}`);
-    const adaptation = metadata.name === 'hve-core-installer' ? 'codex-installer' : null;
+    const name = alias(metadata.name.startsWith('hve-') ? metadata.name : `hve-${metadata.name}`);
+    const adaptation = metadata.name === 'hve-setup' ? 'codex-installer' : null;
     const entry = {
       name: metadata.name, nativeName: name,
       description: adaptation ? 'Install, inspect, update, or remove HVE for one project or the current Codex profile. Use for Codex adoption, not Copilot installation.' : metadata.description,
@@ -367,9 +383,17 @@ export function buildProjection({ sourceRoot, scope = 'project' } = {}) {
       adaptation, metadata,
     };
     bodies.set(path, body);
-    record('skills', entry);
-    add(entry.entryPath, skillEntry(entry, personal));
-    add(`${skillsPath}/${name}/agents/openai.yaml`, stringify({ policy: { allow_implicit_invocation: !entry.explicitOnly } }));
+    addSkill(entry);
+    if (entry.name === 'rpi') {
+      for (const [suffix, phase] of Object.entries(rpiPhases)) {
+        const shortcut = alias(`hve-rpi-${suffix}`);
+        addSkill({
+          name: `rpi-${suffix}`, nativeName: shortcut, phase, explicitOnly: true, userInvocable: true,
+          description: `Run only the RPI ${phase} phase and stop at its handoff.`,
+          entryPath: `${skillsPath}/${shortcut}/SKILL.md`, contentPath: entry.contentPath, resourceRoot: entry.resourceRoot,
+        });
+      }
+    }
   }
   const skillByName = new Map(catalog.skills.map((skill) => [skill.name, skill]));
   for (const path of members.agents) {
@@ -422,12 +446,12 @@ export function buildProjection({ sourceRoot, scope = 'project' } = {}) {
     });
   }
   catalog.counts = {
-    skills: catalog.skills.length, agents: catalog.agents.length, rules: catalog.rules.length,
+    skills: catalog.skills.length, phaseSkills: catalog.phaseSkills.length, agents: catalog.agents.length, rules: catalog.rules.length,
     extensions: catalog.extensions.length, roleSkills: catalog.agents.filter((agent) => agent.roleSkill).length,
     contentFiles: copyPaths.size,
   };
-  const bridge = personal ? null : frontmatter(readFileSync(new URL('./templates/bridge.md', import.meta.url)), 'bridge template')
-    .body.split('\n## Attribution\n')[0].trimEnd() + '\n';
+  const bridge = personal ? null : readFileSync(new URL('./templates/bridge.md', import.meta.url), 'utf8')
+    .split(/\r?\n## Attribution\r?\n/u)[0].trimEnd() + '\n';
   add(RUNTIME_PATH, readFileSync(new URL('./runtime/rules.mjs', import.meta.url)));
   const serialized = `${JSON.stringify(catalog, null, 2)}\n`;
   if (Buffer.byteLength(serialized) > 16 * 1024 * 1024) throw new Error('Catalog size limit exceeded.');

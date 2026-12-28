@@ -94,7 +94,7 @@ jobs:
       - name: Fetch code scanning alerts
         shell: pwsh
         run: |
-          $alerts = & .github/plugins/sdlc-security/skills/security/gh-code-scanning/scripts/Get-CodeScanningAlerts.ps1 `
+          $alerts = & plugins/trust-and-safety/skills/security/scripts/code-scanning/Get-CodeScanningAlerts.ps1 `
             -Owner $env:OWNER `
             -Repo $env:REPO `
             -OutputFormat Json `

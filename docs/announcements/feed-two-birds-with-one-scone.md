@@ -1,18 +1,7 @@
----
-title: Feed Two Birds With One Scone
-description: Contribute to HVE Core while learning HVE Core, by using HVE Core on HVE Core itself.
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-10-21
-ms.topic: concept
-keywords:
-  - contributing
-  - sssc-planner
-  - rpi-research
-  - dogfooding
-  - announcements
-estimated_reading_time: 5
----
+# Feed Two Birds With One Scone
+
+> [!NOTE]
+> This post is a **historic snapshot** preserved for context rather than current onboarding guidance. Earlier standalone planner pickers and direct phase skill names referenced below (such as `rpi-research`, SSSC Planner, Security Planner, and RAI Planner) have since been consolidated into HVE Core's plugin skills (such as `/rpi`, `/supply-chain`, `/security`, and `/responsible-ai`). For current setup and workflows, see the [Documentation Home](../README.md) and [Getting Started](../getting-started/README.md).
 
 ## The kinder version of an old idiom
 

@@ -75,7 +75,6 @@ Describe 'setup-uv composite action' -Tag 'Unit' {
 
         It 'Installs uv through the composite in <File>' -ForEach @(
             @{ File = 'demo-material-render.yml'; Count = 1 }
-            @{ File = 'eval-validation.yml'; Count = 2 }
             @{ File = 'fuzz-tests.yml'; Count = 1 }
             @{ File = 'pip-audit.yml'; Count = 1 }
             @{ File = 'pytest-tests.yml'; Count = 1 }

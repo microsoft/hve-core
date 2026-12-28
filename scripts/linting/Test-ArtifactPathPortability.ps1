@@ -57,16 +57,18 @@ function Test-ArtifactPathPortabilityExcludedFile {
         return $true
     }
 
-    if ($normalizedPath -match '^\.github/skills/installer/') {
+    $canonicalPath = $normalizedPath `
+        -replace '^plugins/[^/]+/', '.github/' `
+        -replace '^\.github/plugins/[^/]+/', '.github/'
+    if ($canonicalPath -match '^\.github/skills/hve-setup/') {
         return $true
     }
 
-    $canonicalPath = $normalizedPath -replace '^\.github/plugins/[^/]+/', '.github/'
     $vallyEvidenceFiles = @(
-        '.github/skills/hve-core/vally-tests/references/agents.md',
-        '.github/skills/hve-core/vally-tests/references/instructions.md',
-        '.github/skills/hve-core/vally-tests/references/prompts.md',
-        '.github/skills/hve-core/vally-tests/references/skills.md'
+        '.github/skills/hve-builder/references/vally/agents.md',
+        '.github/skills/hve-builder/references/vally/instructions.md',
+        '.github/skills/hve-builder/references/vally/prompts.md',
+        '.github/skills/hve-builder/references/vally/skills.md'
     )
     return $canonicalPath -in $vallyEvidenceFiles
 }
@@ -221,13 +223,13 @@ function Test-ArtifactPathReferenceAllowed {
     )
 
     $exactAllowedReferences = @{
-        '.github/agents/rai-planning/rai-planner.agent.md' = @('.github/skills/rai/rai-standards/SKILL.md')
-        '.github/skills/project-planning/rai-planner/references/rai-identity.md' = @('.github/skills/rai/rai-standards/SKILL.md')
-        '.github/instructions/hve-core/hve-builder.instructions.md' = @('.github/')
+        '.github/instructions/hve-builder.instructions.md' = @('.github/')
     }
-    $canonicalRelativePath = ($RelativePath -replace '\\', '/') -replace '^\.github/plugins/[^/]+/', '.github/'
+    $canonicalRelativePath = ($RelativePath -replace '\\', '/') `
+        -replace '^plugins/[^/]+/', '.github/' `
+        -replace '^\.github/plugins/[^/]+/', '.github/'
     $trimmedReference = $Reference.Trim('(', ')', '[', ']')
-    $canonicalReference = $trimmedReference -replace '^\.github/plugins/[^/]+/', '.github/'
+    $canonicalReference = $trimmedReference
     if ($exactAllowedReferences.ContainsKey($canonicalRelativePath) -and $canonicalReference -in $exactAllowedReferences[$canonicalRelativePath]) {
         return $true
     }

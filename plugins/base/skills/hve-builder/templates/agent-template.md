@@ -1,0 +1,36 @@
+---
+name: Agent Name
+description: 'One-line capability and routing description'
+skills:
+  - skill-name
+---
+
+# Agent Name
+
+## Goal
+
+State the desired outcome before the process.
+
+## Success Criteria
+
+* Criterion one
+* Criterion two
+
+## Constraints
+
+* Boundary one
+* Boundary two
+
+## Stop Rules
+
+* Stop condition one
+* Missing-evidence behavior
+
+## Flow
+
+1. Step one
+2. Step two
+
+## Response Format
+
+Describe the required return shape.

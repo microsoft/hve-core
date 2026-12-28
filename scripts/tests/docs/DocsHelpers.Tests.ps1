@@ -48,7 +48,6 @@ Describe 'DocsHelpers module contract' -Tag 'Unit' {
             'ConvertTo-TableCell'
             'Format-AssetInvocation'
             'Format-MarkdownTable'
-            'Format-YamlScalar'
             'Get-AssetDocMarker'
             'Get-AssetDocSectionContract'
             'Get-AssetDocsPath'
@@ -132,12 +131,12 @@ Describe 'Get-DocumentableAssets' -Tag 'Unit' {
     BeforeAll {
         $script:repoRoot = Join-Path $TestDrive 'discovery-repo'
 
-        # Documentable assets live under a package directory within each kind.
-        New-AssetFile -RepoRoot $script:repoRoot -RelativePath '.github/agents/hve-core/rpi-agent.agent.md' -Lines @('---', 'description: Agent.', '---') | Out-Null
-        New-AssetFile -RepoRoot $script:repoRoot -RelativePath '.github/agents/hve-core/subagents/rpi-planner.agent.md' -Lines @('---', 'description: Subagent.', '---') | Out-Null
-        New-AssetFile -RepoRoot $script:repoRoot -RelativePath '.github/prompts/hve-core/rpi.prompt.md' -Lines @('---', 'description: Prompt.', '---') | Out-Null
-        New-AssetFile -RepoRoot $script:repoRoot -RelativePath '.github/instructions/shared/telemetry-overlay.instructions.md' -Lines @('---', 'description: Instructions.', '---') | Out-Null
-        New-AssetFile -RepoRoot $script:repoRoot -RelativePath '.github/skills/hve-core/documentation/SKILL.md' -Lines @('---', 'description: Skill.', '---') | Out-Null
+        # Canonical documentable assets live directly under a focused plugin.
+        New-AssetFile -RepoRoot $script:repoRoot -RelativePath 'plugins/hve-core/agents/rpi-agent.agent.md' -Lines @('---', 'description: Agent.', '---') | Out-Null
+        New-AssetFile -RepoRoot $script:repoRoot -RelativePath 'plugins/hve-core/agents/rpi-planner.agent.md' -Lines @('---', 'description: Subagent.', 'user-invocable: false', '---') | Out-Null
+        New-AssetFile -RepoRoot $script:repoRoot -RelativePath 'plugins/hve-core/prompts/rpi.prompt.md' -Lines @('---', 'description: Prompt.', '---') | Out-Null
+        New-AssetFile -RepoRoot $script:repoRoot -RelativePath 'plugins/hve-core/instructions/telemetry-overlay.instructions.md' -Lines @('---', 'description: Instructions.', '---') | Out-Null
+        New-AssetFile -RepoRoot $script:repoRoot -RelativePath 'plugins/hve-core/skills/documentation/SKILL.md' -Lines @('---', 'description: Skill.', '---') | Out-Null
 
         # Root-level repo-specific assets are excluded from the package surface.
         New-AssetFile -RepoRoot $script:repoRoot -RelativePath '.github/agents/issue-triage.agent.md' -Lines @('---', 'description: Repo agent.', '---') | Out-Null
@@ -153,11 +152,11 @@ Describe 'Get-DocumentableAssets' -Tag 'Unit' {
 
     It 'Discovers exactly the package-scoped documentable assets' {
         @($script:paths | Sort-Object) | Should -Be @(
-            '.github/agents/hve-core/rpi-agent.agent.md'
-            '.github/agents/hve-core/subagents/rpi-planner.agent.md'
-            '.github/instructions/shared/telemetry-overlay.instructions.md'
-            '.github/prompts/hve-core/rpi.prompt.md'
-            '.github/skills/hve-core/documentation'
+            'plugins/hve-core/agents/rpi-agent.agent.md'
+            'plugins/hve-core/agents/rpi-planner.agent.md'
+            'plugins/hve-core/instructions/telemetry-overlay.instructions.md'
+            'plugins/hve-core/prompts/rpi.prompt.md'
+            'plugins/hve-core/skills/documentation'
         )
     }
 
@@ -176,67 +175,75 @@ Describe 'Get-DocumentableAssets' -Tag 'Unit' {
 
     It 'Returns assets sorted by kind then path' {
         @($script:assets | ForEach-Object { "$($_.kind)|$($_.path)" }) | Should -Be @(
-            'agent|.github/agents/hve-core/rpi-agent.agent.md'
-            'agent|.github/agents/hve-core/subagents/rpi-planner.agent.md'
-            'instruction|.github/instructions/shared/telemetry-overlay.instructions.md'
-            'prompt|.github/prompts/hve-core/rpi.prompt.md'
-            'skill|.github/skills/hve-core/documentation'
+            'agent|plugins/hve-core/agents/rpi-agent.agent.md'
+            'agent|plugins/hve-core/agents/rpi-planner.agent.md'
+            'instruction|plugins/hve-core/instructions/telemetry-overlay.instructions.md'
+            'prompt|plugins/hve-core/prompts/rpi.prompt.md'
+            'skill|plugins/hve-core/skills/documentation'
         )
     }
 }
 
 Describe 'Get-AssetDocsPath' -Tag 'Unit' {
     It 'Maps an agent to its reference page' {
-        Get-AssetDocsPath -Path '.github/agents/hve-core/rpi-agent.agent.md' -Kind 'agent' |
-            Should -Be 'docs/reference/agents/hve-core/rpi-agent.md'
+        Get-AssetDocsPath -Path 'plugins/base/agents/rpi-agent.agent.md' -Kind 'agent' |
+            Should -Be 'docs/reference/agents/rpi-agent.md'
     }
 
-    It 'Preserves the subagent directory level' {
+    It 'Preserves legacy synthetic subagent directories' {
         Get-AssetDocsPath -Path '.github/agents/hve-core/subagents/rpi-planner.agent.md' -Kind 'agent' |
             Should -Be 'docs/reference/agents/hve-core/subagents/rpi-planner.md'
     }
 
     It 'Maps a prompt to its reference page' {
-        Get-AssetDocsPath -Path '.github/prompts/hve-core/rpi.prompt.md' -Kind 'prompt' |
-            Should -Be 'docs/reference/prompts/hve-core/rpi.md'
+        Get-AssetDocsPath -Path 'plugins/base/prompts/rpi.prompt.md' -Kind 'prompt' |
+            Should -Be 'docs/reference/prompts/rpi.md'
     }
 
     It 'Maps an instruction to its reference page' {
-        Get-AssetDocsPath -Path '.github/instructions/shared/telemetry-overlay.instructions.md' -Kind 'instruction' |
-            Should -Be 'docs/reference/instructions/shared/telemetry-overlay.md'
+        Get-AssetDocsPath -Path 'plugins/planning/instructions/telemetry-overlay.instructions.md' -Kind 'instruction' |
+            Should -Be 'docs/reference/instructions/telemetry-overlay.md'
     }
 
     It 'Maps a skill directory to its reference page' {
-        Get-AssetDocsPath -Path '.github/skills/hve-core/documentation' -Kind 'skill' |
-            Should -Be 'docs/reference/skills/hve-core/documentation.md'
+        Get-AssetDocsPath -Path 'plugins/delivery/skills/documentation' -Kind 'skill' |
+            Should -Be 'docs/reference/skills/documentation.md'
     }
 
     It 'Normalizes backslash separators' {
-        Get-AssetDocsPath -Path '.github\agents\hve-core\rpi-agent.agent.md' -Kind 'agent' |
-            Should -Be 'docs/reference/agents/hve-core/rpi-agent.md'
+        Get-AssetDocsPath -Path 'plugins\base\agents\rpi-agent.agent.md' -Kind 'agent' |
+            Should -Be 'docs/reference/agents/rpi-agent.md'
     }
 
     It 'Throws for a path outside the documentable kind directories' {
         { Get-AssetDocsPath -Path '.github/workflows/pr-validation.yml' -Kind 'agent' } |
-            Should -Throw -ExpectedMessage 'Path is not a documentable .github asset: .github/workflows/pr-validation.yml'
+            Should -Throw -ExpectedMessage 'Path is not a documentable asset: .github/workflows/pr-validation.yml'
     }
 }
 
 Describe 'Get-AssetInvocation' -Tag 'Unit' {
     It 'Reports an agent as selectable in the chat agent picker under its display name' {
-        $invocation = Get-AssetInvocation -Kind 'agent' -Name 'rpi-agent' -Frontmatter @{ name = 'RPI Agent' } -Path '.github/agents/hve-core/rpi-agent.agent.md'
+        $invocation = Get-AssetInvocation -Kind 'agent' -Name 'rpi-agent' -Frontmatter @{ name = 'RPI Agent' } -Path 'plugins/base/agents/rpi-agent.agent.md'
 
         $invocation.Mechanism | Should -Be 'agent-picker'
         $invocation.Token | Should -Be 'RPI Agent'
     }
 
     It 'Falls back to the artifact key when an agent declares no display name' {
-        (Get-AssetInvocation -Kind 'agent' -Name 'rpi-agent' -Path '.github/agents/hve-core/rpi-agent.agent.md').Token | Should -Be 'rpi-agent'
+        (Get-AssetInvocation -Kind 'agent' -Name 'rpi-agent' -Path 'plugins/base/agents/rpi-agent.agent.md').Token | Should -Be 'rpi-agent'
     }
 
     It 'Reports an agent under a subagents directory as delegated' {
         (Get-AssetInvocation -Kind 'agent' -Name 'rpi-planner' -Path '.github/agents/hve-core/subagents/rpi-planner.agent.md').Mechanism |
             Should -Be 'subagent-delegated'
+    }
+
+    It 'Reports a non-user-invocable flat plugin agent as delegated' {
+        $result = Get-AssetInvocation -Kind 'agent' -Name 'rpi-planner' `
+            -Frontmatter @{ name = 'RPI Planner'; 'user-invocable' = $false } `
+            -Path 'plugins/planning/agents/rpi-planner.agent.md'
+
+        $result.Mechanism | Should -Be 'subagent-delegated'
     }
 
     It 'Reports a prompt as a slash command' {
@@ -290,7 +297,7 @@ Describe 'Get-AssetInvocation' -Tag 'Unit' {
 
 Describe 'Test-AssetInteractive' -Tag 'Unit' {
     It 'Treats a chat-picker agent as interactive' {
-        Test-AssetInteractive -Kind 'agent' -Path '.github/agents/hve-core/rpi-agent.agent.md' | Should -BeTrue
+        Test-AssetInteractive -Kind 'agent' -Path 'plugins/base/agents/rpi-agent.agent.md' | Should -BeTrue
     }
 
     It 'Treats a delegated subagent as non-interactive' {
@@ -478,7 +485,7 @@ Describe 'New-AssetPageModel' -Tag 'Unit' {
     BeforeAll {
         $script:modelRepo = Join-Path $TestDrive 'model-repo'
 
-        New-AssetFile -RepoRoot $script:modelRepo -RelativePath '.github/agents/hve-core/rpi-agent.agent.md' -Lines @(
+        New-AssetFile -RepoRoot $script:modelRepo -RelativePath 'plugins/base/agents/rpi-agent.agent.md' -Lines @(
             '---'
             'name: RPI Agent'
             'description: Coordinates Research, Plan, and Implement.'
@@ -486,7 +493,7 @@ Describe 'New-AssetPageModel' -Tag 'Unit' {
             ''
             '# Body'
         ) | Out-Null
-        New-AssetFile -RepoRoot $script:modelRepo -RelativePath '.github/prompts/hve-core/git-commit.prompt.md' -Lines @(
+        New-AssetFile -RepoRoot $script:modelRepo -RelativePath 'plugins/delivery/prompts/git-commit.prompt.md' -Lines @(
             '---'
             'description: Writes a commit message.'
             'argument-hint: "scope"'
@@ -494,7 +501,7 @@ Describe 'New-AssetPageModel' -Tag 'Unit' {
             ''
             '# Body'
         ) | Out-Null
-        New-AssetFile -RepoRoot $script:modelRepo -RelativePath '.github/skills/hve-core/documentation/SKILL.md' -Lines @(
+        New-AssetFile -RepoRoot $script:modelRepo -RelativePath 'plugins/delivery/skills/documentation/SKILL.md' -Lines @(
             '---'
             'name: documentation'
             'description: Documentation audit and authoring.'
@@ -505,21 +512,21 @@ Describe 'New-AssetPageModel' -Tag 'Unit' {
     }
 
     It 'Resolves the agent model from its frontmatter and path' {
-        $model = New-AssetPageModel -Asset @{ path = '.github/agents/hve-core/rpi-agent.agent.md'; kind = 'agent' } -RepoRoot $script:modelRepo
+        $model = New-AssetPageModel -Asset @{ path = 'plugins/base/agents/rpi-agent.agent.md'; kind = 'agent' } -RepoRoot $script:modelRepo
 
         $model.Kind | Should -Be 'agent'
         $model.Key | Should -Be 'rpi-agent'
         $model.Title | Should -Be 'RPI Agent'
         $model.Description | Should -Be 'Coordinates Research, Plan, and Implement.'
-        $model.SourceRel | Should -Be '.github/agents/hve-core/rpi-agent.agent.md'
-        $model.DocRel | Should -Be 'docs/reference/agents/hve-core/rpi-agent.md'
-        $model.Folder | Should -Be 'docs/reference/agents/hve-core'
+        $model.SourceRel | Should -Be 'plugins/base/agents/rpi-agent.agent.md'
+        $model.DocRel | Should -Be 'docs/reference/agents/rpi-agent.md'
+        $model.Folder | Should -Be 'docs/reference/agents'
         $model.KindDir | Should -Be 'agents'
         $model.Interactive | Should -BeTrue
     }
 
     It 'Title-cases the artifact key when no name or title is declared' {
-        $model = New-AssetPageModel -Asset @{ path = '.github/prompts/hve-core/git-commit.prompt.md'; kind = 'prompt' } -RepoRoot $script:modelRepo
+        $model = New-AssetPageModel -Asset @{ path = 'plugins/delivery/prompts/git-commit.prompt.md'; kind = 'prompt' } -RepoRoot $script:modelRepo
 
         $model.Title | Should -Be 'Git Commit'
         $model.Invocation.Token | Should -Be '/git-commit'
@@ -527,18 +534,18 @@ Describe 'New-AssetPageModel' -Tag 'Unit' {
     }
 
     It 'Reads a skill model from its SKILL.md' {
-        $model = New-AssetPageModel -Asset @{ path = '.github/skills/hve-core/documentation'; kind = 'skill' } -RepoRoot $script:modelRepo
+        $model = New-AssetPageModel -Asset @{ path = 'plugins/delivery/skills/documentation'; kind = 'skill' } -RepoRoot $script:modelRepo
 
         $model.Key | Should -Be 'documentation'
         $model.Description | Should -Be 'Documentation audit and authoring.'
-        $model.DocRel | Should -Be 'docs/reference/skills/hve-core/documentation.md'
+        $model.DocRel | Should -Be 'docs/reference/skills/documentation.md'
         $model.Interactive | Should -BeFalse
     }
 }
 
 Describe 'New-AssetMetadataBlock' -Tag 'Unit' {
     It 'Renders an aligned metadata table for an interactive asset' {
-        $block = New-AssetMetadataBlock -Kind 'agent' -SourcePath '.github/agents/hve-core/rpi-agent.agent.md' `
+        $block = New-AssetMetadataBlock -Kind 'agent' -SourcePath 'plugins/base/agents/rpi-agent.agent.md' `
             -Invocation @{ Mechanism = 'agent-picker'; Token = 'RPI Agent' } -Interactive $true
 
         $lines = @($block -split "`n")
@@ -547,14 +554,14 @@ Describe 'New-AssetMetadataBlock' -Tag 'Unit' {
         $cells[0] | Should -Be @('Field', 'Value')
         $lines[1] | Should -Match '^\|-+\|-+\|$'
         $cells[2] | Should -Be @('Kind', 'agent')
-        $cells[3] | Should -Be @('Source', '`.github/agents/hve-core/rpi-agent.agent.md`')
+        $cells[3] | Should -Be @('Source', '`plugins/base/agents/rpi-agent.agent.md`')
         $cells[4] | Should -Be @('Invocation', 'Selected from the chat agent picker as `RPI Agent`')
         $cells[5] | Should -Be @('Interactive', 'Yes')
         @($lines | ForEach-Object { $_.Length } | Sort-Object -Unique).Count | Should -Be 1 -Because 'every row is padded to the widest cell'
     }
 
     It 'Renders Interactive as No for a passive asset' {
-        $block = New-AssetMetadataBlock -Kind 'instruction' -SourcePath '.github/instructions/hve-core/markdown.instructions.md' `
+        $block = New-AssetMetadataBlock -Kind 'instruction' -SourcePath 'plugins/base/instructions/markdown.instructions.md' `
             -Invocation @{ Mechanism = 'auto-applied'; Token = '**/*.md' } -Interactive $false
 
         $block | Should -Match '(?m)^\| Interactive \| No\s+\|$'
@@ -588,18 +595,6 @@ Describe 'New-AssetOverviewBody' -Tag 'Unit' {
 }
 
 Describe 'Text formatting helpers' -Tag 'Unit' {
-    It 'Leaves a safe YAML scalar unquoted' {
-        Format-YamlScalar -Value 'RPI Agent' | Should -Be 'RPI Agent'
-    }
-
-    It 'Quotes and escapes a YAML scalar containing a colon' {
-        Format-YamlScalar -Value 'Agent: the sequel' | Should -Be '"Agent: the sequel"'
-    }
-
-    It 'Quotes an empty YAML scalar' {
-        Format-YamlScalar -Value '' | Should -Be '""'
-    }
-
     It 'Collapses newlines and escapes pipes in a table cell' {
         ConvertTo-TableCell -Value "one|two`nthree" | Should -Be 'one\|two three'
     }

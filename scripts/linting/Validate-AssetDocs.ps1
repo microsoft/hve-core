@@ -11,9 +11,8 @@
 .DESCRIPTION
     Enforces the "documentation as a required artifact" contract for every
     documentable GenAI asset (agent, prompt, instruction, skill). Modeled on
-    Validate-SkillStructure.ps1 and Validate-PlannerArtifacts.ps1, it runs five
-    checks and writes a JSON summary, exiting non-zero when any error-level
-    finding is present:
+    Validate-SkillStructure.ps1, it runs five checks and writes a JSON summary,
+    exiting non-zero when any error-level finding is present:
 
     1. Coverage    - every asset has a docs page (error under -FailOnMissing).
     2. Orphans     - every docs/reference page maps to an existing asset.
@@ -176,8 +175,10 @@ function Get-AssetDocSourcePath {
         Maps an asset documentation page to its would-be source asset path.
     .DESCRIPTION
         Reverses the deterministic docs/reference path convention for agent,
-        prompt, instruction, and skill pages. Skill results are directory paths;
-        other kinds are file paths. Returns null for non-asset pages.
+        prompt, instruction, and skill pages. The plugin package segment is a
+        wildcard because flat reference pages do not encode that segment. Skill
+        results are directory paths; other kinds are file paths. Returns null for
+        non-asset pages.
     .PARAMETER DocPath
         Repo-relative asset documentation page path.
     .OUTPUTS
@@ -197,10 +198,10 @@ function Get-AssetDocSourcePath {
     $kind = $Matches['kind']
     $remainder = $Matches['remainder']
     switch ($kind) {
-        'agents' { return ".github/agents/$remainder.agent.md" }
-        'prompts' { return ".github/prompts/$remainder.prompt.md" }
-        'instructions' { return ".github/instructions/$remainder.instructions.md" }
-        'skills' { return ".github/skills/$remainder" }
+        'agents' { return "plugins/*/agents/$remainder.agent.md" }
+        'prompts' { return "plugins/*/prompts/$remainder.prompt.md" }
+        'instructions' { return "plugins/*/instructions/$remainder.instructions.md" }
+        'skills' { return "plugins/*/skills/$remainder" }
     }
 }
 
@@ -262,11 +263,16 @@ function Test-AssetDocOrphanChanged {
         if ([string]::Equals($normalized, $DocPath, [System.StringComparison]::Ordinal)) {
             return $true
         }
-        if ($sourcePath -and [string]::Equals($normalized, $sourcePath, [System.StringComparison]::Ordinal)) {
+        $pluginSourcePattern = $sourcePath
+        $legacySourcePath = if ($sourcePath) { $sourcePath -replace '^plugins/\*/', '.github/' }
+        if ($sourcePath -and ([string]::Equals($normalized, $sourcePath, [System.StringComparison]::Ordinal) -or
+                $normalized -like $pluginSourcePattern -or
+                [string]::Equals($normalized, $legacySourcePath, [System.StringComparison]::Ordinal))) {
             return $true
         }
-        if ($sourcePath -and $sourcePath.StartsWith('.github/skills/', [System.StringComparison]::Ordinal) -and
-            $normalized.StartsWith("$sourcePath/", [System.StringComparison]::Ordinal)) {
+        if ($sourcePath -and $sourcePath.StartsWith('plugins/*/skills/', [System.StringComparison]::Ordinal) -and
+            ($normalized -like "$pluginSourcePattern/*" -or
+                $normalized.StartsWith("$legacySourcePath/", [System.StringComparison]::Ordinal))) {
             return $true
         }
     }

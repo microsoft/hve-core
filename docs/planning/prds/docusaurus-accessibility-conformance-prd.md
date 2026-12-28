@@ -1,19 +1,6 @@
----
-title: "Docusaurus Accessibility Conformance - Product Requirements Document"
-description: "Product requirements for achieving and continuously verifying WCAG 2.2 AA accessibility conformance on the HVE-Core documentation site"
-sidebar_position: 3
-author: "HVE-Core Maintainers"
-ms.date: 2026-11-03
-ms.topic: reference
-keywords:
-  - accessibility
-  - wcag
-  - product requirements
----
-
+# Docusaurus Accessibility Conformance - Product Requirements Document (PRD)
 <!-- markdownlint-disable-file -->
 <!-- markdown-table-prettify-ignore-start -->
-# Docusaurus Accessibility Conformance - Product Requirements Document (PRD)
 Version 1.0 | Status Approved | Owner Core Maintainers | Team HVE-Core (Open Source) | Target End of June 2026 | Lifecycle In Progress
 
 ## Progress Tracker

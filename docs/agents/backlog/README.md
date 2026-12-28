@@ -1,116 +1,95 @@
----
-title: Backlog Management
-description: Cross-platform work item discovery, triage, sprint planning, and execution for Azure DevOps, GitHub, and Jira
-author: Microsoft
-ms.date: 2026-12-01
-ms.topic: concept
-keywords:
-  - backlog management
-  - work item management
-  - issue management
-  - triage
-  - sprint planning
-  - azure devops
-  - github
-  - jira
-  - github copilot
-estimated_reading_time: 7
-sidebar_position: 1
----
+# Backlog Management
 
-Backlog management uses the same planning and execution workflows across Azure DevOps, GitHub, and Jira. When you already know the tracker, start with `/ado-backlog` for Azure Boards or `/github-backlog` for GitHub issues. These entry points select the provider's fields, relationships, and commands without changing the approval rules for tracker writes.
+Backlog management runs through the consolidated `/backlog` skill across Azure DevOps, GitHub, and Jira. In VS Code with a plugin installed, invoke it as `/hve-core:backlog` or `/hve-delivery:backlog`. Pass `platform=ado`, `platform=github`, or `platform=jira` when you already know the tracker, or let the skill resolve the platform from your workspace context.
 
-> Backlog management is a constraint-satisfaction problem. Each workflow handles a bounded scope, reducing errors by limiting the decisions any single step makes.
+## Mode Split
 
-## Two Commands, One Split
+The `/backlog` skill separates read-only planning from operations that change a tracker. See the [Backlog skill reference](../../reference/skills/backlog) for full flags and reference files.
 
-The workflows divide on a single boundary: whether they change anything in your tracker.
+| Mode        | Mutates a tracker         | Covers                                                                                                  |
+|-------------|---------------------------|---------------------------------------------------------------------------------------------------------|
+| `plan`      | No                        | `discover`, `triage`, `sprint`, `my-work`, `task-plan`, and `resume`                                    |
+| `decompose` | No                        | Turn a PRD into a validated work-item hierarchy across Azure DevOps, GitHub, or Jira                    |
+| `groom`     | Advisory, gated writeback | GitHub issue grooming, staleness checks, backlog health, and bounded writeback after review             |
+| `jira`      | Read-only or gated writes | Direct Jira CLI (`search`, `get`, `fields`, `comments`, and confirmed writes)                           |
+| `execute`   | Yes                       | Single-item creation (`add`) and applying a reviewed handoff file (`run`) via a single-tracker subagent |
 
-| Command                                                                         | Mutates a tracker | Covers                                                                   |
-|---------------------------------------------------------------------------------|-------------------|--------------------------------------------------------------------------|
-| [`backlog-plan`](../../reference/skills/project-planning/backlog-plan.md)       | No                | Discovery, triage, sprint planning, assigned work, task planning, resume |
-| [`backlog-execute`](../../reference/skills/project-planning/backlog-execute.md) | Yes               | Single-item creation, and applying a reviewed handoff file               |
-
-`backlog-plan` reads from the tracker and writes planning files. Every create, update, transition, link, close, and comment belongs to `backlog-execute`. That separation is what makes it safe to explore a backlog without a confirmation prompt on every step.
-
-The [Backlog Manager](../project-planning/README.md) agent orchestrates both across a longer session; the [Functional Planner](../project-planning/README.md) agent turns a PRD into a planned hierarchy before anything reaches a tracker.
+Read-only modes write planning files under `.copilot-tracking/` without modifying your tracker. Every create, update, transition, link, close, and comment runs through `execute` (or confirmed writeback for `groom` and `jira`). Earlier releases exposed these flows under separate commands (`/backlog-plan`, `/backlog-execute`, `/ado-backlog`, `/github-backlog`) and picker agents (`Backlog Manager`, `Functional Planner`), all of which now live under `/backlog`.
 
 ```mermaid
 graph TD
-    accTitle: Backlog Manager dispatch map
-    accDescr: Backlog Manager dispatches to two commands. backlog-plan owns Discovery, Triage, and Sprint Planning; backlog-execute owns the mutating half.
-    A[Backlog Manager] --> P[backlog-plan]
-    A --> E[backlog-execute]
-    P --> D[Discovery]
-    P --> T[Triage]
-    P --> S[Sprint Planning]
-    P --> M[My Work]
-    P --> K[Task Planning]
-    P --> R[Resume]
-    E --> AD[Add Item]
-    E --> RU[Run Handoff]
+    accTitle: Backlog skill mode dispatch
+    accDescr: The backlog skill routes read-only discovery, triage, sprint planning, task planning, resume, and PRD decomposition separately from mutating execution and bounded writeback.
+    A["/backlog"] --> P["mode=plan"]
+    A --> DC["mode=decompose"]
+    A --> GR["mode=groom"]
+    A --> E["mode=execute"]
+    P --> D["Discovery"]
+    P --> T["Triage"]
+    P --> S["Sprint Planning"]
+    P --> M["My Work"]
+    P --> K["Task Planning"]
+    P --> R["Resume"]
+    E --> AD["Add Item"]
+    E --> RU["Run Handoff"]
 ```
 
 ## How the Platform Is Resolved
 
-When starting from `/backlog-plan` or `/backlog-execute`, you do not need to declare a platform. The skill infers it from your workspace, then runs a preflight for that platform before its first call. If you already know the tracker, `/ado-backlog` and `/github-backlog` bind the platform directly.
+When you omit `platform=...`, `/backlog` resolves the tracker in precedence order before any platform call: explicit platform mention, active tracking root under `.copilot-tracking/`, item-key shape (`PROJ-123` for Jira, `#NNN` for GitHub, bare numeric `System.Id` for Azure DevOps), and a non-interactive readiness probe when one platform is reachable. When signals remain ambiguous, the skill asks rather than guessing.
 
-| Platform     | Resolution signal                                                      | Access mechanism                             |
-|--------------|------------------------------------------------------------------------|----------------------------------------------|
-| Azure DevOps | ADO remote, existing `.copilot-tracking/workitems/`                    | MCP server                                   |
-| GitHub       | GitHub remote, existing `.copilot-tracking/github-issues/`             | MCP server, or the `gh` CLI as fallback      |
-| Jira         | Configured Jira environment, existing `.copilot-tracking/jira-issues/` | Environment credentials via the `jira` skill |
+| Platform     | Resolution signal                                                     | Access mechanism                                    |
+|--------------|-----------------------------------------------------------------------|-----------------------------------------------------|
+| Azure DevOps | Explicit mention, `.copilot-tracking/workitems/`, bare numeric ID     | Azure DevOps MCP server                             |
+| GitHub       | Explicit mention, `.copilot-tracking/github-issues/`, `#NNN` item key | GitHub MCP server, or authenticated `gh` CLI        |
+| Jira         | Explicit mention, `.copilot-tracking/jira-issues/`, `PROJ-123` key    | Bundled Python Jira CLI (`JIRA_BASE_URL` and token) |
 
-When the signals are ambiguous, the workflow states its inference and asks you to confirm before touching anything. See [MCP Configuration](../../getting-started/mcp-configuration.md) for server setup, and the `jira` skill's Credential Setup section for Jira.
+Read-only planning may proceed on a readiness probe, while any mutating operation requires explicit Inferred-Platform Confirmation of both the platform and the destination (`project`, `owner/repo`, or Jira project key) before the first write. See [MCP Configuration](../../getting-started/mcp-configuration) for server setup.
 
-Some hosts withhold GitHub MCP tools. The GitHub Copilot app, for example, removes issue and pull request read tools from its built-in GitHub MCP server when the `gh` CLI is installed. In that case GitHub workflows fall back to a bounded set of `gh` commands that you have already authenticated with `gh auth login`. Backlog Manager uses only read-only `gh` commands, and every tracker write still goes through GitHub Backlog Executor.
+Some hosts withhold GitHub MCP tools when the `gh` CLI is installed. In that case, GitHub workflows fall back to constrained `gh` commands using your existing `gh auth login` session, while every write still runs inside the single-tracker isolated execution subagent.
 
 > [!NOTE]
-> GitLab is not a backlog tracker in this model. The `gitlab` skill covers merge request and pipeline inspection for delivery context.
+> For GitLab merge requests, notes, pipelines, and job logs, use `/git-workflow mode=gitlab`.
 
 ## The Workflows
 
 ### Discovery workflow
 
-Finds and categorizes work from a user request, a set of documents, or a search. Three paths cover different starting points: user-centric (work assigned to you), artifact-driven (documents, branches, and commits mapped to existing items), and search-based (criteria-driven queries). Discovery produces analysis files that feed triage.
+Finds and categorizes work from a user request, a set of documents, or a search. Discovery paths cover user-centric queries (work assigned to you), artifact-driven mapping (documents, branches, and commits mapped to existing items), and search-based queries. Discovery produces analysis files that feed triage.
 
-See the [Discovery workflow guide](discovery.md).
+See the [Discovery workflow guide](discovery).
 
 ### Triage workflow
 
-Classifies existing items and recommends field, label, priority, and status changes. Duplicate detection compares items across several similarity dimensions before noise accumulates.
+Triage proposes label, priority, assignment, and field changes and classifies possible duplicates as `Match`, `Similar`, `Distinct`, or `Uncertain`.
 
-See the [Triage workflow guide](triage.md).
+See the [Triage workflow guide](triage).
 
 ### Sprint Planning workflow
 
 Organizes items into the platform's iteration container with coverage analysis, capacity tracking, and gap detection. A hierarchy coverage matrix analyzes decomposition completeness across levels.
 
-See the [Sprint Planning workflow guide](sprint-planning.md).
+See the [Sprint Planning workflow guide](sprint-planning).
 
 ### My Work and Task Planning workflow
 
-Retrieves the work assigned to you, then enriches it into an implementation-ready handoff with an ordered recommendation and reasoning. These are two stages of one flow: retrieve, then enrich.
+Retrieves the work assigned to you, then enriches it into an implementation-ready handoff with an ordered recommendation and reasoning. Retrieval and enrichment run as sequential stages of one flow.
 
-See the [Task Planning workflow guide](task-planning.md).
+See the [Task Planning workflow guide](task-planning).
 
 ### Execution workflow
 
-Consumes a reviewed handoff file and applies the planned operations in sequence, tracking each with checkbox progress and per-operation logging. Content sanitization strips internal tracking references before any API call.
+Consumes a reviewed handoff file and applies planned operations in dependency order inside an isolated subagent scoped to a single confirmed tracker. Dry-run previews, human-review checkbox verification, content sanitization guards, and live per-operation checkpoints protect every external write.
 
-See the [Execution workflow guide](execution.md).
+See the [Execution workflow guide](execution).
 
-### Single Item workflow
+### Single Item and Resume workflows
 
-Creates one item through guided field collection without running the full pipeline. Item types are discovered from your tracker rather than assumed, because the available types differ by platform and by project.
-
-### Resume workflow
-
-Rebuilds context from the durable planning artifacts and continues an interrupted workflow without duplicating completed work.
+Single-item creation (`/backlog mode=execute add`) collects fields without running a full planning pipeline and discovers available item types from your tracker. Planning is read-only: use `/backlog mode=plan resume` to recover planning context. To continue an interrupted update, rerun `/backlog mode=execute run` with the reviewed handoff. It skips successful operations recorded in `handoff-logs.md`.
 
 ## Platform Differences
 
-The workflows are the same on every platform. What differs is the vocabulary each tracker uses and a small number of genuine capability gaps.
+The workflow steps stay consistent across trackers while field bindings and platform capabilities reflect each tracker's native model.
 
 ### Container and field bindings
 
@@ -124,59 +103,60 @@ The workflows are the same on every platform. What differs is the vocabulary eac
 
 ### Capability gaps worth knowing
 
-* **GitHub has no native effort field.** Capacity analysis reports item counts unless you supply a size-label convention.
-* **A GitHub milestone has no start date.** The sprint window must be derived, and the derivation is recorded in the planning file so the basis is visible.
-* **Jira story points, sprint, and burndown fields are instance-assigned custom field IDs.** They are confirmed through field discovery rather than assumed, because the IDs differ per Jira instance.
-* **Azure DevOps content format varies by host.** Azure DevOps Services uses Markdown; Azure DevOps Server uses HTML. The format is detected from the organization URL and the matching template variant is applied automatically.
+* GitHub has no native effort field. Capacity analysis reports item counts unless you supply a size-label convention.
+* GitHub milestones have no start date. The sprint window is derived and its basis is written into the planning file.
+* Jira story points, sprint, and burndown fields use instance-assigned custom field IDs confirmed through field discovery rather than assumed.
+* Azure DevOps content format varies by host. Azure DevOps Services uses Markdown, while Azure DevOps Server uses HTML, detected from the organization URL.
 
-### Delivery workflows are Azure DevOps only
+### Git and pipeline delivery workflows
 
-Azure Repos pull request creation and Azure Pipelines build monitoring are not backlog workflows and are not part of `/backlog-plan` or `/backlog-execute`. They run through dedicated Azure DevOps skills:
+Pull requests, merge requests, and pipeline inspection belong to `/git-workflow` rather than `/backlog`. See the [Git Workflow reference](../../reference/skills/git-workflow) for all modes:
 
-* `/ado-pull-request` prepares or creates an Azure Repos PR with a generated description, linked work items, and optional reviewers.
-* `/ado-build-info` retrieves Azure Pipelines build status, failures, logs, and changes by build ID, Azure Repos PR, or branch.
+* `/git-workflow mode=pr-ado` prepares or creates an Azure Repos pull request with local preparation, push consent, and work-item and reviewer discovery. See [Pull Request Creation](../ado-backlog/pr-creation).
+* `/git-workflow mode=build-ado` inspects Azure Pipelines build status, logs, and changes strictly read-only. See [Build Monitoring](../ado-backlog/build-monitoring).
+* `/git-workflow mode=pr-github` and `/git-workflow mode=gitlab` handle GitHub pull requests and GitLab merge requests and pipelines.
 
 ## Autonomy Levels
 
-Three tiers control which operations proceed automatically and which pause for approval. Only `backlog-execute` is affected; `backlog-plan` never mutates a tracker, so it has nothing to gate.
+Autonomy tiers control which operations proceed automatically and which pause for approval during `mode=execute`. Read-only planning modes never mutate a tracker.
 
-| Tier              | Field and label updates | Iteration assignment | Create | Transition and close |
-|-------------------|-------------------------|----------------------|--------|----------------------|
-| Full              | Auto                    | Auto                 | Auto   | Auto                 |
-| Partial (default) | Auto                    | Gate                 | Gate   | Gate                 |
-| Manual            | Gate                    | Gate                 | Gate   | Gate                 |
+| Tier                | Field and label updates | Iteration assignment | Create | Transition and close |
+|---------------------|-------------------------|----------------------|--------|----------------------|
+| `full`              | Auto                    | Auto                 | Auto   | Auto                 |
+| `partial` (default) | Auto                    | Gate                 | Gate   | Gate                 |
+| `manual`            | Gate                    | Gate                 | Gate   | Gate                 |
 
-Partial is the default: classification applies automatically while creation, iteration assignment, and state changes wait for review. Autonomy gates per-operation approval only. It never waives the inferred-platform confirmation, the content sanitization guards, or a required human review.
+`partial` is the default: validated low-risk non-state field updates proceed while creates, transitions, closes, links, comments, and ambiguous duplicates wait for confirmation. Autonomy controls per-operation gates only. It never waives Inferred-Platform Confirmation, destination binding, upstream human-review checkbox checks, Content Sanitization Guards, or Human Review Triggers.
 
 ## When to Use
 
-| Use backlog management when...                  | Manage manually when...                  |
+| Use `/backlog` when...                          | Manage manually when...                  |
 |-------------------------------------------------|------------------------------------------|
 | Managing more than 20 open items                | Working with fewer than 10 items         |
 | Multiple contributors need consistent triage    | Single contributor with full context     |
 | Sprint planning requires iteration organization | No iteration-based planning process      |
-| PRD-to-work-item conversion is needed           | Requirements are already decomposed      |
+| PRD-to-work-item decomposition is needed        | Requirements are already decomposed      |
 | Field consistency matters for reporting         | Ad-hoc classification suits the workflow |
 
 ## Quick Start
 
-1. Configure the server or credentials for your tracker. See [MCP Configuration](../../getting-started/mcp-configuration.md).
-2. Run `/backlog-plan my-work` to retrieve your assigned work.
-3. Review the planning output, then run `/backlog-plan task-plan` to enrich it into a handoff.
-4. Run `/backlog-execute run` against the reviewed handoff when you are ready to apply changes.
+1. Configure the MCP server or credentials for your tracker. See [MCP Configuration](../../getting-started/mcp-configuration).
+2. Run `/backlog mode=plan my-work` to retrieve your assigned work.
+3. Review the planning output, then run `/backlog mode=plan task-plan` to enrich it into a handoff.
+4. Run `/backlog mode=execute run` against the reviewed handoff when you are ready to preview and apply changes.
 
 > [!IMPORTANT]
-> Clear context between workflows by typing `/clear`. Each workflow operates independently, and mixing contexts produces unreliable results.
+> Clear context between workflows with `/clear`. Each workflow operates independently, and mixing contexts degrades classification accuracy.
 
 ## Next Steps
 
-* [Discovery](discovery.md): Find and categorize work from requests, documents, or search
-* [Triage](triage.md): Classify fields and detect duplicates
-* [Sprint Planning](sprint-planning.md): Organize work into the platform's iteration container
-* [Task Planning](task-planning.md): Retrieve assigned work and enrich it into a handoff
-* [Execution](execution.md): Apply planned operations from a handoff file
-* [Using Workflows Together](using-together.md): End-to-end pipeline walkthrough
-* [Why Backlog Management Works](why-backlog-management.md): Design rationale and quality comparison
+* [Discovery](discovery): Find and categorize work from requests, documents, or search.
+* [Triage](triage): Classify fields and detect duplicates.
+* [Sprint Planning](sprint-planning): Organize work into the platform's iteration container.
+* [Task Planning](task-planning): Retrieve assigned work and enrich it into a handoff.
+* [Execution](execution): Apply planned operations from a reviewed handoff file.
+* [Using Workflows Together](using-together): End-to-end pipeline walkthrough.
+* [Why Backlog Management Works](why-backlog-management): Design rationale and quality comparison.
 
 ---
 

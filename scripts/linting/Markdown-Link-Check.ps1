@@ -135,7 +135,7 @@ function Get-MarkdownTarget {
 
             foreach ($resolvedPath in $resolved) {
                 if (Test-Path -LiteralPath $resolvedPath -PathType Container) {
-                    $targets += Get-ChildItem -LiteralPath $resolvedPath -Recurse -Include *.md |
+                    $targets += Get-ChildItem -LiteralPath $resolvedPath -Recurse -Include *.md, *.mdx |
                                 Where-Object { -not $_.PSIsContainer } |
                                 Select-Object -ExpandProperty FullName
                 }
@@ -154,7 +154,7 @@ function Get-MarkdownTarget {
     $changedSet = $null
     if ($ChangedFilesOnly) {
         $changedSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-        foreach ($changed in @(Get-ChangedFilesFromGit -BaseBranch $BaseBranch -FileExtensions @('*.md'))) {
+        foreach ($changed in @(Get-ChangedFilesFromGit -BaseBranch $BaseBranch -FileExtensions @('*.md', '*.mdx'))) {
             [void]$changedSet.Add(($changed -replace '\\', '/'))
         }
 
@@ -177,7 +177,7 @@ function Get-MarkdownTarget {
                 throw "git ls-files failed while resolving '$item'."
             }
 
-            if ($listed -and $item -like "*.md") {
+            if ($listed -and ($item -like "*.md" -or $item -like "*.mdx")) {
                 if ($null -eq $changedSet -or $changedSet.Contains($relativePath)) {
                     $targets += $absolutePath
                 }
@@ -203,11 +203,9 @@ function Get-MarkdownTarget {
             }
 
             $trackedFiles = $listedFiles |
-                Where-Object { $_ -like '*.md' } |
+                Where-Object { $_ -like '*.md' -or $_ -like '*.mdx' } |
                 Where-Object { $prefix -eq '' -or $_.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase) } |
                 Where-Object { $_ -notlike 'scripts/tests/*fixtures/*' } |
-                # Generated output; 490 of its 504 markdown files symlink to sources already checked.
-                Where-Object { $_ -notlike 'plugins/*' } |
                 Where-Object { $null -eq $changedSet -or $changedSet.Contains($_) }
 
             if ($trackedFiles) {

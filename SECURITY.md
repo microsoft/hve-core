@@ -1,24 +1,4 @@
----
-title: Security
-description: Security vulnerability reporting procedures and Microsoft's coordinated disclosure policy
-author: Microsoft Security Response Center
-ms.date: 2026-12-03
-ms.topic: reference
-keywords:
-  - security
-  - vulnerability reporting
-  - MSRC
-  - responsible disclosure
-  - coordinated disclosure
-  - SBOM
-  - software bill of materials
-  - SPDX
-  - attestation
-  - provenance
-  - sigstore
-  - in-toto
-estimated_reading_time: 5
----
+# Security
 
 <!-- BEGIN MICROSOFT SECURITY.MD V0.0.9 BLOCK -->
 
@@ -106,7 +86,7 @@ HVE Core publishes cryptographically attested assets under exact channel tags:
    SOURCE_SHA=$(gh api "repos/microsoft/hve-core/commits/$TAG" --jq '.sha')
    gh attestation verify hve-core-<version>.vsix -R microsoft/hve-core \
      --signer-workflow microsoft/hve-core/.github/workflows/extension-provenance-signer.yml \
-     --signer-digest fc6017fd30d827d1fcc2182235709190435a44f3 \
+     --signer-digest a2f0596280bff57996c534091194cbc92e73a472 \
      --source-digest "$SOURCE_SHA" --source-ref "refs/tags/$TAG"
 
    # PreRelease VSIX
@@ -114,7 +94,7 @@ HVE Core publishes cryptographically attested assets under exact channel tags:
    SOURCE_SHA=$(gh api "repos/microsoft/hve-core/commits/$TAG" --jq '.sha')
    gh attestation verify hve-core-<version>.vsix -R microsoft/hve-core \
      --signer-workflow microsoft/hve-core/.github/workflows/extension-provenance-signer.yml \
-     --signer-digest fc6017fd30d827d1fcc2182235709190435a44f3 \
+     --signer-digest a2f0596280bff57996c534091194cbc92e73a472 \
      --source-digest "$SOURCE_SHA" --source-ref "refs/tags/$TAG"
    ```
 

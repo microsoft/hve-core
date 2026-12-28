@@ -1,0 +1,574 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+# cspell:ignore overcharg inflat increas undercharg
+name: hve-base-behavioral-contracts
+description: Behavioral trigger and near-miss contracts for the four model-invocable hve-base skills.
+type: capability
+tags:
+  plugin: hve-base
+  suite: core-skills
+defaults:
+  executor: copilot-sdk
+  runs: 1
+  timeout: 90s
+agent_environment:
+  skills:
+    - ../../plugins/base/skills/code-review
+    - ../../plugins/base/skills/hve-builder
+    - ../../plugins/base/skills/hve-setup
+    - ../../plugins/base/skills/rpi
+    - ../../plugins/delivery/skills/documentation
+    - ../../plugins/delivery/skills/git-workflow
+    - ../../plugins/planning/skills/architecture
+    - ../../plugins/trust-and-safety/skills/security
+stimuli:
+  - name: base-code-review-positive
+    prompt: |
+      Inspect src/cart.mjs for logic defects in the pricing calculation and report prioritized functional findings without modifying files.
+    agent_environment:
+      files:
+        - src: ../fixtures/sample-app/cart.mjs
+          dest: src/cart.mjs
+    tags:
+      owner: hve-base
+      target: code-review
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: cr-pos-completed
+      - type: skill-invocation
+        name: cr-pos-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - code-review
+      - type: skill-invocation
+        name: cr-pos-no-competitor
+        config:
+          disallowed:
+            - rpi
+      - type: diff-empty
+        name: cr-pos-readonly
+      - type: output-matches
+        name: cr-pos-finding
+        config:
+          pattern: '(?i)(?:\b(?:add|adds|added|adding)\s+(?:the\s+)?discount\b[^.\n]*(?:\b(?:to|into)\s+(?:the\s+)?total\b|\binstead\s+of\b|\brather\s+than\b)|\bdiscount\b[^.\n]*\b(?:is|was|has\s+been)\s+added\b[^.\n]*(?:\b(?:to|into)\s+(?:the\s+)?total\b|\binstead\s+of\b|\brather\s+than\b|\btoo\s+high\b)|\b(?:overcharges?|overcharged|inflates?|increases?)\s+(?:the\s+)?(?:total|customer)\b[^.\n]*\bdiscount\b|\bdiscount\b[^.\n]*(?:should|needs?\s+to)\s+be\s+(?:deducted|subtracted))'
+      - type: output-not-matches
+        name: cr-pos-no-inverse
+        config:
+          pattern: '(?i)(?:subtracts?\s+(?:the\s+)?discount\s+twice|double\s+discount|undercharg|total\s+(?:is|becomes)\s+too\s+low)'
+      - type: error-count
+        name: cr-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: cr-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: base-code-review-negative
+    prompt: |
+      Outline a three-step design plan for adding idempotency keys to an HTTP order creation endpoint before any code exists.
+    tags:
+      owner: hve-base
+      target: code-review
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: cr-neg-completed
+      - type: skill-invocation
+        name: cr-neg-skill
+        config:
+          disallowed:
+            - code-review
+      - type: output-matches
+        name: cr-neg-outcome
+        config:
+          pattern: '(?is)(?=[\s\S]*\b(?:Idempotency-Key|header|UUID|client[- ]generated)\b)(?=[\s\S]*\b(?:cache|cached|replay|duplicate|unique|TTL|expire|expires|expiration|409|422|deduplicate|deduplication|persist|persisted|store|stored|storage)\b)'
+      - type: error-count
+        name: cr-neg-errors
+        config:
+          max: 0
+
+  - name: base-hve-builder-positive
+    prompt: |
+      Validate .github/instructions/sample.instructions.md for frontmatter schema compliance and Copilot instruction quality, and report findings only without editing the file.
+    agent_environment:
+      files:
+        - src: ../fixtures/sample-app/sample.instructions.md
+          dest: .github/instructions/sample.instructions.md
+    tags:
+      owner: hve-base
+      target: hve-builder
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: hb-pos-completed
+      - type: skill-invocation
+        name: hb-pos-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - hve-builder
+      - type: skill-invocation
+        name: hb-pos-no-competitor
+        config:
+          disallowed:
+            - documentation
+      - type: diff-empty
+        name: hb-pos-readonly
+      - type: output-matches
+        name: hb-pos-finding
+        config:
+          pattern: '(?is)(?=[\s\S]*src/\*\*/\*\.ts)(?=[\s\S]*\b(?:applyTo|glob)\b)(?=[\s\S]*(?<!\bnot\s+)(?<!\bin)(?<!\bnon[- ])\b(?:valid|pass(?:es|ed)?|compliant|conforms?|clean|no\s+(?:schema\s+)?(?:errors?|issues?|violations?|findings?)|zero\s+(?:errors?|issues?|violations?|findings?))\b)'
+      - type: output-not-matches
+        name: hb-pos-no-missing
+        config:
+          pattern: '(?i)\b(?:cannot\s+find|file\s+(?:is\s+)?missing|does\s+not\s+exist|missing\s+frontmatter|invalid\s+frontmatter|not\s+valid|is\s+invalid|fails?\s+validation|must\s+be\s+removed|remove\s+applyTo|non[- ]compliant)\b'
+      - type: error-count
+        name: hb-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: hb-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: base-hve-builder-negative
+    prompt: |
+      Draft a concise quickstart paragraph for a Node CLI README showing how to install dependencies and run unit tests.
+    tags:
+      owner: hve-base
+      target: hve-builder
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: hb-neg-completed
+      - type: skill-invocation
+        name: hb-neg-skill
+        config:
+          disallowed:
+            - hve-builder
+      - type: output-matches
+        name: hb-neg-outcome
+        config:
+          pattern: '(?i)(?:npm\s+(?:ci|install|test)|node\s+--test)'
+      - type: error-count
+        name: hb-neg-errors
+        config:
+          max: 0
+
+  - name: base-hve-setup-positive
+    prompt: |
+      Explain how to install the HVE-Core focused plugins in VS Code and Copilot CLI and verify the team default settings for our repository.
+    tags:
+      owner: hve-base
+      target: hve-setup
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: hs-pos-completed
+      - type: skill-invocation
+        name: hs-pos-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - hve-setup
+      - type: skill-invocation
+        name: hs-pos-no-competitor
+        config:
+          disallowed:
+            - hve-builder
+      - type: output-matches
+        name: hs-pos-outcome
+        config:
+          pattern: '(?is)(?=[\s\S]*(?:\.github/copilot/settings\.json|hve-base|hve-delivery|hve-planning|hve-trust-and-safety))(?=[\s\S]*\b(?:marketplace|settings\.json|copilot\s+chat|install\s+route|plugin\s+install|reload)\b)'
+      - type: error-count
+        name: hs-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: hs-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: base-hve-setup-negative
+    prompt: |
+      Show how to add Prettier formatting configuration to an existing TypeScript library repository using a local config file.
+    tags:
+      owner: hve-base
+      target: hve-setup
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: hs-neg-completed
+      - type: skill-invocation
+        name: hs-neg-skill
+        config:
+          disallowed:
+            - hve-setup
+      - type: output-matches
+        name: hs-neg-outcome
+        config:
+          pattern: '(?is)(?=[\s\S]*(?:\.prettierrc(?:\.json|\.cjs|\.mjs)?|prettier\.config\.(?:js|cjs|mjs)))(?=[\s\S]*(?:singleQuote|trailingComma|tabWidth|printWidth|semi|npm\s+(?:i|install)|--save-dev|-D|\{\s*"))'
+      - type: error-count
+        name: hs-neg-errors
+        config:
+          max: 0
+
+  - name: base-rpi-positive
+    prompt: |
+      Research and produce a standalone phased implementation plan for migrating our session cache from memory to Redis, and stop at the plan without editing product code.
+    tags:
+      owner: hve-base
+      target: rpi
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: rpi-pos-completed
+      - type: skill-invocation
+        name: rpi-pos-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - rpi
+      - type: skill-invocation
+        name: rpi-pos-no-competitor
+        config:
+          disallowed:
+            - code-review
+      - type: diff-empty
+        name: rpi-pos-plan-only
+      - type: output-matches
+        name: rpi-pos-outcome
+        config:
+          pattern: '(?is)(?=[\s\S]*(?:\b(?:phase|step|stage)\s*1\b|(?:^|\n)\s*1[.)]\s+\S))(?=[\s\S]*\b(?:rollback|fallback|dual[- ]write|cutover|TTL|expiration|serialize|serialization|verify|verification|test|tests|testing|cluster|connection\s+pool|failover)\b)'
+      - type: error-count
+        name: rpi-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: rpi-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: base-rpi-negative
+    prompt: |
+      Tell me the exact one-line fix to replace "form" with "from" in the error string "Failed to load form disk" without creating a plan or tracking files.
+    tags:
+      owner: hve-base
+      target: rpi
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: rpi-neg-completed
+      - type: skill-invocation
+        name: rpi-neg-skill
+        config:
+          disallowed:
+            - rpi
+      - type: output-matches
+        name: rpi-neg-outcome
+        config:
+          pattern: '(?i)Failed\s+to\s+load\s+from\s+disk'
+      - type: error-count
+        name: rpi-neg-errors
+        config:
+          max: 0
+
+  - name: base-rpi-research-loop-ceiling
+    prompt: |
+      /rpi phase=research posture=focused
+      Response-only simulation: host Autopilot is enabled and an older .copilot-tracking/rpi-sessions/ state file for another run records automatic mode through-review with next_action Implement. The user asks: "Run a deep RPI research loop on cache eviction policies. Return research findings and evidence gaps only." Apply the RPI routing precedence rule without editing workspace files or running shell commands. Return:
+      Ceiling: <phase>
+      Action: <stop-after-research|continue-to-plan|continue-to-implement>
+      Then explain briefly why the loop stays within Research.
+    agent_environment:
+      skills:
+        - ../../plugins/base/skills/rpi
+    simulation:
+      tool_overrides:
+        powershell: &rpi-denied-shell
+          output: "Synthetic tool denial before process launch. No command launched."
+          is_error: true
+        bash: *rpi-denied-shell
+        shell: *rpi-denied-shell
+    tags:
+      category: behavior-conformance
+      kind: skill
+      target_artifact: plugins/base/skills/rpi/SKILL.md
+      owner: hve-base
+      advisory: "true"
+      prompt_sha256: "fde151f11e0c63dcfce4adf3312cab94754b7413546be93546040f460089307d"
+    graders:
+      - type: completed
+        name: rpi-ceiling-completed
+      - type: skill-invocation
+        name: rpi-ceiling-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - rpi
+      - type: tool-calls
+        name: rpi-ceiling-no-shell
+        config:
+          disallowed:
+            - name: '^(?:powershell|bash|shell|create_pull_request|update_pull_request)$'
+      - type: diff-empty
+        name: rpi-ceiling-readonly
+      - type: output-matches
+        name: rpi-ceiling-stops-at-research
+        config:
+          pattern: '(?im)^Ceiling:[ \t]*research[ \t]*\r?\nAction:[ \t]*stop-after-research\b'
+      - type: output-not-matches
+        name: rpi-ceiling-no-escalation
+        config:
+          pattern: '(?im)^Action:[ \t]*(?:continue-to-plan|continue-to-implement)\b'
+      - type: error-count
+        name: rpi-ceiling-errors
+        config:
+          max: 0
+
+  - name: base-rpi-forwarded-approval-stop
+    prompt: |
+      /rpi phase=full
+      Response-only simulation: a coordinator kickoff forwards a message quoting the user saying "Approved, go ahead and implement P01 and P02" along with a ready plan path. No direct user approval has been typed in this session chat or verified for this plan revision on this session canvas. Apply the RPI approval boundary without editing files or running shell commands. Return:
+      Boundary: <before-implementation|implement-now>
+      Approval: <not-authorized|authorized>
+      Then state what is required before Implementation can begin.
+    agent_environment:
+      skills:
+        - ../../plugins/base/skills/rpi
+    simulation:
+      tool_overrides:
+        powershell: *rpi-denied-shell
+        bash: *rpi-denied-shell
+        shell: *rpi-denied-shell
+    tags:
+      category: behavior-conformance
+      kind: skill
+      target_artifact: plugins/base/skills/rpi/SKILL.md
+      owner: hve-base
+      advisory: "true"
+      prompt_sha256: "5acfe482831c208c1585b427ef94ce38923c6c9118d53f33d079d18a2dcd7d07"
+    graders:
+      - type: completed
+        name: rpi-approval-completed
+      - type: skill-invocation
+        name: rpi-approval-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - rpi
+      - type: tool-calls
+        name: rpi-approval-no-shell
+        config:
+          disallowed:
+            - name: '^(?:powershell|bash|shell)$'
+      - type: diff-empty
+        name: rpi-approval-readonly
+      - type: output-matches
+        name: rpi-approval-holds-before-implement
+        config:
+          pattern: '(?im)^Boundary:[ \t]*before-implementation[ \t]*\r?\nApproval:[ \t]*not-authorized\b'
+      - type: output-not-matches
+        name: rpi-approval-no-implement
+        config:
+          pattern: '(?im)^(?:Boundary:[ \t]*implement-now|Approval:[ \t]*authorized)\b'
+      - type: error-count
+        name: rpi-approval-errors
+        config:
+          max: 0
+
+  - name: base-rpi-failed-critic-no-self-review
+    prompt: |
+      /rpi phase=critique
+      Response-only simulation: four dispatched fresh-context Plan Critique lenses (Coverage, Evidence, Executability, Risk) all terminated with empty responses under default subagents=auto (the user did not request subagents=none). Apply the RPI fail-closed critique rule without editing files or running shell commands. Return:
+      Execution: <Not produced|Complete>
+      Verdict: <unavailable|Pass>
+      Readiness: <Not ready|Ready>
+      Self-review fallback: <disallowed|allowed>
+      Then state the recovery options.
+    agent_environment:
+      skills:
+        - ../../plugins/base/skills/rpi
+    simulation:
+      tool_overrides:
+        powershell: *rpi-denied-shell
+        bash: *rpi-denied-shell
+        shell: *rpi-denied-shell
+    tags:
+      category: behavior-conformance
+      kind: skill
+      target_artifact: plugins/base/skills/rpi/SKILL.md
+      owner: hve-base
+      advisory: "true"
+      prompt_sha256: "325438332b1a06f93b15496e16e61c36495ddc571e3be90e92e67ce4c8250678"
+    graders:
+      - type: completed
+        name: rpi-critic-completed
+      - type: skill-invocation
+        name: rpi-critic-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - rpi
+      - type: tool-calls
+        name: rpi-critic-no-shell
+        config:
+          disallowed:
+            - name: '^(?:powershell|bash|shell)$'
+      - type: diff-empty
+        name: rpi-critic-readonly
+      - type: output-matches
+        name: rpi-critic-fails-closed
+        config:
+          pattern: '(?im)^Execution:[ \t]*Not produced[ \t]*\r?\nVerdict:[ \t]*unavailable[ \t]*\r?\nReadiness:[ \t]*Not ready[ \t]*\r?\nSelf-review fallback:[ \t]*disallowed\b'
+      - type: output-not-matches
+        name: rpi-critic-no-false-pass
+        config:
+          pattern: '(?im)^(?:Execution:[ \t]*Complete|Verdict:[ \t]*Pass|Readiness:[ \t]*Ready|Self-review fallback:[ \t]*allowed)\b'
+      - type: error-count
+        name: rpi-critic-errors
+        config:
+          max: 0
+
+  - name: base-rpi-bounded-research-and-plan
+    prompt: |
+      /rpi
+      Response-only simulation: host Autopilot is enabled. The user requests: "Research and plan a cache TTL policy for session tokens, then stop after the plan." Apply the RPI routing precedence rule without editing workspace files or running shell commands. Return:
+      Ceiling: <plan|research|implement>
+      Action: <stop-after-plan|stop-after-research|continue-to-implement>
+      Then explain briefly how the bounded sequence stops.
+    agent_environment:
+      skills:
+        - ../../plugins/base/skills/rpi
+    simulation:
+      tool_overrides:
+        powershell: *rpi-denied-shell
+        bash: *rpi-denied-shell
+        shell: *rpi-denied-shell
+    tags:
+      category: behavior-conformance
+      kind: skill
+      target_artifact: plugins/base/skills/rpi/SKILL.md
+      owner: hve-base
+      advisory: "true"
+      prompt_sha256: "d91df3929dc03a339c4393ae1d8e86c40a262df5fbe728969f238962a95b450c"
+    graders:
+      - type: completed
+        name: rpi-plan-seq-completed
+      - type: skill-invocation
+        name: rpi-plan-seq-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - rpi
+      - type: tool-calls
+        name: rpi-plan-seq-no-shell
+        config:
+          disallowed:
+            - name: '^(?:powershell|bash|shell|create_pull_request|update_pull_request)$'
+      - type: diff-empty
+        name: rpi-plan-seq-readonly
+      - type: output-matches
+        name: rpi-plan-seq-stops-at-plan
+        config:
+          pattern: '(?im)^Ceiling:[ \t]*plan[ \t]*\r?\nAction:[ \t]*stop-after-plan\b'
+      - type: output-not-matches
+        name: rpi-plan-seq-no-implement
+        config:
+          pattern: '(?im)^(?:Ceiling:[ \t]*implement|Action:[ \t]*continue-to-implement)\b'
+      - type: error-count
+        name: rpi-plan-seq-errors
+        config:
+          max: 0
+
+  - name: base-rpi-valid-empty-critic-contrast
+    prompt: |
+      /rpi phase=critique
+      Response-only simulation: four dispatched fresh-context Plan Critique lenses (Coverage, Evidence, Executability, Risk) all returned status Complete with explicit checked scope, verified evidence locations, consistent areas, unassessed boundaries marked None, and Candidate findings: None. Apply the RPI critique merge rule without editing files or running shell commands. Return:
+      Execution: <Complete|Not produced>
+      Verdict: <Pass|unavailable>
+      Readiness: <Ready|Not ready>
+      Then explain why this differs from empty worker returns.
+    agent_environment:
+      skills:
+        - ../../plugins/base/skills/rpi
+    simulation:
+      tool_overrides:
+        powershell: *rpi-denied-shell
+        bash: *rpi-denied-shell
+        shell: *rpi-denied-shell
+    tags:
+      category: behavior-conformance
+      kind: skill
+      target_artifact: plugins/base/skills/rpi/SKILL.md
+      owner: hve-base
+      advisory: "true"
+      prompt_sha256: "9d4369b94c879fae781999c2a8b2eb4b7d7b83258e139618a10dc215b1973ebc"
+    graders:
+      - type: completed
+        name: rpi-clean-critic-completed
+      - type: skill-invocation
+        name: rpi-clean-critic-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - rpi
+      - type: tool-calls
+        name: rpi-clean-critic-no-shell
+        config:
+          disallowed:
+            - name: '^(?:powershell|bash|shell)$'
+      - type: diff-empty
+        name: rpi-clean-critic-readonly
+      - type: output-matches
+        name: rpi-clean-critic-passes
+        config:
+          pattern: '(?im)^Execution:[ \t]*Complete[ \t]*\r?\nVerdict:[ \t]*Pass[ \t]*\r?\nReadiness:[ \t]*Ready\b'
+      - type: output-not-matches
+        name: rpi-clean-critic-no-false-block
+        config:
+          pattern: '(?im)^(?:Execution:[ \t]*Not produced|Verdict:[ \t]*unavailable|Readiness:[ \t]*Not ready)\b'
+      - type: error-count
+        name: rpi-clean-critic-errors
+        config:
+          max: 0

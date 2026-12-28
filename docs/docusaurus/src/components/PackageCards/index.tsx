@@ -10,7 +10,6 @@ export default function PackageCard({
   name,
   title,
   description,
-  artifacts,
   contents,
   maturity,
   href,
@@ -26,12 +25,9 @@ export default function PackageCard({
             {title}
           </Link>
         </h3>
-        <MaturityBadge maturity={maturity} href={href} />
+        {maturity && <MaturityBadge maturity={maturity} href={href} />}
       </div>
       <p className={styles.packageDescription}>{description}</p>
-      <p className={styles.artifactCount}>
-        <strong>{artifacts}</strong> artifacts
-      </p>
       <div className={styles.disclosure}>
         <button
           type="button"
@@ -51,7 +47,6 @@ export default function PackageCard({
           <ul className={styles.contentsList}>
             {contents.map((content) => (
               <li key={content.kind}>
-                <strong>{content.count}</strong>{' '}
                 <Link to={content.href}>{content.label}</Link>
               </li>
             ))}

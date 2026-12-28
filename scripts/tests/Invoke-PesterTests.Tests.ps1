@@ -117,6 +117,25 @@ Describe 'pester.config.ps1 tag parameters' -Tag 'Unit' {
             $excludes | Should -Not -Contain 'Integration'
         }
     }
+
+    Context 'default skill test discovery and explicit -TestPath authority' {
+        It 'Discovers nested media Pester suites by default without duplicating paths' {
+            $config = & $script:ConfigPath
+            $paths = Get-FilterArray $config.Run.Path
+            $normalized = @($paths | ForEach-Object { $_ -replace '\\', '/' })
+            ($normalized | Where-Object { $_ -like '*/presentation-media-production/scripts/video/tests/Invoke-AssembleVideo.Tests.ps1' }) | Should -HaveCount 1
+            ($normalized | Where-Object { $_ -like '*/presentation-media-production/scripts/voiceover/tests/Invoke-GenerateVoiceover.Tests.ps1' }) | Should -HaveCount 1
+            ($normalized | Where-Object { $_ -like '*/presentation-media-production/scripts/voiceover/tests/TtsVoiceoverHelpers.Tests.ps1' }) | Should -HaveCount 1
+            $normalized.Count | Should -Be (@($normalized | Select-Object -Unique).Count)
+        }
+
+        It 'Keeps explicit -TestPath authoritative without appending discovered skill suites' {
+            $explicitPath = Join-Path $PSScriptRoot 'Invoke-PesterTests.Tests.ps1'
+            $config = & $script:ConfigPath -TestPath $explicitPath
+            $paths = Get-FilterArray $config.Run.Path
+            $paths | Should -Be @($explicitPath)
+        }
+    }
 }
 
 Describe 'Invoke-PesterTests.ps1 parameter forwarding' -Tag 'Unit' {

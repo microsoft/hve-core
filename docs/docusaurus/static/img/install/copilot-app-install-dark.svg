@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 460" width="1280" height="460" role="img" aria-label="Install HVE Core in GitHub Copilot App: open Manage marketplaces, add microsoft/hve-core, then browse and install hve-core.">
+  <title>Install HVE Core in GitHub Copilot App</title>
+  <defs>
+    <filter id="ca-shadow-dark" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="ca-menu-dark" x="-10%" y="-10%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Outer container -->
+  <rect x="0" y="0" width="1280" height="460" rx="16" fill="#0d1117" stroke="#30363d" stroke-width="1.4"/>
+
+  <!-- Step headers -->
+  <circle cx="38" cy="39" r="13" fill="#79c0ff"/>
+  <text x="38" y="43.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13" font-weight="800" fill="#0d1117" text-anchor="middle">1</text>
+  <text x="60" y="43.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="14.5" font-weight="700" fill="#f0f6fc">Open Manage marketplaces</text>
+
+  <circle cx="432" cy="39" r="13" fill="#79c0ff"/>
+  <text x="432" y="43.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13" font-weight="800" fill="#0d1117" text-anchor="middle">2</text>
+  <text x="454" y="43.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="14.5" font-weight="700" fill="#f0f6fc">Add microsoft/hve-core</text>
+
+  <circle cx="826" cy="39" r="13" fill="#79c0ff"/>
+  <text x="826" y="43.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13" font-weight="800" fill="#0d1117" text-anchor="middle">3</text>
+  <text x="848" y="43.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="14.5" font-weight="700" fill="#f0f6fc">Browse and install hve-core</text>
+
+  <!-- Step connectors -->
+  <path d="M 399 252 L 408 258 L 399 264" fill="none" stroke="#79c0ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 793 252 L 802 258 L 793 264" fill="none" stroke="#79c0ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- ================= PANEL 1: PLUGINS + ADD PLUGIN DROPDOWN ================= -->
+  <g filter="url(#ca-shadow-dark)">
+    <rect x="24" y="68" width="368" height="368" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+  </g>
+  <!-- Top breadcrumb bar -->
+  <rect x="24" y="68" width="368" height="38" rx="11" fill="#0d1117"/>
+  <rect x="24" y="94" width="368" height="12" fill="#0d1117"/>
+  <line x1="24" y1="106" x2="392" y2="106" stroke="#30363d" stroke-width="1"/>
+  <text x="42" y="91" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#a8b3c1">Customize</text>
+  <text x="106" y="91" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#a8b3c1">/</text>
+  <text x="116" y="91" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.5" font-weight="700" fill="#f0f6fc">Installed</text>
+
+  <!-- Plugins header -->
+  <text x="42" y="138" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="17" font-weight="700" fill="#f0f6fc">Plugins</text>
+  <text x="42" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.0" fill="#a8b3c1">Preconfigured capabilities.</text>
+
+  <!-- Update & + Add plugin buttons -->
+  <rect x="184" y="118" width="76" height="28" rx="7" fill="#21262d" stroke="#484f58" stroke-width="1"/>
+  <text x="216" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600" fill="#f0f6fc" text-anchor="middle">Update</text>
+  <path d="M 244 130 L 248 134 L 252 130" fill="none" stroke="#a8b3c1" stroke-width="1.4" stroke-linecap="round"/>
+
+  <rect x="268" y="118" width="108" height="28" rx="7" fill="#21262d" stroke="#58a6ff" stroke-width="1.5"/>
+  <text x="315" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="700" fill="#f0f6fc" text-anchor="middle">+ Add plugin</text>
+  <path d="M 361 130 L 365 134 L 369 130" fill="none" stroke="#a8b3c1" stroke-width="1.4" stroke-linecap="round"/>
+
+  <!-- Neutral empty background card -->
+  <rect x="42" y="182" width="334" height="190" rx="10" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+  <rect x="60" y="310" width="28" height="28" rx="7" fill="#21262d" stroke="#30363d" stroke-width="1"/>
+  <g transform="translate(68,318)" fill="none" stroke="#b1bac4" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1v3M8 1v3M2.5 4h7v2.5a3.5 3.5 0 0 1-7 0V4zM6 10v2"/></g>
+  <text x="98" y="322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12" font-weight="600" fill="#f0f6fc">Ready for plugins</text>
+  <text x="98" y="338" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" fill="#a8b3c1">Add a marketplace to browse HVE Core.</text>
+
+  <!-- Open dropdown menu -->
+  <g filter="url(#ca-menu-dark)">
+    <rect x="184" y="152" width="192" height="132" rx="10" fill="#1c2128" stroke="#444c56" stroke-width="1.2"/>
+  </g>
+  <text x="200" y="181" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.6" font-weight="500" fill="#f0f6fc">Browse plugins</text>
+  <text x="200" y="211" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.6" font-weight="500" fill="#f0f6fc">Install plugin...</text>
+  <line x1="196" y1="226" x2="364" y2="226" stroke="#30363d" stroke-width="1"/>
+  <rect x="192" y="236" width="176" height="36" rx="7" fill="#1a304b" stroke="#58a6ff" stroke-width="1.4"/>
+  <text x="204" y="258.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" font-weight="700" fill="#f0f6fc">Manage marketplaces...</text>
+
+  <!-- Step 1 footer note -->
+  <text x="42" y="408" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" fill="#a8b3c1">Open Customize in the sidebar, select + Add plugin,</text>
+  <text x="42" y="423" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" fill="#a8b3c1">and choose Manage marketplaces...</text>
+
+  <!-- ================= PANEL 2: ADD MARKETPLACE MODAL ================= -->
+  <g filter="url(#ca-shadow-dark)">
+    <rect x="418" y="68" width="368" height="368" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+  </g>
+  <!-- Modal header -->
+  <rect x="418" y="68" width="368" height="44" rx="11" fill="#0d1117"/>
+  <rect x="418" y="100" width="368" height="12" fill="#0d1117"/>
+  <line x1="418" y1="112" x2="786" y2="112" stroke="#30363d" stroke-width="1"/>
+  <text x="438" y="95" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="14" font-weight="700" fill="#f0f6fc">Manage marketplaces</text>
+
+  <text x="438" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.8" font-weight="600" fill="#f0f6fc">Add marketplace repository</text>
+  <text x="438" y="160" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" fill="#a8b3c1">Enter an owner/repo slug or Git URL.</text>
+
+  <!-- Focused input field -->
+  <rect x="438" y="174" width="328" height="38" rx="8" fill="#0d1117" stroke="#58a6ff" stroke-width="2"/>
+  <text x="452" y="197.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="13.2" font-weight="600" fill="#f0f6fc">microsoft/hve-core</text>
+  <rect x="598" y="184" width="1.8" height="18" fill="#58a6ff"/>
+
+  <!-- Action buttons -->
+  <rect x="692" y="224" width="74" height="30" rx="7" fill="#1f7a34"/>
+  <text x="729" y="243" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">Add</text>
+  <rect x="610" y="224" width="74" height="30" rx="7" fill="#21262d" stroke="#484f58" stroke-width="1"/>
+  <text x="647" y="243" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12" font-weight="600" fill="#f0f6fc" text-anchor="middle">Cancel</text>
+
+  <!-- Optional ref hint box -->
+  <rect x="438" y="276" width="328" height="92" rx="9" fill="#162233" stroke="#2f5484" stroke-width="1"/>
+  <text x="452" y="298" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="700" fill="#c8e1ff">Optional channel or tag suffix</text>
+  <text x="452" y="318" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#c8e1ff">microsoft/hve-core#release/stable</text>
+  <text x="452" y="336" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#c8e1ff">microsoft/hve-core#release/prerelease</text>
+  <text x="452" y="354" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#c8e1ff">microsoft/hve-core#v4.0.0</text>
+
+  <text x="438" y="408" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" fill="#a8b3c1">Use main to match the current flat plugin catalog.</text>
+  <text x="438" y="423" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" fill="#a8b3c1">Release branches and older tags may use earlier names.</text>
+
+  <!-- ================= PANEL 3: BROWSE & INSTALL ================= -->
+  <g filter="url(#ca-shadow-dark)">
+    <rect x="812" y="68" width="444" height="368" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+  </g>
+  <!-- Top Browse | Installed | + Add bar -->
+  <rect x="812" y="68" width="444" height="42" rx="11" fill="#0d1117"/>
+  <rect x="812" y="98" width="444" height="12" fill="#0d1117"/>
+  <line x1="812" y1="110" x2="1256" y2="110" stroke="#30363d" stroke-width="1"/>
+  <rect x="826" y="76" width="60" height="26" rx="6" fill="#262c36" stroke="#30363d" stroke-width="1"/>
+  <text x="856" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.5" font-weight="700" fill="#f0f6fc" text-anchor="middle">Browse</text>
+  <text x="902" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.5" font-weight="500" fill="#a8b3c1">Installed</text>
+  <rect x="1178" y="76" width="64" height="26" rx="6" fill="#1f7a34"/>
+  <text x="1205" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="700" fill="#ffffff" text-anchor="middle">+ Add</text>
+  <path d="M 1228 87 L 1232 91 L 1236 87" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"/>
+
+  <!-- Search box with hve + Plugins v -->
+  <rect x="826" y="122" width="416" height="32" rx="8" fill="#0d1117" stroke="#58a6ff" stroke-width="1.8"/>
+  <circle cx="842" cy="137" r="4.8" fill="none" stroke="#a8b3c1" stroke-width="1.4"/>
+  <line x1="845.6" y1="140.6" x2="849.5" y2="144.5" stroke="#a8b3c1" stroke-width="1.4" stroke-linecap="round"/>
+  <text x="858" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#f0f6fc">hve</text>
+  <rect x="881" y="130" width="1.5" height="16" fill="#58a6ff"/>
+  <line x1="1158" y1="128" x2="1158" y2="148" stroke="#30363d" stroke-width="1"/>
+  <text x="1194" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600" fill="#a8b3c1" text-anchor="middle">Plugins</text>
+  <path d="M 1224 136 L 1228 140 L 1232 136" fill="none" stroke="#a8b3c1" stroke-width="1.4" stroke-linecap="round"/>
+
+  <!-- Category filter strip -->
+  <rect x="826" y="164" width="32" height="20" rx="5" fill="#262c36"/>
+  <text x="842" y="177.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="700" fill="#f0f6fc" text-anchor="middle">All</text>
+  <text x="872" y="177.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" fill="#a8b3c1">Plan</text>
+  <text x="908" y="177.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" fill="#a8b3c1">Build</text>
+  <text x="948" y="177.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" fill="#a8b3c1">Review</text>
+  <text x="998" y="177.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" fill="#a8b3c1">Design</text>
+
+  <!-- Section label -->
+  <text x="826" y="204" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.8" font-weight="700" fill="#f0f6fc">Plugins</text>
+  <text x="878" y="204" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" fill="#a8b3c1">Install hve-core for All, or choose focused plugins</text>
+
+  <!-- Plugin rows -->
+    <rect x="826" y="216" width="416" height="33" rx="7" fill="#1a304b" stroke="#58a6ff" stroke-width="1.4"/>
+    <rect x="833" y="221.5" width="22" height="22" rx="5" fill="#21262d" stroke="#30363d" stroke-width="0.8"/>
+    <g transform="translate(838,226.5)" fill="none" stroke="#b1bac4" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1v3M8 1v3M2.5 4h7v2.5a3.5 3.5 0 0 1-7 0V4zM6 10v2"/></g>
+    <text x="863" y="230.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" font-weight="700" fill="#f0f6fc">hve-core</text>
+    <text x="863" y="242.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.0" font-weight="400" fill="#a8b3c1">All core workflows, subagents, skills, rules, and canvases</text>
+    <rect x="1174" y="222.5" width="60" height="20" rx="6" fill="#1b63d6" stroke="#1b63d6" stroke-width="1"/>
+    <text x="1204" y="235.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.6" font-weight="700" fill="#ffffff" text-anchor="middle">+ Install</text>
+    <rect x="826" y="251" width="416" height="33" rx="7" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <rect x="833" y="256.5" width="22" height="22" rx="5" fill="#21262d" stroke="#30363d" stroke-width="0.8"/>
+    <g transform="translate(838,261.5)" fill="none" stroke="#b1bac4" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1v3M8 1v3M2.5 4h7v2.5a3.5 3.5 0 0 1-7 0V4zM6 10v2"/></g>
+    <text x="863" y="265.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" font-weight="700" fill="#f0f6fc">hve-base</text>
+    <text x="863" y="277.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.0" font-weight="400" fill="#a8b3c1">Plan-first RPI, code review, HVE Builder, and canvases</text>
+    <rect x="1174" y="257.5" width="60" height="20" rx="6" fill="#21262d" stroke="#484f58" stroke-width="1"/>
+    <text x="1204" y="270.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.6" font-weight="700" fill="#f0f6fc" text-anchor="middle">+ Install</text>
+    <rect x="826" y="286" width="416" height="33" rx="7" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <rect x="833" y="291.5" width="22" height="22" rx="5" fill="#21262d" stroke="#30363d" stroke-width="0.8"/>
+    <g transform="translate(838,296.5)" fill="none" stroke="#b1bac4" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1v3M8 1v3M2.5 4h7v2.5a3.5 3.5 0 0 1-7 0V4zM6 10v2"/></g>
+    <text x="863" y="300.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" font-weight="700" fill="#f0f6fc">hve-delivery</text>
+    <text x="863" y="312.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.0" font-weight="400" fill="#a8b3c1">Git workflows, multi-tracker backlogs, docs, and RCA</text>
+    <rect x="1174" y="292.5" width="60" height="20" rx="6" fill="#21262d" stroke="#484f58" stroke-width="1"/>
+    <text x="1204" y="305.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.6" font-weight="700" fill="#f0f6fc" text-anchor="middle">+ Install</text>
+    <rect x="826" y="321" width="416" height="33" rx="7" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <rect x="833" y="326.5" width="22" height="22" rx="5" fill="#21262d" stroke="#30363d" stroke-width="0.8"/>
+    <g transform="translate(838,331.5)" fill="none" stroke="#b1bac4" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1v3M8 1v3M2.5 4h7v2.5a3.5 3.5 0 0 1-7 0V4zM6 10v2"/></g>
+    <text x="863" y="335.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" font-weight="700" fill="#f0f6fc">hve-planning</text>
+    <text x="863" y="347.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.0" font-weight="400" fill="#a8b3c1">Requirements, architecture, Design Thinking, UX, and data</text>
+    <rect x="1174" y="327.5" width="60" height="20" rx="6" fill="#21262d" stroke="#484f58" stroke-width="1"/>
+    <text x="1204" y="340.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.6" font-weight="700" fill="#f0f6fc" text-anchor="middle">+ Install</text>
+    <rect x="826" y="356" width="416" height="33" rx="7" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <rect x="833" y="361.5" width="22" height="22" rx="5" fill="#21262d" stroke="#30363d" stroke-width="0.8"/>
+    <g transform="translate(838,366.5)" fill="none" stroke="#b1bac4" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1v3M8 1v3M2.5 4h7v2.5a3.5 3.5 0 0 1-7 0V4zM6 10v2"/></g>
+    <text x="863" y="370.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" font-weight="700" fill="#f0f6fc">hve-trust-and-safety</text>
+    <text x="863" y="382.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.0" font-weight="400" fill="#a8b3c1">Security, supply chain, privacy, RAI, and accessibility</text>
+    <rect x="1174" y="362.5" width="60" height="20" rx="6" fill="#21262d" stroke="#484f58" stroke-width="1"/>
+    <text x="1204" y="375.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.6" font-weight="700" fill="#f0f6fc" text-anchor="middle">+ Install</text>
+    <rect x="826" y="391" width="416" height="33" rx="7" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <rect x="833" y="396.5" width="22" height="22" rx="5" fill="#21262d" stroke="#30363d" stroke-width="0.8"/>
+    <g transform="translate(838,401.5)" fill="none" stroke="#b1bac4" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1v3M8 1v3M2.5 4h7v2.5a3.5 3.5 0 0 1-7 0V4zM6 10v2"/></g>
+    <text x="863" y="405.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" font-weight="700" fill="#f0f6fc">hve-experimentation</text>
+    <text x="863" y="417.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.0" font-weight="400" fill="#a8b3c1">Opt-in explicit experimental skills (install separately)</text>
+    <rect x="1174" y="397.5" width="60" height="20" rx="6" fill="#21262d" stroke="#484f58" stroke-width="1"/>
+    <text x="1204" y="410.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.6" font-weight="700" fill="#f0f6fc" text-anchor="middle">+ Install</text>
+</svg>

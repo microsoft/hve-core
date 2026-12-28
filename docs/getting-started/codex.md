@@ -1,11 +1,6 @@
----
-title: Use HVE Core in Codex
-description: Install the experimental HVE Core adapter in your Codex profile or one project, run an RPI task and remove only the files the adapter owns.
-author: Michael Day
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords: [codex, installation, skills, agents, rpi]
----
+# Use HVE Core in Codex
+
+The experimental adapter installs the skills, roles and scoped instructions listed in the root `plugin.json` for use in OpenAI Codex. It leaves the Copilot installation unchanged and excludes opt-in plugins outside the root manifest.
 
 ## Choose an installation
 
@@ -58,7 +53,12 @@ Check `.copilot-tracking/research/` and `.copilot-tracking/plans/` in the projec
 
 To continue later, open the same target in a fresh Codex thread. Select `$hve-rpi`, identify the saved task and explicitly authorize implementation and review when you're ready. Keep the checkpoint and its referenced files together. A stop before implementation requires explicit approval to advance.
 
-You can select `$hve-rpi-research`, `$hve-rpi-plan`, `$hve-rpi-implement` or `$hve-rpi-review` for an individual phase. Use `$hve-agent-rpi-agent` to select the RPI role in the current conversation. Delegating to a native role such as `hve-rpi-researcher` starts separate work when your Codex client supports subagents; selecting an interactive role does not itself delegate.
+For a single phase, use `$hve-rpi phase=research` or its explicit shortcut `$hve-rpi-research`. Both use the same installed RPI skill. A fresh single-phase request stops at its handoff without starting a full session.
+
+* `$hve-rpi-plan`, `$hve-rpi-implement`, `$hve-rpi-review`, `$hve-rpi-refine` and `$hve-rpi-walkthrough` select the phase named in the shortcut.
+* `$hve-rpi-challenger` selects `phase=challenge`. `$hve-rpi-plan-critique` selects `phase=critique`.
+
+Use `$hve-rpi` for a full workflow or to resume a checkpoint. The unified skill replaces the separate RPI agent. Roles marked `user-invocable: false` are available for delegation only.
 
 ## Inspect compatibility
 
@@ -73,19 +73,19 @@ From the source checkout, `npm run --silent codex:catalog -- --json` prints the 
 
 ```bash
 HVE_ROOT="${CODEX_HOME:-$HOME/.codex}"  # Use HVE_ROOT=. for a project install
-node "$HVE_ROOT/.hve-codex/runtime/rules.mjs" --name 'RPI Agent'
-node "$HVE_ROOT/.hve-codex/runtime/rules.mjs" --path src/main.py
+node "$HVE_ROOT/.hve-codex/runtime/rules.mjs" --name rpi-research
+node "$HVE_ROOT/.hve-codex/runtime/rules.mjs" --path docs/intro.md
 ```
 
 Use `npm run test:codex` in the source checkout for deterministic regression tests. Run `npm run codex:smoke -- --codex /absolute/path/to/codex` separately for the native protocol check. Append `--global` to test profile discovery. Both checks use a disposable home and project. A local provider fixture can demonstrate which instructions enter a request; it cannot judge model reasoning or certify a customer deployment. Test the intended client version and a representative task before rollout.
 
-On macOS, Codex CLI `0.177.4` discovered all 131 entries in both installation modes on the tested HVE revision: 103 skills and 28 interactive role wrappers. The checks verified the selected planning skill, routing instructions and the delegated RPI role with its declared preload. Counts depend on the root plugin manifest. This test does not establish a minimum version or cross-platform compatibility.
+On macOS, Codex CLI `0.180.0-alpha.5.1` discovered the manifest skills and RPI shortcuts in both modes. The checks verified the selected planning shortcut, routing instructions and the delegated Privacy Control Assessor with its declared preload. This test does not establish a minimum version or cross-platform compatibility.
 
 For a real-model pilot, open the disposable target with your team's approved, authenticated Codex client and enter the RPI prompt above. Check that the generated plan addresses the CSV export, references the target project and stops before changing source. This step uses your model allowance; the automated smoke test does not. No credentials or external MCP services are set up by the adapter.
 
 ## Update or remove
 
-Preview and repeat `codex:install` with the same scope from a reviewed source revision to update. To remove the global installation:
+Preview and repeat `codex:install` with the same scope from a reviewed source revision to update. An update removes previously managed entries that no longer appear in the catalog. Start a new conversation after updating. To remove the global installation:
 
 ```bash
 npm run codex:uninstall -- --global --dry-run

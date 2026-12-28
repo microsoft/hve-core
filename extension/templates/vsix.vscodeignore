@@ -1,0 +1,26 @@
+# Exclude everything by default
+**
+
+# Include only extension essentials and declared component roots
+!plugins/*/prompts/**
+!plugins/*/instructions/**
+!plugins/*/agents/**
+!plugins/*/skills/**
+!docs/templates/**
+!scripts/lib/Modules/CIHelpers.psm1
+!icon.png
+!package.json
+!README.md
+!LICENSE
+!CHANGELOG.md
+
+# Exclude Python and development artifacts from skills
+**/.venv/**
+**/.ruff_cache/**
+**/.pytest_cache/**
+**/__pycache__/**
+**/*.pyc
+
+# Exclude package-specific metadata
+README.*.md
+package.*.json

@@ -1,14 +1,4 @@
----
-title: HVE Core Documentation Site
-description: Docusaurus 3 documentation site for HVE Core
-author: Microsoft
-ms.date: 2026-10-05
-ms.topic: reference
-keywords:
-  - docusaurus
-  - documentation site
-  - build
----
+# HVE Core Documentation Site
 
 ## Local Development
 
@@ -81,14 +71,14 @@ The site deploys automatically via GitHub Actions on push to `main`. See `.githu
 
 ## Accessibility conformance harness
 
-Accessibility is validated by three tools across four layers that run in `.github/workflows/docusaurus-tests.yml`:
+Accessibility is validated in `.github/workflows/docusaurus-tests.yml` across these layers:
 
 1. Static lint (`eslint-plugin-jsx-a11y-x`): flags accessibility issues in component source under `src/`.
 2. Component assertions (`jest-axe`): Jest checks rendered components against axe rules.
 3. Behavioral end-to-end (Playwright): drives a real browser to exercise keyboard navigation, focus management, and reflow.
 4. Full-site crawl (Playwright `@axe-core/playwright`): the `site-crawl` spec scans one representative URL per rendered page template against WCAG 2.x A/AA (plus `wcag22aa` and `best-practice`) at threshold 0.
 
-Layers 3 and 4 both run on Playwright, so the four layers are covered by three tools.
+Layers 3 and 4 both run on Playwright.
 
 ### Custom Mermaid theme
 

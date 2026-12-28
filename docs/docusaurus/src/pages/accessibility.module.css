@@ -7,9 +7,10 @@
   left: 1rem;
   z-index: 1000;
   padding: 0.75rem 1rem;
-  border-radius: 0.25rem;
-  background: var(--ifm-color-emphasis-100);
-  color: var(--ifm-color-emphasis-900);
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--fg);
+  border: 1px solid var(--hve-control-border);
   font-weight: 600;
   text-decoration: none;
 }
@@ -19,48 +20,56 @@
 }
 
 .main {
-  width: 100%;
-  max-width: 60rem;
+  width: min(90%, 820px);
   margin: 0 auto;
-  padding: 2rem 1rem 4rem;
+  padding: 32px 0 48px;
 }
 
 .hero {
-  padding: 2rem 0 1.5rem;
+  padding: 16px 0 24px;
+  border-bottom: 1px solid var(--line);
 }
 
 .eyebrow {
-  margin-bottom: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 700;
+  margin-bottom: 8px;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.75rem;
+  font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--blue);
 }
 
 .summary {
   font-size: 1.125rem;
-  line-height: 1.7;
+  line-height: 1.6;
+  color: var(--dim);
+  max-width: 60ch;
 }
 
 .reviewNote {
-  margin-top: 1rem;
-  padding: 0.875rem 1rem;
-  border-left: 0.25rem solid var(--ifm-color-primary);
-  background: var(--ifm-color-emphasis-100);
+  margin-top: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--fg);
+  max-width: 69ch;
 }
 
 .section {
-  margin-top: 2rem;
-  padding-top: 1rem;
+  margin-top: 32px;
+  padding-top: 16px;
 }
 
 .section h2 {
-  margin-bottom: 0.75rem;
+  margin-bottom: 12px;
 }
 
 .section p,
 .section li {
-  line-height: 1.7;
+  max-width: 69ch;
+  line-height: 1.6;
 }
 
 @media (max-width: 30rem) {

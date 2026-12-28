@@ -1,59 +1,49 @@
----
-title: VS Code Extension Installation
-description: Install HVE Core as a VS Code extension from the Marketplace and learn which components reach Copilot sessions
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-01
-ms.topic: how-to
-keywords:
-  - extension
-  - installation
-  - marketplace
-  - github copilot
-estimated_reading_time: 5
----
+# VS Code Extension Installation
 
-The HVE Core extension, `ise-hve-essentials.hve-core`, installs HVE Core from the VS Code Marketplace with Stable and PreRelease channels. VS Code forwards the extension's agents and skills to Copilot chat sessions. The extension's instructions may not reach those sessions, and the extension has no canvases, so the [Copilot Plugin](cli-plugins) is the better fit when you need either.
+The HVE Core extension (`ise-hve-essentials.hve-core`) installs HVE Core from the Visual Studio Marketplace with Stable and PreRelease channels. VS Code forwards the extension's skills and delegated subagents to Copilot chat sessions. Published VSIX builds carry SLSA provenance and SPDX SBOM attestations, and Stable also publishes OpenVEX evidence. See [SBOM and Provenance Verification](../../security/sbom-verification).
+
+The extension omits canvases, and its instructions may not reach Copilot sessions. Choose the [Copilot Plugin](cli-plugins) when you need canvases, path-specific instructions, or the current `main` skill set and opt-in experimental plugins.
+
+The currently published `v4.0.0` Stable VSIX was tagged before the `plugins/` consolidation on `main`, so it still ships experimental skills such as `caveman`, `mural`, and `copilot-otel-metrics`, pre-consolidation skill names, and `/hve-core-installer` instead of `/hve-setup`. Future VSIX releases built from `main` omit opt-in `hve-experimentation` and ship `/hve-setup` with the consolidated skill set.
 
 ## When to Use This Method
 
-✅ **Use this when:**
+Use the VS Code Extension when:
 
-* You manage editor tools through the VS Code Marketplace
-* You want Stable or PreRelease Marketplace channels
-* You mostly use HVE Core agents and skills
-* You don't need to customize HVE Core components
+* You manage editor tools through the Visual Studio Marketplace
+* You require attested Stable or PreRelease VSIX packages
+* You rely on core HVE Core skills and delegated subagents without canvases
+* You do not need to modify HVE Core components locally
 
-❌ **Consider alternatives when:**
+Consider alternatives when:
 
-* You need path-specific instructions in Copilot sessions, or canvases → [Copilot Plugin](cli-plugins)
-* You need to customize agents, skills, or instructions → [Copy HVE Core Into Your Repository](../install#copy-hve-core-into-your-repository) or [Git-Ignored Folder](git-ignored)
-* Your team needs to version control HVE Core → [Git Submodule](submodule)
-* You're contributing to HVE Core or testing an unpublished branch → [Peer Directory Clone](peer-clone)
+* You need canvases, path-specific instructions in Copilot sessions, or opt-in `hve-experimentation`: [Copilot Plugin](cli-plugins)
+* Your repository should own and customize HVE Core files: [Copy HVE Core Into Your Repository](../install#copy-hve-core-into-your-repository) or [Git-Ignored Folder](git-ignored)
+* Your team needs commit-pinned version control in Git: [Git Submodule](submodule)
+* You are contributing to HVE Core or testing an unpublished branch: [Peer Directory Clone](peer-clone)
 
 ## How It Works
 
-The extension ships the complete HVE Core component set. Stable and PreRelease use the same extension identity and component content and differ in version, cadence, and source commit.
+Each VSIX release packages whatever root `plugin.json` declares at its tagged commit (without canvases). Stable and PreRelease use the same extension ID (`ise-hve-essentials.hve-core`) and differ in version, cadence, and release timing.
+
+On `main` (for future VSIX releases), root `plugin.json` packages the non-experimental consolidated component set under `plugins/` without opt-in `hve-experimentation`. The currently published `v4.0.0` Stable VSIX predates that consolidation and ships the earlier `.github/` component layout, including experimental skills and `/hve-core-installer`.
 
 ```text
 VS Code
-├── HVE Core extension (from the Marketplace)
-│   ├── .github/agents/         # Forwarded to Copilot sessions
-│   ├── .github/skills/         # Forwarded to Copilot sessions
-│   └── .github/instructions/   # May not reach Copilot sessions
-└── Copilot chat sessions use the forwarded agents and skills
+├── HVE Core extension (from the Visual Studio Marketplace)
+│   ├── plugins/*/agents/         # Delegated subagents forwarded to Copilot sessions (main layout)
+│   ├── plugins/*/skills/         # Consolidated skills forwarded to Copilot sessions (main layout)
+│   └── plugins/*/instructions/   # May not reach Copilot sessions
+└── Copilot chat sessions use the forwarded skills and subagents
 ```
 
 ## Quick Start
 
-### Option 1: Install from Marketplace (Recommended)
+### Option 1: Install from the Visual Studio Marketplace
 
-1. Open VS Code
-2. Go to Extensions view (`Ctrl+Shift+X`)
-3. Search for "HVE Core"
-4. Click **Install**
-
-**Or click here:** [Install HVE Core Extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core)
+1. Open VS Code and open the Extensions view (`Ctrl+Shift+X`).
+2. Search for "HVE Core" or open the [HVE Core Marketplace listing](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core).
+3. Select **Install** for Stable. On the extension page, choose **Switch to Pre-Release Version** for prerelease builds.
 
 ### Option 2: Install from Command Line
 
@@ -70,189 +60,103 @@ code-insiders --install-extension ise-hve-essentials.hve-core
 ## Verification
 
 1. Open GitHub Copilot Chat (`Ctrl+Alt+I`). New chat sessions use the Copilot harness by default.
-2. Open the agent picker and confirm HVE Core agents such as `RPI Agent`, `Documentation`, and `ADR Creator` appear.
-3. Type `/` and confirm HVE Core skills such as `rpi-research` appear.
+2. Type `/` and confirm HVE Core skills such as `/rpi`, `/code-review`, and `/documentation` appear. On future VSIX builds promoted from `main`, consolidated skills such as `/architecture` and `/hve-setup` also appear in place of pre-consolidation `v4.0.0` skill names and `/hve-core-installer`.
 
-If you install another route later, such as the plugin, uninstall the extension first so agents do not appear twice.
+If you switch to another route later, such as the plugin, uninstall the extension first so skills and subagents do not appear twice.
 
 ## Post-Installation (Optional)
 
-These optional configurations improve your HVE Core experience but are not required for basic functionality.
+Add `.copilot-tracking/` to your project's `.gitignore`. Skills write working artifacts there for every install route, including the extension. See [Update Your .gitignore](../install#post-installation-update-your-gitignore).
 
-### Update Your .gitignore
+## Included Components
 
-Add `.copilot-tracking/` to your project's `.gitignore`. Agents write working files there for every install route, including the extension. The [installation guide](../install.md#post-installation-update-your-gitignore) describes what the folder stores.
+The table below reflects the consolidated `main` component set packaged by future VSIX releases from root `plugin.json` (excluding opt-in `hve-experimentation` and plugin-only canvases). The currently published `v4.0.0` Stable VSIX was cut before `plugins/` consolidation, so it still includes experimental skills (`caveman`, `mural`, and `copilot-otel-metrics`), pre-consolidation skill names, and `/hve-core-installer` instead of `/hve-setup`:
 
-## What's Included
+| Component           | Examples                                                                                                            | Reaches Copilot sessions |
+|---------------------|---------------------------------------------------------------------------------------------------------------------|--------------------------|
+| Core skills         | `/rpi`, `/code-review`, `/hve-builder`, `/hve-setup`                                                                | Yes                      |
+| Domain skills       | `/git-workflow`, `/backlog`, `/documentation`, `/architecture`, `/requirements`, `/security`                        | Yes                      |
+| Delegated subagents | `evidence-collector`, `outlook-drafter`, `security-assessor`, `privacy-control-assessor`, `rai-governance-assessor` | Yes                      |
+| Instructions        | `markdown`, `writing-style`, `copilot-tracking`, `hve-builder`, `backlog-guardrails`, `vex-standards`               | May not                  |
 
-The extension provides all HVE Core components:
-
-| Component           | Examples                                                          | Reaches Copilot sessions |
-|---------------------|-------------------------------------------------------------------|--------------------------|
-| Chat agents         | RPI Agent, Code Review, ADR Creator                               | Yes                      |
-| User-invoked skills | `/git-commit`, `/pull-request`, `/ado-pull-request`, `/git-merge` | Yes                      |
-| Skills              | rpi-research, pr-reference, demo-video                            | Yes                      |
-| Instructions        | markdown, python-script, writing-style                            | May not                  |
-
-HVE Core no longer ships prompt files. [Retired Prompt Commands](../package-migration.md#retired-prompt-commands) maps each former prompt command to its replacement.
+HVE Core no longer ships prompt files. [Retired Prompt Commands](../package-migration#retired-prompt-commands) maps each former prompt command to its replacement.
 
 ## Updating
 
-VS Code updates the extension through its extension system:
+VS Code updates Marketplace extensions automatically by default. You can also open the Extensions view, find "HVE Core", and select **Update**. To switch channels, choose **Switch to Pre-Release Version** (or **Switch to Release Version**) on the extension page, then confirm skills still appear in a new Copilot chat session.
 
-* Extensions update automatically when new versions are released (default)
-* Open Extensions view → find "HVE Core" → click **Update** for manual updates
-* Right-click the extension → "Switch to Pre-Release Version" to select the PreRelease channel. How VS Code handles a channel switch has not been confirmed, so check that agents and skills still appear afterward.
+See [VS Code Extension Channels](../packages#vs-code-extension-channels) for how Stable and PreRelease releases are promoted, tagged, and attested.
 
-Stable and PreRelease carry the same components, including active components
-labeled `stable`, `preview`, and `experimental`, and differ in version and
-cadence. [VS Code Extension Channels](../packages#vs-code-extension-channels)
-explains how channel releases are produced and the current state of the release
-branches.
+## Tradeoffs
 
-## Comparison with Other Methods
-
-### Pros ✅
-
-| Advantage             | Detail                                                 |
-|-----------------------|--------------------------------------------------------|
-| Marketplace managed   | Install, update, and pick a channel in Extensions view |
-| Release channels      | Stable and PreRelease builds on the Marketplace        |
-| Automatic updates     | VS Code updates the extension for you                  |
-| No repository changes | Nothing is added to your project                       |
-| Works everywhere      | Local, devcontainers, Codespaces, any environment      |
-
-### Cons ❌
-
-| Limitation                 | Detail                                                        |
-|----------------------------|---------------------------------------------------------------|
-| Instructions may not apply | Copilot sessions may not receive the extension's instructions |
-| No canvases                | Canvases such as the RPI Workflow canvas come with the plugin |
-| No customization           | Can't modify custom agents, skills, or instructions           |
-| No version pinning         | Uses the latest version of the selected channel               |
-| No team control            | Can't enforce specific versions across a team                 |
+| Aspect                           | Behavior                                                                                               |
+|----------------------------------|--------------------------------------------------------------------------------------------------------|
+| Release attestations             | Published VSIX builds carry SLSA provenance and SPDX SBOM attestations (Stable also publishes OpenVEX) |
+| Marketplace management           | Install, update, and switch channels in Extensions view without changing your repository               |
+| Instructions in Copilot sessions | May not reach Copilot chat sessions                                                                    |
+| Canvases                         | Not included (use the Copilot Plugin for RPI Workflow, Code Review, and Session Log canvases)          |
+| Customization                    | Cannot modify packaged components locally                                                              |
+| Version pinning                  | Follows the latest published release on the selected channel                                           |
 
 ## Common Scenarios
 
-### Scenario 1: Quick Personal Use
-
-**Goal:** Start using HVE Core agents right away
-
-**Solution:** Install the extension from the Marketplace
-
-#### Steps
-
-1. Install the extension from the Marketplace
-2. Select `RPI Agent` or run a direct RPI phase skill such as `/rpi-research`
-
-### Scenario 2: Multi-Machine Developer
-
-**Goal:** Use HVE Core consistently across laptop, desktop, and Codespaces
-
-**Solution:** Install the extension on all machines through Settings Sync
-
-#### Steps
-
-1. Enable Settings Sync in VS Code
-2. Install the extension on one machine
-3. Settings Sync installs it on your other devices
-
-### Scenario 3: Team Adoption
-
-**Goal:** Get a whole team using HVE Core quickly
-
-**Solution:** Share the extension link and install instructions
-
-#### Steps
-
-1. Share the Marketplace link with the team
-2. Team members install the extension
-
-To offer HVE Core to everyone who opens a particular repository instead, commit the plugin defaults described in [Offer the Plugin to Your Team](../install#offer-the-plugin-to-your-team).
-
-### Scenario 4: Want to Customize Later
-
-**Goal:** Start with the extension and add customization as needs grow
-
-**Solution:** Use the included installer skill to copy HVE Core into your repository
-
-#### Steps
-
-1. Start with the HVE Core extension for the complete managed component set
-2. When you need MCP configuration or repository-owned components, ask an agent to use the included `hve-core-installer` skill
-3. Review component paths and collisions before the installer copies the full set
-4. Uninstall the extension once your repository has its copies, so agents do not appear twice
+| Scenario                      | Recommended flow                                                                                                                                                     |
+|-------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Personal editor setup         | Install from the Marketplace and invoke `/rpi phase=plan`, `/rpi phase=full`, or `/code-review`                                                                      |
+| Multi-machine developer       | Enable VS Code Settings Sync so the extension installs across synced machines                                                                                        |
+| Team onboarding               | Share the Marketplace link, or commit plugin defaults in `.github/copilot/settings.json` ([Offer the Plugin to Your Team](../install#offer-the-plugin-to-your-team)) |
+| Moving to local customization | Run `/hve-setup` (or `/hve-core-installer` on the `v4.0.0` Stable VSIX) to copy components into `.github/`, then uninstall the extension to avoid duplicates         |
 
 ## Troubleshooting
 
-[Troubleshooting](../troubleshooting) covers every install route. For the extension:
+See [Troubleshooting](../troubleshooting) for all install routes. Specific checks for the extension:
 
-* If agents or skills are missing, confirm that the Extensions view shows HVE Core as installed and that you're signed in to GitHub Copilot, then follow [Extension Not Loading After Install](../troubleshooting#extension-not-loading-after-install). The extension runs no code, so it has no output to check.
-* If you rely on path-specific instructions, uninstall the extension, install the [Copilot Plugin](cli-plugins), and reload the window. The extension's instructions may not reach Copilot sessions.
-* If agents appear more than once, keep one install route. See [Duplicate Agents from More Than One Install Route](../troubleshooting#duplicate-agents-from-more-than-one-install-route).
+* If skills are missing, confirm HVE Core is enabled in the Extensions view and that you are signed in to GitHub Copilot, then follow [Extension Not Loading After Install](../troubleshooting#extension-not-loading-after-install). The extension runs no code and has no output channel.
+* If you rely on path-specific instructions or canvases, uninstall the extension, install the [Copilot Plugin](cli-plugins), and reload the window.
+* If skills or subagents appear twice, keep one install route. See [Duplicate Agents from More Than One Install Route](../troubleshooting#duplicate-agents-from-more-than-one-install-route).
 
 ### Update Not Appearing
 
-1. In the Extensions view, open **More Actions** (⋯) and select **Check for Extension Updates**.
+1. In the Extensions view, open **More Actions** (`...`) and select **Check for Extension Updates**.
 2. Find "HVE Core" and select **Update**.
 
-## Need MCP Configuration or a Repository Copy?
+## MCP Configuration or Repository Copies
 
-The extension includes the `hve-core-installer` skill. Ask an agent to use it when you need MCP guidance, help choosing an install route, or a copy of HVE Core owned by your repository.
+Future VSIX releases built from `main` include `/hve-setup`, while the currently published `v4.0.0` Stable VSIX ships `/hve-core-installer` for the same setup flow. Invoke `/hve-setup` (or `/hve-core-installer` on `v4.0.0`) when you want curated `.mcp.json` setup, help comparing install routes, or a repository-owned copy of HVE Core under `.github/`.
 
-1. Ask an agent to use `hve-core-installer`.
-2. Confirm that the installer copies every component into your repository.
-3. Review agents, instructions, distributable skill directories, and collisions before anything is written.
-
-| Capability                  | HVE Core Extension | Installer Skill                    |
-|-----------------------------|-------------------:|------------------------------------|
-| Complete managed content    |                Yes | Copied into your repository        |
-| MCP configuration guidance  |                 No | Curated server templates           |
-| Repository-owned copies     |                 No | Agents, instructions, skills       |
-| Installation route guidance |                 No | Plugin, clone, and settings routes |
+| Capability                 | HVE Core Extension | `/hve-setup` Skill (`/hve-core-installer` on `v4.0.0`) |
+|----------------------------|--------------------|--------------------------------------------------------|
+| Managed component delivery | Yes                | Copies components into your repository                 |
+| MCP server templates       | No                 | Generates curated `.mcp.json` entries                  |
+| Repository-owned files     | No                 | Copies subagents, instructions, and skills             |
+| Install route guidance     | No                 | Compares plugin, clone, and settings routes            |
 
 > [!NOTE]
-> The installer is a skill that works within any agent conversation. There is no separate installer agent or extension identity.
+> `/hve-setup` (and `/hve-core-installer` on `v4.0.0`) runs as a skill inside any Copilot conversation. There is no separate installer agent or extension ID.
 
 ## Migration Guide
 
-For retired plugin or extension identities, start with [Migrate to the HVE Core Identity](../package-migration). VS Code does not provide a universal automatic migration between different extension IDs.
+For retired plugin or extension IDs, see [Migrate to the HVE Core Identity](../package-migration). VS Code does not transfer settings or state automatically between different extension IDs.
 
 ### From a Clone to the Extension
 
-1. Remove HVE Core entries you added for the clone, such as `chat.*Locations` settings or folder entries in `.github/copilot/settings.json`
-2. Uninstall the plugin if you installed the clone as a plugin from source
-3. Optionally delete the clone
-4. Install the extension following the Quick Start above
-5. Reload the window and verify that agents appear in Copilot Chat
+1. Remove HVE Core entries added for the clone, such as legacy `chat.*Locations` settings or folder entries in `.github/copilot/settings.json`.
+2. Uninstall any plugin installed from the local clone path.
+3. Optionally delete the clone.
+4. Install `ise-hve-essentials.hve-core` using Quick Start above.
+5. Reload the window and confirm skills appear in Copilot Chat.
 
 ### From the Extension to the Plugin
 
-1. Uninstall the extension from Extensions view
-2. Install the [Copilot Plugin](cli-plugins)
-3. Reload the window and verify that agents appear in Copilot Chat
-
-To customize HVE Core instead, follow [Copy HVE Core Into Your Repository](../install#copy-hve-core-into-your-repository) or a clone method such as [Peer Directory Clone](peer-clone).
-
-## Limitations
-
-| Aspect                           | Status                                           |
-|----------------------------------|--------------------------------------------------|
-| Instructions in Copilot sessions | ⚠️ May not reach them                            |
-| Canvases                         | ❌ Not included                                  |
-| Customization                    | ❌ Cannot modify components                      |
-| Version control                  | ⚠️ Extension updates only, no git control        |
-| Team enforcement                 | ⚠️ Each member installs independently            |
-| Dev/testing                      | ⚠️ Pre-release channel only, not custom branches |
-| Portable paths                   | ✅ Works everywhere                              |
-| Setup complexity                 | ✅ Simplest possible                             |
-| Disk usage                       | ✅ Single installation across all projects       |
+1. Uninstall the extension from the Extensions view.
+2. Install the [Copilot Plugin](cli-plugins).
+3. Reload the window and confirm skills appear in Copilot Chat.
 
 ## Next Steps
 
-* [Your First Workflow](../first-workflow.md) to try HVE Core with a real task
-* [Copilot Plugin](cli-plugins) for instructions and canvases in Copilot sessions
-* [Peer Directory Clone](peer-clone.md) for a customizable installation
+* Run the planning decision walkthrough in [Your First Full Workflow](../first-workflow)
+* Compare every option in [Compare Setup Methods](./#compare-setup-methods)
+* Verify a published VSIX release in [SBOM and Provenance Verification](../../security/sbom-verification)
 
 ---
 

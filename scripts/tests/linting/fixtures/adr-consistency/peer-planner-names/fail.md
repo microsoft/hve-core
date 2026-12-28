@@ -11,13 +11,13 @@ success_criteria:
     source: README.md
 decisionMetadata:
   driverToTriggerMap:
-    Coverage of frontmatter rules: ASR-frontmatter-drift
-    Coverage of body rules: ASR-body-drift
+    BRD Planner workflow alignment: ASR-brd-alignment
+    RPI Planner workflow alignment: ASR-rpi-alignment
 ---
 
 # 9999. Fixture base ADR
 
-This ADR pairs with the BRD Planner workflow during ingest.
+This ADR incorrectly pairs with the BRD Planner and RPI Planner during ingest.
 
 ## Context
 
@@ -28,8 +28,8 @@ audit passes.
 
 ## Decision Drivers
 
-* Coverage of frontmatter rules
-* Coverage of body rules
+* BRD Planner workflow alignment
+* RPI Planner workflow alignment
 
 ## Considered Options
 
@@ -40,10 +40,10 @@ audit passes.
 
 Chosen option: Adopt registry-driven validation.
 
-| Driver                        | Adopt registry-driven validation | Keep ad-hoc reviewer checks |
-|-------------------------------|----------------------------------|-----------------------------|
-| Coverage of frontmatter rules | yes                              | partial                     |
-| Coverage of body rules        | yes                              | partial                     |
+| Driver                         | Adopt registry-driven validation | Keep ad-hoc reviewer checks |
+|--------------------------------|----------------------------------|-----------------------------|
+| BRD Planner workflow alignment | yes                              | partial                     |
+| RPI Planner workflow alignment | yes                              | partial                     |
 
 ### Consequences
 
@@ -67,7 +67,7 @@ Chosen option: Adopt registry-driven validation.
 
 ## Confirmation
 
-A focused pytest suite confirms each rule fires; the validator emits machine-readable JSON for CI.
+A focused pytest suite confirms each rule fires. The validator emits machine-readable JSON for CI.
 
 ## More Information
 

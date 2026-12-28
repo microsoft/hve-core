@@ -17,6 +17,19 @@ on:
         required: false
         type: boolean
         default: false
+      provenance-profile:
+        description: "Provenance profile of the release VSIX: push for a normal tag build, recovery for a main-dispatch rebuild"
+        required: false
+        type: choice
+        options:
+          - push
+          - recovery
+        default: push
+      recovery-caller-sha:
+        description: "Full main commit SHA of the recovery run (recovery profile only)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -144,6 +157,9 @@ jobs:
     with:
       tag: ${{ needs.normalize-version.outputs.tag }}
       pre-release: false
+      # Only a manual dispatch may select recovery; a published-release event is always a push build.
+      provenance-profile: ${{ github.event_name == 'workflow_dispatch' && inputs.provenance-profile || 'push' }}
+      recovery-caller-sha: ${{ github.event_name == 'workflow_dispatch' && inputs.recovery-caller-sha || '' }}
     permissions:
       contents: read
       attestations: read # the publish workflow verifies VSIX provenance
@@ -151,4 +167,3 @@ jobs:
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
