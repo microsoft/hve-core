@@ -36,7 +36,7 @@ license: "CC-BY 4.0 (Microsoft HVE-Core)"
 
 The PRD Builder is an HVE-Core project-planning agent that produces high-quality Product Requirements Documents (PRDs) through a guided, multi-turn question-and-answer workflow. It converts ambiguous product ideas into structured, measurable, and testable product specifications, with state persistence that lets contributors pause and resume across conversations.
 
-This BRD captures the business need for the PRD Builder as a product within the `project-planning` collection. The strategic driver is the `feat/brd-skills` initiative, which consolidates requirements-document authoring onto the shared `requirements-author` skill.
+This BRD captures the business need for the PRD Builder. The strategic driver is the `feat/brd-skills` initiative, which consolidates requirements-document authoring onto the shared `requirements-author` skill.
 Today the PRD Builder embeds its template and lifecycle inline (a ~766-line agent), while the BRD Builder already consumes the external skill. The business goal is to bring the PRD Builder onto the same shared skill foundation so that both document types share one taxonomy, traceability model, quality contract, and template lineage.
 
 The primary success metric is a measurable reduction in authoring-logic duplication between the BRD Builder and PRD Builder while preserving the PRD Builder's existing seven-phase user experience and its resume/recovery behavior. Secondary outcomes include consistent FR/AC/NFR/CON/BR requirement taxonomy across documents and a clean BRD-to-PRD handoff path so a finished BRD can seed a PRD.
@@ -47,12 +47,12 @@ Scope is limited to the PRD Builder agent, its template strategy, and its integr
 
 ## Business Context
 
-HVE-Core ships AI agent customizations (agents, prompts, instructions, and skills) bundled into collections and distributed via plugins and a VS Code extension. The `project-planning` collection includes twin requirements agents (the BRD Builder and the PRD Builder) that share a 7-phase Q&A architecture.
+HVE-Core distributes AI customizations through plugins and a VS Code extension. The `hve-planning` plugin bundles the shared `requirements` skill. The BRD Builder and PRD Builder were designed around a shared seven-phase Q&A workflow.
 
 The `feat/brd-skills` changeset renames the `brd-author` skill to `requirements-author` and restructures its references into `_shared/`, `brd/`, and `prd/` groupings, adding `templates/prd/` for PRD assets. This signals a deliberate move from two independently maintained authoring flows toward one shared authoring skill that serves both document types.
 The PRD Builder is the larger and more divergent of the two agents: it carries an inline template and extensive recovery protocols, which increases maintenance cost and risks drift from the canonical taxonomy and quality contracts used by the BRD Builder.
 
-External constraints include the repository's authoring conventions (markdownlint, frontmatter schemas, collection/plugin/extension regeneration) and the CC BY 4.0 licensing posture for skill content. Any change to the PRD Builder must keep collection manifests, plugin outputs, and extension packaging consistent.
+External constraints include the repository's authoring conventions (markdownlint and frontmatter schemas) and the CC BY 4.0 licensing posture for skill content. PRD Builder changes must also keep the plugin manifests and VS Code extension packaging consistent (CON-002).
 
 ---
 
@@ -61,9 +61,9 @@ External constraints include the repository's authoring conventions (markdownlin
 | Stakeholder                                             | Role                                                                  | Power  | Interest | Engagement Strategy                                                       |
 |---------------------------------------------------------|-----------------------------------------------------------------------|--------|----------|---------------------------------------------------------------------------|
 | wberry (named sign-off authority)                       | Accountable approver (DRI) for the Discover, Define, and Govern gates | High   | High     | Manage closely; final gate decision rests with this approver              |
-| project-planning collection maintainers                 | Own the BRD/PRD agents and `requirements-author` skill                | High   | High     | Manage closely; collaborate on Define and Govern gate reviews             |
+| Planning plugin maintainers                             | Maintain the shared `requirements` skill                              | High   | High     | Manage closely; collaborate on Define and Govern gate reviews             |
 | HVE-Core contributors (product managers, engineers)     | End users who run the PRD Builder to author PRDs                      | Medium | High     | Keep informed; validate UX continuity and resume behavior                 |
-| HVE-Core platform maintainers                           | Own collections, plugin generation, and extension packaging           | High   | Medium   | Keep satisfied; ensure manifest/plugin/extension regeneration stays green |
+| HVE-Core platform maintainers                           | Own plugin manifest generation and VS Code extension packaging        | High   | Medium   | Keep satisfied; verify plugin manifests and extension packaging           |
 | Downstream planning agents (ADO/GitHub/Jira PRD-to-WIT) | Consume PRDs as inputs to work-item planning                          | Low    | High     | Keep informed; preserve PRD output shape they rely on                     |
 | RPI workflow users                                      | Consume requirements artifacts in research/plan/implement loops       | Low    | Medium   | Monitor; ensure PRDs remain compatible with downstream RPI usage          |
 
@@ -108,7 +108,7 @@ Status: graded (all five SMART criteria satisfied at the Define→Govern assessm
 
 * `BR-001`: PRD content MUST conform to repository markdown conventions and pass markdownlint and frontmatter validation. Category: operational. Rationale: all repo markdown is validated in CI. Enforceability: mandatory. Enforcing FRs: FR-004.
 * `BR-002`: Shared skill content MUST remain original Microsoft content under CC BY 4.0, citing third-party standards by name only without reproducing upstream prose. Category: contractual/licensing. Rationale: repository licensing posture. Enforceability: mandatory. Enforced by: CON-003.
-* `BR-003`: Any change to agents, skills, or collections MUST be reflected in collection manifests, regenerated plugin outputs, and extension packaging. Category: operational. Rationale: distribution integrity. Enforceability: mandatory. Enforced by: CON-002.
+* `BR-003`: Changes to distributable agents, skills, or plugin membership MUST be reflected in the applicable plugin manifests and VS Code extension packaging. Category: operational. Rationale: distribution integrity. Enforceability: mandatory. Enforced by: CON-002.
 
 ---
 
@@ -295,7 +295,7 @@ Coverage: 7/7 = 100.0%.
 ### Risk Register
 
 * Risk: Migrating the inline template to the shared skill regresses the PRD UX. Probability: Medium. Impact: High. Mitigation: treat the seven-phase UX as a continuity constraint (CON-001) and validate with NFR-004.
-* Risk: Generated collection/plugin/extension outputs drift after agent/skill edits. Probability: Medium. Impact: Medium. Mitigation: run regeneration and validation scripts as part of acceptance (CON-002).
+* Risk: Plugin manifests and VS Code extension packaging drift after agent or skill changes. Probability: Medium. Impact: Medium. Mitigation: run regeneration and validation scripts as part of acceptance (CON-002).
 
 ---
 
