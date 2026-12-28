@@ -7,7 +7,7 @@ HVE Core packages skills, instructions, guard-isolated subagents, and interactiv
 
 ## Use the Copilot Harness
 
-HVE Core supports only the Copilot harness. VS Code's Local harness does not load the skills that HVE Core workflows rely on.
+The following routes target the Copilot harness. VS Code's Local harness does not load the skills that HVE Core workflows rely on. For OpenAI Codex, [install the experimental adapter](codex) for your account or one project.
 
 VS Code displays a session's harness at the start of its chat title. To switch, start a new chat and select **Copilot** in the **Session Target** control before sending your first prompt. See [Choose an agent harness](https://code.visualstudio.com/docs/agents/run/agent-harnesses).
 

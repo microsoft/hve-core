@@ -74,6 +74,12 @@
     "lint:ts": "node -e \"const { globSync } = require('node:fs'); if (globSync('scripts/**/*.mts').length) { const { spawnSync } = require('node:child_process'); const r = spawnSync('tsc', ['-p', 'tsconfig.json'], { stdio: 'inherit', shell: process.platform === 'win32' }); process.exit(r.status ?? 1); } console.log('No TypeScript sources matched scripts/**/*.mts.');\"",
     "test:py": "pwsh -NoProfile -File ./scripts/linting/Invoke-PythonTests.ps1 -OutputPath logs/python-test-results.json",
     "test:node": "node --test",
+    "test:codex": "node --test scripts/codex/tests/*.test.mjs",
+    "codex:catalog": "node scripts/codex/cli.mjs catalog",
+    "codex:install": "node scripts/codex/cli.mjs install",
+    "codex:doctor": "node scripts/codex/cli.mjs doctor",
+    "codex:uninstall": "node scripts/codex/cli.mjs uninstall",
+    "codex:smoke": "node scripts/codex/native-smoke.mjs",
     "test:slides": "node --test \"plugins/planning/skills/presentation-media-production/tests/slides/*.test.mjs\"",
     "test:extensions": "node --test --test-force-exit --test-timeout=5000 \".github/extensions/**/*.test.mjs\" \"plugins/*/extensions/**/*.test.mjs\"",
     "test:code-review": "node --test \"plugins/base/skills/code-review/tests/*.test.mjs\" \"plugins/base/extensions/code-review/tests/*.test.mjs\"",
@@ -119,7 +125,10 @@
     "markdownlint-cli2-formatter-default": "0.0.6",
     "markdownlint-cli2-formatter-json": "0.0.10",
     "markdownlint-rule-search-replace": "1.2.0",
-    "typescript": "7.0.2"
+    "minimatch": "11.0.10",
+    "smol-toml": "1.9.0",
+    "typescript": "7.0.2",
+    "yaml": "2.8.3"
   },
   "overrides": {
     "@azure/identity": {

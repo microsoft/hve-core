@@ -7,6 +7,14 @@ AI-assisted engineering. You can use them with GitHub Copilot to research a
 problem, plan changes, write code, review work, or prepare documents for your
 team.
 
+The [experimental Codex adapter](docs/getting-started/codex.md) makes HVE Core
+skills and roles available in one project or across projects in your Codex
+profile. Workflow records stay in the active project. Codex controls the model,
+sandbox, approvals and connected tools. Review your Codex provider's data terms
+before using the adapter with project data. The adapter does not transfer
+Copilot permissions or credentials. It relies on the agent to read applicable
+instructions and does not provide the Copilot canvas.
+
 The files come from
 [`microsoft/hve-core`](https://github.com/microsoft/hve-core). HVE Core does not
 train or host AI models. GitHub Copilot and any services you connect have their

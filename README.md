@@ -104,6 +104,8 @@ On `main`, HVE Core groups capabilities into focused plugins under `plugins/` so
 
 ## Install HVE Core
 
+For OpenAI Codex, [install the experimental adapter](docs/getting-started/codex.md) for your account or one project.
+
 Use `main` to follow the examples here. Stable and Prerelease branches currently have older plugin catalogs. Check `.github/plugin/marketplace.json` on your destination branch or tag before switching or picking focused plugins.
 
 > [!IMPORTANT]
