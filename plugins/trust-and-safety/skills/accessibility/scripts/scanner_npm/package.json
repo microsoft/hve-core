@@ -5,6 +5,6 @@
   "description": "Locked npm install boundary for the accessibility scanner's axe CLI.",
   "license": "MIT",
   "dependencies": {
-    "@axe-core/cli": "4.12.1"
+    "@axe-core/cli": "4.14.1"
   }
 }
