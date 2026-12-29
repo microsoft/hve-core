@@ -44,17 +44,17 @@ This directory contains:
 
 ### Start a New Project
 
-Invoke `/design-thinking mode=coach` and describe the original request and who made it. Coaching begins with Method 1 (Scope Conversations):
+Invoke `/design-thinking mode=coach` and describe the original request and who made it. You can provide `project-slug=...`, but it is optional. If you omit it, the coach derives a short project name from your description or asks you for one if it needs more context. If the name matches an existing project, the coach asks whether to resume it before continuing.
 
 ```text
-/design-thinking mode=coach project-slug=plant-incident-response
+/design-thinking mode=coach
 I am working on improving the incident response process for our manufacturing
 plant. Operators currently rely on paper checklists and radio communication.
 We were asked to "build a digital dashboard" and I want to validate whether
 that addresses the real problem.
 ```
 
-The skill creates `.copilot-tracking/dt/{project-slug}/`, initializes `coaching-state.md`, displays the coaching disclaimer on first use, and opens with observations and a guiding question.
+For a new project, the skill creates `.copilot-tracking/dt/{project-slug}/`, initializes `coaching-state.md`, and displays the coaching disclaimer. Coaching begins with Method 1 (Scope Conversations).
 
 ### Use Companion Modes During a Project
 
