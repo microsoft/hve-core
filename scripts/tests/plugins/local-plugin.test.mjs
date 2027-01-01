@@ -158,6 +158,60 @@ describe('install, uninstall, mutual exclusion, and coexistence', () => {
     assert.equal(readJsoncFile(checkoutPath).data.enabledPlugins, undefined);
   });
 
+  it('keeps the published bundle disabled in a repository until the last overlapping local plugin is removed', (t) => {
+    const repoRoot = createFixtureRepo(t);
+    const targetDir = makeTempDir(t);
+    const env = { COPILOT_HOME: makeTempDir(t) };
+    const targetPath = getRepoLocalSettingsPath(targetDir);
+    const options = { repoRoot, targetDir, scope: 'repo', env };
+
+    installLocalPlugins({
+      ...options,
+      pluginNames: ['hve-base', 'hve-delivery', 'hve-experimentation'],
+      disablePublished: true,
+    });
+    uninstallLocalPlugins({ ...options, pluginNames: ['hve-base'], restorePublished: true });
+
+    const remaining = readJsoncFile(targetPath).data.enabledPlugins;
+    assert.equal(remaining['hve-base@hve-core-local'], undefined);
+    assert.equal(remaining['hve-base@hve-core'], undefined);
+    assert.equal(remaining['hve-delivery@hve-core-local'], true);
+    assert.equal(remaining['hve-core@hve-core'], false);
+
+    // Naming the bundle does not bring it back while hve-delivery is still active.
+    uninstallLocalPlugins({ ...options, pluginNames: ['hve-core'], restorePublished: true });
+    assert.equal(readJsoncFile(targetPath).data.enabledPlugins['hve-core@hve-core'], false);
+
+    uninstallLocalPlugins({ ...options, pluginNames: ['hve-delivery'], restorePublished: true });
+
+    const restored = readJsoncFile(targetPath).data.enabledPlugins;
+    assert.equal(restored['hve-delivery@hve-core-local'], undefined);
+    assert.equal(restored['hve-experimentation@hve-core-local'], true);
+    assert.equal(restored['hve-core@hve-core'], undefined);
+  });
+
+  it('restores the published bundle when only a plugin from an earlier catalog is still enabled', (t) => {
+    const repoRoot = createFixtureRepo(t);
+    const env = { COPILOT_HOME: makeTempDir(t) };
+    const userPath = getUserSettingsPath(env);
+
+    fs.writeFileSync(
+      userPath,
+      JSON.stringify({
+        enabledPlugins: {
+          'hve-base@hve-core-local': true,
+          'hve-sdlc@hve-core-local': true,
+          'hve-core@hve-core': false,
+        },
+      })
+    );
+    uninstallLocalPlugins({ repoRoot, pluginNames: ['hve-base'], restorePublished: true, env });
+
+    const restored = readJsoncFile(userPath).data.enabledPlugins;
+    assert.equal(restored['hve-sdlc@hve-core-local'], true);
+    assert.equal(restored['hve-core@hve-core'], true);
+  });
+
   it('enforces mutual exclusion between root bundle and core focused plugins and expands "all" to core focused only', (t) => {
     const repoRoot = createFixtureRepo(t);
     const env = { COPILOT_HOME: makeTempDir(t) };

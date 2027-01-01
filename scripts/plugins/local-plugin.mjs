@@ -412,19 +412,17 @@ function commitEdit(filePath, data, { isUserSettings, dryRun, edits }) {
 }
 
 function countRemainingRootOverlappingLocalEnabled(enabledPlugins, alias, marketplace) {
-  const suffix = `@${alias}`;
-  const optInNames = new Set(marketplace.plugins.filter((p) => p.isOptIn).map((p) => p.name));
-  return Object.entries(enabledPlugins).filter(([spec, val]) => {
-    if (!spec.endsWith(suffix) || val !== true) {
-      return false;
-    }
-    const name = spec.slice(0, -suffix.length);
-    return !optInNames.has(name);
-  }).length;
+  return marketplace.plugins.filter(
+    (p) => !p.isOptIn && enabledPlugins[`${p.name}@${alias}`] === true
+  ).length;
 }
 
 function restoreShadowedPublished(enabledPlugins, pluginNames, marketplace, { isUserScope, alias }) {
+  const rootPlugins = marketplace.plugins.filter((p) => p.isRootBundle);
   for (const name of pluginNames) {
+    if (rootPlugins.some((p) => p.name === name)) {
+      continue;
+    }
     const pubSpec = `${name}@${marketplace.name}`;
     if (enabledPlugins[pubSpec] === false) {
       if (isUserScope) {
@@ -436,9 +434,9 @@ function restoreShadowedPublished(enabledPlugins, pluginNames, marketplace, { is
   }
 
   const shouldRestoreRoot =
-    !isUserScope || countRemainingRootOverlappingLocalEnabled(enabledPlugins, alias, marketplace) === 0;
+    countRemainingRootOverlappingLocalEnabled(enabledPlugins, alias, marketplace) === 0;
   if (shouldRestoreRoot) {
-    for (const rootPlugin of marketplace.plugins.filter((p) => p.isRootBundle)) {
+    for (const rootPlugin of rootPlugins) {
       const rootSpec = `${rootPlugin.name}@${marketplace.name}`;
       if (enabledPlugins[rootSpec] === false) {
         if (isUserScope) {
